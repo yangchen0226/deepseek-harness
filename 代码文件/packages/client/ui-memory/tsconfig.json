@@ -64,6 +64,9 @@
     },
     {
       "path": "../ui-chat/tsconfig.client.json"
+    },
+    {
+      "path": "../../memory/tool-memory"
     }
   ]
 }

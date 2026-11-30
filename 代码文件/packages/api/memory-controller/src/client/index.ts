@@ -16,12 +16,20 @@ import type {} from '@deepseek-ai/dsh-api-gateway/client'
 // Type-only: the generated `memory` namespace on `ctx.remote`.
 import type {} from '@deepseek-ai/dsh-api-memory-controller/remote'
 import type {
+  MemoryCorrectRequest,
+  MemoryCorrectValue,
+  MemoryExcludeRequest,
+  MemoryExcludeValue,
   MemorySaveRequest,
   MemorySaveValue,
   MemoryActivityRequest,
   MemoryActivityValue,
   MemoryForgetRequest,
   MemoryForgetValue,
+  MemoryForgetImpactRequest,
+  MemoryForgetImpactValue,
+  MemoryExportRequest,
+  MemoryExportValue,
   MemoryHealthRequest,
   MemoryHealthValue,
   MemoryListRequest,
@@ -30,6 +38,9 @@ import type {
   MemoryMuteValue,
   MemoryProfileRequest,
   MemoryProfileValue,
+  MemoryRetentionRequest,
+  MemoryRetentionValue,
+  MemoryRetentionSetRequest,
 } from '../types.ts'
 
 export type * from '../types.ts'
@@ -44,13 +55,19 @@ declare module '@deepseek-ai/cordis' {
 /** Client service over the generated `memory` namespace. */
 export class MemoryPanel extends Service {
   private readonly remote: {
+    correct(request: MemoryCorrectRequest): Promise<RemoteResult<MemoryCorrectValue>>
+    exclude(request: MemoryExcludeRequest): Promise<RemoteResult<MemoryExcludeValue>>
     save(request: MemorySaveRequest): Promise<RemoteResult<MemorySaveValue>>
     activity(request: MemoryActivityRequest): Promise<RemoteResult<MemoryActivityValue>>
     list(request: MemoryListRequest): Promise<RemoteResult<MemoryListValue>>
     profile(request: MemoryProfileRequest): Promise<RemoteResult<MemoryProfileValue>>
     forget(request: MemoryForgetRequest): Promise<RemoteResult<MemoryForgetValue>>
+    forgetImpact(request: MemoryForgetImpactRequest): Promise<RemoteResult<MemoryForgetImpactValue>>
+    export(request: MemoryExportRequest): Promise<RemoteResult<MemoryExportValue>>
     health(request: MemoryHealthRequest): Promise<RemoteResult<MemoryHealthValue>>
     mute(request: MemoryMuteRequest): Promise<RemoteResult<MemoryMuteValue>>
+    retention(request: MemoryRetentionRequest): Promise<RemoteResult<MemoryRetentionValue>>
+    setRetention(request: MemoryRetentionSetRequest): Promise<RemoteResult<MemoryRetentionValue>>
   }
 
   /**
@@ -61,6 +78,18 @@ export class MemoryPanel extends Service {
     super(ctx, 'memoryPanel')
     this.remote = remote
   }
+
+  /** Append a correction with its prior entry reference; acceptance is not confirmed storage.
+   * @param request - Explicit scope, prior entry and replacement text.
+   * @returns Accepted correction version or a classified remote failure.
+   */
+  correct(request: MemoryCorrectRequest): Promise<RemoteResult<MemoryCorrectValue>> { return this.remote.correct(request) }
+
+  /** Exclude a recalled item from subsequent requests in an open turn.
+   * @param request - Session, turn and memory identities.
+   * @returns Whether the exclusion was accepted.
+   */
+  exclude(request: MemoryExcludeRequest): Promise<RemoteResult<MemoryExcludeValue>> { return this.remote.exclude(request) }
 
   /** Save a human-authored collection entry.
    * @param request - Collection and text.
@@ -105,6 +134,20 @@ export class MemoryPanel extends Service {
     return this.remote.forget(request)
   }
 
+  /** Preview proposals that cite a memory before deleting it.
+   * @param request - Exact memory identity and optional collection.
+   * @returns Impacted proposal identities, or a classified Remote failure.
+   */
+  forgetImpact(request: MemoryForgetImpactRequest): Promise<RemoteResult<MemoryForgetImpactValue>> {
+    return this.remote.forgetImpact(request)
+  }
+
+  /** Export the provider-visible collection as JSON-safe data.
+   * @param request - Optional session, collection and text filter.
+   * @returns The Remote result containing the export snapshot.
+   */
+  export(request: MemoryExportRequest): Promise<RemoteResult<MemoryExportValue>> { return this.remote.export(request) }
+
   /**
    * Switch this Session's memory off or on for the turn it applies to.
    * @param request - the Session and the state to record.
@@ -122,6 +165,18 @@ export class MemoryPanel extends Service {
   health(request: MemoryHealthRequest): Promise<RemoteResult<MemoryHealthValue>> {
     return this.remote.health(request)
   }
+
+  /** Read collection retention settings.
+   * @param request - Explicit collection.
+   * @returns Current retention policy.
+   */
+  retention(request: MemoryRetentionRequest): Promise<RemoteResult<MemoryRetentionValue>> { return this.remote.retention(request) }
+
+  /** Save collection retention settings.
+   * @param request - Explicit collection and retention days.
+   * @returns Persisted retention policy.
+   */
+  setRetention(request: MemoryRetentionSetRequest): Promise<RemoteResult<MemoryRetentionValue>> { return this.remote.setRetention(request) }
 }
 
 /** Required Client Remote services. */

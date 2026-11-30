@@ -1,3 +1,4 @@
+import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 /**
  * Model-facing memory tools over the `ctx.memory` seam. Each tool appends one
  * durable session event before returning, so the transcript, the projection,
@@ -8,9 +9,6 @@
  * than storage, and `memory_forget` surfaces the backend's refusal instead of
  * pretending to act.
  *
- * The tool path does not know its turn number (the execution context carries
- * no turn, and the Session exposes no current-turn reader); the enclosing
- * `tool/call` event already records it, so memory events omit it.
  * @module @deepseek-ai/dsh-tool-memory
  */
 
@@ -27,7 +25,7 @@ import type {} from './types.ts'
 export const name = 'tool-memory'
 
 /** The capability seam these tools consume. */
-export const inject = ['tools', 'memory']
+export const inject = ['tools', 'memory', 'agents']
 
 /** Tool configuration. */
 export interface Config {
@@ -106,8 +104,12 @@ export function apply(ctx: Context, config: Config): void {
       }],
     },
     async execute(args, exec) {
+      const presets = ctx.get('agentPresets')
+      const preset = exec.agent === undefined ? undefined : presets?.composedPreset(exec.agent.ctx)
+      if (preset !== undefined && presets?.memoryGrants(preset) !== undefined) throw new MemoryError('Installed presets cannot access the unscoped legacy memory tools; use scoped memory operations', 'MEMORY_UNSUPPORTED')
       const mode = args.search_mode ?? defaultMode
-      const result = await ctx.memory.recall({ question: args.question, mode, turn: 0 })
+      const turn = exec.agent === undefined ? 0 : ctx.agents.turnBoundaryOf(exec.agent.session).lastTurn
+      const result = await ctx.memory.recall({ question: args.question, mode, turn })
       const items = result.items.map(item => ({
         id: item.id,
         content: item.content,
@@ -115,6 +117,7 @@ export function apply(ctx: Context, config: Config): void {
         score: item.score,
       }))
       exec.agent?.session.append('memory/recall', {
+        turn,
         question: args.question,
         mode,
         origin: 'tool',
@@ -157,17 +160,22 @@ export function apply(ctx: Context, config: Config): void {
       }],
     },
     async execute(args, exec) {
+      const presets = ctx.get('agentPresets')
+      const preset = exec.agent === undefined ? undefined : presets?.composedPreset(exec.agent.ctx)
+      if (preset !== undefined && presets?.memoryGrants(preset) !== undefined) throw new MemoryError('Installed presets cannot access the unscoped legacy memory tools; use scoped memory operations', 'MEMORY_UNSUPPORTED')
       const agent = exec.agent
       if (agent === undefined) {
         throw new MemoryError('memory_write requires an owning agent session', 'MEMORY_INVALID_REQUEST')
       }
+      const turn = ctx.agents.turnBoundaryOf(agent.session).lastTurn
       const result = await ctx.memory.remember({
         sessionId: agent.session.id,
-        turn: 0,
+        turn,
         messages: [{ role: 'user', content: args.content }],
         kinds: [args.kind],
       })
       agent.session.append('memory/write', {
+        turn,
         batchId: result.batchId ?? null,
         queued: result.queued,
         origin: 'tool',
@@ -193,6 +201,9 @@ export function apply(ctx: Context, config: Config): void {
       render: (_args, value) => [{ type: 'text', text: `Removed ${String(value.removed)} memories.` }],
     },
     async execute(args, exec) {
+      const presets = ctx.get('agentPresets')
+      const preset = exec.agent === undefined ? undefined : presets?.composedPreset(exec.agent.ctx)
+      if (preset !== undefined && presets?.memoryGrants(preset) !== undefined) throw new MemoryError('Installed presets cannot access the unscoped legacy memory tools; use scoped memory operations', 'MEMORY_UNSUPPORTED')
       try {
         const result = await ctx.memory.forget({ target: args.target })
         exec.agent?.session.append('memory/forget', { target: args.target, removed: result.removed })
@@ -253,6 +264,9 @@ function profileTool(ctx: Context) {
       }],
     },
     async execute(args, exec) {
+      const presets = ctx.get('agentPresets')
+      const preset = exec.agent === undefined ? undefined : presets?.composedPreset(exec.agent.ctx)
+      if (preset !== undefined && presets?.memoryGrants(preset) !== undefined) throw new MemoryError('Installed presets cannot access the unscoped legacy memory tools; use scoped memory operations', 'MEMORY_UNSUPPORTED')
       const requested = args.sections === undefined || args.sections.length === 0 ? undefined : args.sections
       const result = await ctx.memory.profile(requested === undefined ? {} : { sections: requested })
       const sections = Object.fromEntries(PROFILE_SECTIONS.map(name => [name, [...(result.sections[name] ?? [])]]))

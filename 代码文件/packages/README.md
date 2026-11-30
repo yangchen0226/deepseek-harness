@@ -54,6 +54,8 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`subagent/`](subagent/README.md) | Subagent capability family: provider-registry contract and model-facing delegation tools |
 | [`team/`](team/README.md) | Team coordination: shared task boards and model-facing task tools |
 | [`jobs/`](jobs/README.md) | Generic background-job runtime and model-facing job control tools |
+| [`agent-center/`](agent-center/README.md) | Execution evidence and per-turn measurements |
+| [`knowledge/`](knowledge/README.md) | Tiered knowledge collections and governance |
 | [`memory/`](memory/README.md) | Long-term memory: seam, tools, autosave |
 | [`experimental/`](experimental/README.md) | Capabilities under evaluation; [status and support policy](experimental/README.md#status) |
 | [`workflow/`](workflow/README.md) | Workflow seam, PTC process engine, and the model-facing `workflow` tool |

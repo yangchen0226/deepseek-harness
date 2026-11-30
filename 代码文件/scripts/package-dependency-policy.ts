@@ -89,6 +89,8 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/dsh-error': ['HarnessError'],
   // Memory controller classifies provider failures with `instanceof` against one MemoryError class.
   '@deepseek-ai/dsh-memory': ['MemoryError'],
+  // Report controllers classify failures against the service's shared error class.
+  '@deepseek-ai/dsh-agent-evolution': ['EvolutionError'],
   // `instanceof` checks need the translator's own class instance.
   '@deepseek-ai/dsh-experimental-translator': ['TranslationError'],
   // Stateless; a safe classification would turn the forge panel's forge and worktree peers into dependencies.

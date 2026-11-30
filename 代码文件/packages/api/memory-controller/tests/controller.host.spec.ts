@@ -157,13 +157,20 @@ describe('MemoryController', () => {
   it('passes a list request through and reports the engine total', async () => {
     const { engine, controller } = await harness()
     const value = await controller.list({ sessionId: S, query: 'pnpm', limit: 20 })
-    expect(engine.lists).toEqual([{ query: 'pnpm', limit: 20 }])
+    expect(engine.lists).toEqual([{ page: 1, query: 'pnpm', limit: 20 }])
     expect(value).toEqual({
       items: [{ id: 'm-1', content: '项目统一使用 pnpm', kind: 'preference', createdAt: '2026-11-13T00:00:00.000Z', hits: 2 }],
       total: 7,
       degraded: false,
       canForget: true,
     })
+  })
+
+  it('exports a bounded de-duplicated collection for download', async () => {
+    const { controller, engine } = await harness()
+    engine.list = async request => ({ items: request.page === 1 ? [{ id: 'm-1', content: 'one', kind: 'fact' }] : [{ id: 'm-2', content: 'two', kind: 'fact' }], total: 2 })
+    const value = await controller.export({ sessionId: S })
+    expect(value.items.map(item => item.id)).toEqual(['m-1', 'm-2'])
   })
 
   it('degrades reads when the engine is unreachable', async () => {
@@ -188,6 +195,29 @@ describe('MemoryController', () => {
     engine.outcome = 'unavailable'
     expect(await failureCode(() => controller.forget({ sessionId: S, target: 'm-1' }))).toBe('memory/unavailable')
     expect(engine.forgets).toEqual([{ target: 'm-1' }, { target: 'm-1' }])
+  })
+
+  it('previews evolution impact without touching the memory engine', async () => {
+    const { ctx, controller, engine } = await harness()
+    ctx.provide('evolutionReports', { memoryImpact: async (entryId: string) => [{ reportId: 'r-1', proposalId: entryId === 'm-1' ? 'p-1' : 'p-2' }] })
+    await expect(controller.forgetImpact({ sessionId: S, target: 'm-1' })).resolves.toEqual({
+      impactedProposals: [{ reportId: 'r-1', proposalId: 'p-1' }],
+    })
+    expect(engine.forgets).toHaveLength(0)
+    await expect(controller.forgetImpact({ sessionId: S, target: ' ' })).rejects.toThrow()
+  })
+
+  it('reads and updates an explicit collection retention policy', async () => {
+    const { ctx, controller } = await harness()
+    const values: { scope: { kind: 'global' }; retainDays: number | null }[] = []
+    ctx.provide('memoryRetention', {
+      get: async () => values[0] === undefined ? null : { ...values[0], updatedAt: 1 },
+      set: async (scope: { kind: 'global' }, retainDays: number | null) => { values[0] = { scope, retainDays }; return { ...values[0], updatedAt: 2 } },
+    })
+    expect(await controller.retention({ scope: { kind: 'global' } })).toEqual({ policy: null })
+    expect(await controller.setRetention({ scope: { kind: 'global' }, retainDays: 30 })).toMatchObject({ policy: { retainDays: 30 } })
+    expect(await controller.retention({ scope: { kind: 'global' } })).toMatchObject({ policy: { retainDays: 30 } })
+    expect(values).toEqual([{ scope: { kind: 'global' }, retainDays: 30 }])
   })
 
   it('rejects memory/unsupported for a Session with no engine', async () => {
@@ -223,5 +253,45 @@ describe('MemoryController', () => {
       sections: { interests: ['CSS Modules'] },
       degraded: false,
     })
+  })
+
+  it('records a turn exclusion on the live session', async () => {
+    const { ctx, controller } = await harness()
+    const live = SessionId('exclude-session')
+    const agent = liveAgent(ctx, live)
+    agent.session.append('turn/start', { turn: 4 })
+    expect(controller.exclude({ sessionId: live, turnId: '4', entryId: 'm-1' })).toEqual({ excluded: true })
+    expect(agent.session.snapshotEvents().findLast(event => event.type === 'memory/exclusion')?.data)
+      .toEqual({ turnId: '4', entryId: 'm-1' })
+    agent.session.append('turn/end', { turn: 4, reason: { kind: 'completed' } })
+    expect(() => controller.exclude({ sessionId: live, turnId: '4', entryId: 'm-1' })).toThrow('Only an open turn')
+  })
+
+  it('appends a correction as a new accepted activity version', async () => {
+    const { ctx, controller } = await harness()
+    const entries: MemoryActivityEntry[] = []
+    ctx.provide('memoryActivity', {
+      record: async entry => { const index = entries.findIndex(value => value.id === entry.id); if (index < 0) entries.push(entry); else entries[index] = entry },
+      list: async () => entries,
+    })
+    const result = await controller.correct({ scope: { kind: 'global' }, entryId: 'm-1', content: '使用 pnpm，而不是 npm。' })
+    expect(result.version).toMatch(/^[0-9a-f-]{36}$/)
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ operation: 'correct', status: 'accepted', supersedes: 'm-1', version: result.version, batchId: 'manual-batch' })
+  })
+
+  it('pages the durable timeline with an opaque cursor', async () => {
+    const { ctx, controller } = await harness()
+    const entries: MemoryActivityEntry[] = [
+      { id: 'a' as MemoryActivityEntry['id'], scope: { kind: 'global' }, sessionId: 's', time: 3, operation: 'write', status: 'accepted', contents: ['a'] },
+      { id: 'b' as MemoryActivityEntry['id'], scope: { kind: 'global' }, sessionId: 's', time: 2, operation: 'recall', status: 'completed', contents: ['b'] },
+      { id: 'c' as MemoryActivityEntry['id'], scope: { kind: 'global' }, sessionId: 's', time: 1, operation: 'correct', status: 'accepted', contents: ['c'], version: 'v', supersedes: 'a' },
+    ]
+    ctx.provide('memoryActivity', { record: async () => {}, list: async () => entries })
+    const first = await controller.timeline({ scope: { kind: 'global' }, limit: 2 })
+    expect(first.entries.map(entry => entry.id)).toEqual(['a', 'b'])
+    expect(first.nextCursor).toBe('offset:2')
+    const second = await controller.timeline({ scope: { kind: 'global' }, limit: 2, cursor: first.nextCursor! })
+    expect(second.entries.map(entry => entry.id)).toEqual(['c'])
   })
 })

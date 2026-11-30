@@ -27,7 +27,7 @@
 .day {
   margin: 0;
   padding-bottom: 4px;
-  border-bottom: 1px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
   font-size: 12px;
   font-weight: 500;
   color: var(--dsw-alias-text-secondary);
@@ -45,7 +45,7 @@
   display: grid;
   gap: 4px;
   padding: 8px 10px;
-  border: 1px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-card-fill);
   overflow-wrap: anywhere;

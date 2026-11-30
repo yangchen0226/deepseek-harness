@@ -25,6 +25,9 @@
     },
     {
       "path": "../memory"
+    },
+    {
+      "path": "../../preset/agent-preset-registry"
     }
   ]
 }

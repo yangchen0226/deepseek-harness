@@ -61,6 +61,8 @@ preset 的服务提供方及其消费方必须共享同一个 `cordis:group` 隔
 
 `inspectCompositions()` 读取本注册表仍保留的全部代际；传入 Agent 上下文时只选择它绑定的精确代际，在此没有绑定时返回空列表。每个 `AgentPresetInspection` 包含 preset ID、纯数据形式的活动模块引用及解析基址，以及泄漏的服务名。检查器查询运行中的服务，而不是模块级挂载表；结果不包含 Loader 树或 fiber。这些记录定义在 [composition-inventory.ts](src/composition-inventory.ts) 中。
 
+`PresetDefinition.versionId` 可选地标记已安装版本。`versionFor(agent.ctx)` 返回该 Agent 所保留 generation 上的版本标记，即使声明已被替换；没有版本标记的声明返回 null。注册表不持久保存版本历史，也不负责恢复历史版本。
+
 | 文件 | 职责 |
 |---|---|
 | [index.ts](src/index.ts) | 注册、代际与 Agent 绑定 |
@@ -74,6 +76,8 @@ preset 的服务提供方及其消费方必须共享同一个 `cordis:group` 隔
 - [Scope](../../core/scope/README.zh.md) — 注册隔离。
 - [Agent](../../core/agent/README.zh.md) — 会话运行时。
 - [Cordis](../../../docs/cordis-primer.zh.md) — 插件配置与生命周期。
+
+安装副本固定保存结构化记忆权限：全局或当前工作区读取、当前工作区手动写入、独立的回合结束自动写入。默认无权限，旧副本缺少声明时也无权限；不继承发布者账号授权。内置自动召回与原生记忆操作执行这些约束，旧版无范围 `memory_*` 工具对安装副本返回 `MEMORY_UNSUPPORTED`。这些约束不把可运行 Host 代码的插件变成安全沙箱。
 
 <a id="model-experience"></a>
 ## 模型体验

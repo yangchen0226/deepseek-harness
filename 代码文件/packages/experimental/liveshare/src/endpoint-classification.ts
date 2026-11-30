@@ -85,6 +85,66 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'account/cancelSignIn': 'owner-only', // owner account and sign-in; the served page never reads it
   'account/getBalance': 'owner-only', // owner account and sign-in; the served page never reads it
   'account/getProfile': 'owner-only', // owner account and sign-in; the served page never reads it
+  'agent/list': 'owner-only',
+  'agent/detail': 'owner-only',
+  'records/list': 'owner-only',
+  'records/get': 'owner-only',
+  'records/aggregate': 'reader-global-read',
+  'reports/missingEvidence': 'owner-only',
+  'reports/editProposal': 'owner-only',
+  'reports/schedule': 'owner-only',
+  'reports/configureSchedule': 'owner-only',
+  'reports/observe': 'owner-only',
+  'reports/list': 'owner-only',
+  'reports/get': 'owner-only',
+  'reports/generate': 'owner-only',
+  'reports/review': 'owner-only',
+  'reports/compare': 'owner-only',
+  'reports/activate': 'owner-only',
+  'reports/rollback': 'owner-only',
+  'knowledge/createCollection': 'owner-only',
+  'knowledge/createItem': 'owner-only',
+  'knowledge/revise': 'owner-only',
+  'knowledge/governance': 'owner-only',
+  'knowledge/rollbackIndex': 'owner-only',
+  'records/confirm': 'owner-only',
+  'records/retain': 'owner-only',
+  'records/remove': 'owner-only',
+  'agent/versions': 'owner-only',
+  'memory/correct': 'owner-only',
+  'memory/exclude': 'owner-only',
+  'memory/timeline': 'owner-only',
+  'plaza/updates': 'owner-only',
+  'plaza/subscribe': 'owner-only',
+  'plaza/reviewExecution': 'owner-only',
+  'plaza/governance': 'owner-only',
+  'plaza/search': 'owner-only',
+  'plaza/detail': 'owner-only',
+  'plaza/installPreview': 'owner-only',
+  'plaza/confirmInstall': 'owner-only',
+  'plaza/report': 'owner-only',
+  'plaza/publish': 'owner-only',
+  'plaza/reviewPublication': 'owner-only',
+  'plaza/reviewReport': 'owner-only',
+  'plaza/unpublish': 'owner-only',
+  'home/summary': 'owner-only',
+  'knowledge/collections': 'owner-only',
+  'knowledge/list': 'owner-only',
+  'knowledge/item': 'owner-only',
+  'knowledge/promote': 'owner-only',
+  'knowledge/reviewPromotion': 'owner-only',
+  'knowledge/share': 'owner-only',
+  'knowledge/previewShare': 'owner-only',
+  'knowledge/revoke': 'owner-only',
+  'knowledge/citation': 'owner-only',
+  'knowledge/agentGrant': 'owner-only',
+  'knowledge/previewAgentGrant': 'owner-only',
+  'knowledge/setAgentGrant': 'owner-only',
+  'knowledge/setQueryChecks': 'owner-only',
+  'knowledge/reindex': 'owner-only',
+  'knowledge/health': 'owner-only',
+  'knowledge/maintainers': 'owner-only',
+  'knowledge/referencingAgents': 'owner-only',
   'account/getState': 'owner-only', // owner account and sign-in; the served page never reads it
   'account/getNotificationContent': 'owner-only', // owner account and sign-in; the served page never reads it
   'account/getNotifications': 'owner-only', // owner account and sign-in; the served page never reads it
@@ -100,8 +160,12 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'memory/activity': 'owner-only', // the owner's memory operation history
   'memory/save': 'owner-only', // writes the owner's stored memory
   'memory/forget': 'owner-only', // removes the owner's stored memory
+  'memory/forgetImpact': 'owner-only', // previews proposal evidence affected by removal
   'memory/health': 'owner-only', // probes the owner's memory engine
   'memory/list': 'owner-only', // the owner's personal memories
+  'memory/export': 'owner-only', // the owner's portable memory snapshot
+  'memory/retention': 'owner-only', // reads the owner's retention policy
+  'memory/setRetention': 'owner-only', // changes the owner's retention policy
   'memory/mute': 'owner-only', // appends to the owner's Session
   'memory/profile': 'owner-only', // the owner's personal profile
   'fileReferences/list': 'owner-only', // owner file references'

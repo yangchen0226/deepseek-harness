@@ -11,13 +11,16 @@ import AgentRegistry from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import AgentPresets, { type PresetDefinition } from '../src/index.ts'
 import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
+import Storage from '@deepseek-ai/dsh-storage'
+import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
+import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 
 /** Loader-backed registry entries by harness context, for tests that edit live fields. */
 export const liveRegistries = new WeakMap<Context, Awaited<ReturnType<typeof liveConfig>>>()
 
 export const plugin = (name: string): string => new URL(`./fixtures/plugins/${name}.js`, import.meta.url).href
 export const contribution = (tool: string): PresetDefinition => ({ id: tool, plugins: [{ name: plugin('contribute'), config: { tool } }] })
-export async function harness(options: { live?: boolean } = {}): Promise<Context> {
+export async function harness(options: { live?: boolean; media?: MemoryMediaPool } = {}): Promise<Context> {
   const ctx = new Context()
   ctx.baseUrl = new URL('./fixtures/', import.meta.url).href
   await ctx.plugin(Loader)
@@ -30,6 +33,11 @@ export async function harness(options: { live?: boolean } = {}): Promise<Context
   await ctx.plugin(NativeToolExecutor)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(AgentLoop, { agents: [] })
+  if (options.media !== undefined) {
+    await ctx.plugin(Storage)
+    ctx.storage.backend.register('memory', new MemoryStorageBackend(options.media))
+    ctx.provide('storageDomain', new DomainFacility(ctx, { backend: 'memory' }))
+  }
   if (options.live) liveRegistries.set(ctx, await liveConfig(ctx, AgentPresets, { default: 'standard' }))
   else await ctx.plugin(AgentPresets, { default: 'standard' })
   return ctx

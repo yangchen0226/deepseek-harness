@@ -59,6 +59,14 @@ export interface ProjectionHandle<S> {
    */
   stateOf(session: Session): S
   /**
+   * Observe live commits with state at that event, even inside a batch. Historical
+   * recovery prepares the state without invoking the observer. The caller owns
+   * disposal; the registration also releases every observer when disposed.
+   * @param listener - Synchronous consumer of the committed event and its exact state.
+   * @returns Disposer for this live observation.
+   */
+  observe(listener: (session: Session, event: SessionEvent, state: S) => void): () => void
+  /**
    * Create a reader for one exact Session without reading state or preparing it.
    * The reader retains this unit after unregistration and owns no disposal.
    * @param session - Session whose committed events the bound reader folds.
@@ -280,6 +288,7 @@ function cursorBefore(offset: SessionLogOffset): SessionSeqCursor {
  * events on demand using the original unit.
  */
 export class SessionProjectionRegistry extends Service {
+  private readonly commitObservers = new Set<{ definition: ErasedDefinition; cells: WeakMap<Session, UnitCell>; listener: (session: Session, event: SessionEvent, state: unknown) => void }>()
   private readonly registrations = new Map<string, Registration>()
   /** Stable summary key set; dropped whenever the key table changes. */
   private summaryKeySet: ReadonlySet<Extract<keyof SessionProjectionMap, string>> | undefined
@@ -307,6 +316,7 @@ export class SessionProjectionRegistry extends Service {
       }
     })
     ctx.on('session/event', (session: Session, event: SessionEvent) => {
+      this.observeCommit(session, event)
       this.drive(session, event)
     })
   }
@@ -431,8 +441,21 @@ export class SessionProjectionRegistry extends Service {
     // Observe disposal during the asynchronous registration handoff before exposing a reader.
     await Promise.resolve()
     this.ctx.fiber.assertActive()
+    const observations = new Set<() => void>()
+    let observing = true
+    const releaseObservations = this.ctx.effect(() => () => { observing = false; for (const release of observations) release() })
     const handle: ProjectionHandle<S> = {
+      observe: listener => {
+        this.ctx.fiber.assertActive()
+        if (!observing) throw new Error('Cannot observe through a disposed projection handle')
+        const observer = { definition: erased, cells: new WeakMap<Session, UnitCell>(), listener: (session: Session, event: SessionEvent, state: unknown) => listener(session, event, state as S) }
+        this.commitObservers.add(observer)
+        const release = (): void => { this.commitObservers.delete(observer); observations.delete(release) }
+        observations.add(release)
+        return release
+      },
       async dispose() {
+        await releaseObservations()
         await dispose()
       },
       stateOf: (session) => {
@@ -875,6 +898,26 @@ export class SessionProjectionRegistry extends Service {
       }
       cell.state = next
       cell.observedSeq = SessionSeq(seq)
+    }
+  }
+
+  /** Exact-cut live consumers keep their cursor independent of snapshot readers. */
+  private observeCommit(session: Session, event: SessionEvent): void {
+    for (const observer of this.commitObservers) {
+      try {
+        let cell = observer.cells.get(session)
+        if (cell === undefined) {
+          cell = this.buildCell(observer.definition, session.header, session.inheritedEventCount,
+            // oxlint-disable-next-line typescript/no-deprecated -- Registry-owned initial exact-cut recovery.
+            session.snapshotEvents(SessionLogOffset(0), SessionLogOffset(event.seq)))
+          observer.cells.set(session, cell)
+        }
+        if (cell.observedSeq >= event.seq) continue
+        this.advanceCell(observer.definition, cell, session, event.seq)
+        observer.listener(session, event, cell.state)
+      } catch (error) {
+        this.ctx.logger.error(error)
+      }
     }
   }
 

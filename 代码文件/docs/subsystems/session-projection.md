@@ -21,6 +21,14 @@ interface ProjectionHandle<S> {
    */
   stateOf(session: Session): S
   /**
+   * Observe live commits with state at that event, even inside a batch. Historical
+   * recovery prepares the state without invoking the observer. The caller owns
+   * disposal; the registration also releases every observer when disposed.
+   * @param listener - Synchronous consumer of the committed event and its exact state.
+   * @returns Disposer for this live observation.
+   */
+  observe(listener: (session: Session, event: SessionEvent, state: S) => void): () => void
+  /**
    * Create a reader for one exact Session without reading state or preparing it.
    * The reader retains this unit after unregistration and owns no disposal.
    * @param session - Session whose committed events the bound reader folds.

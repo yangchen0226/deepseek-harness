@@ -28,7 +28,7 @@ kind: "package-reference"
 
 在 Web profile 中与 memory 预设一同挂载；插件注册 `memory` 页签类型和 `conversation.session.header.actions` 入口。
 
-对话内还会出现召回条，以 `recall-chip` 为键注册进 `conversation.chat.message.extension`。它读取同一份 `memoryAutosave` 投影：显示本轮召回的条数，本轮静音时明确说明记忆已关闭，召回降级时渲染降级原因而不是空结果。展开后列出被召回的内容；面板仍是深入检视的入口。
+对话内还会出现召回条，以 `memory-recall-chip` 为 id 注册进 `conversation.chat.turnTail` 列表插槽。运行中的回合通过插件自己的 `memoryActivity` 聊天节点展示相同信息；结束后仅保留尾部召回条。它通过 `memoryActivity` Conversation 定义按事件记录的回合聚合：显示本轮召回的条数，本轮静音时明确说明记忆已关闭，召回降级时渲染降级原因而不是空结果。展开后列出被召回的内容；面板仍是深入检视的入口。
 
 ```yaml
 - name: '@deepseek-ai/dsh-client-ui-memory'
@@ -50,7 +50,13 @@ kind: "package-reference"
 
 助手消息的插件内容通过按类型注册的 `conversation.chat.message.extension` 插槽呈现。记忆界面注册专用操作行，通用聊天界面仍为未注册类型保留 JSON 展示。
 
+展开的召回条展示已记录的集合与召回时间。开放回合允许逐条排除自动召回的记忆；后续步骤应用排除，不重写先前回答。已结束回合隐藏此操作，拒绝或失败会明确显示。
+
 画像读取使用远端缓存摘要。显式更新画像先为当前范围对应的终端用户重新生成，再读取结果；不会请求所有用户。生成失败会显示错误，不会被当作成功的空画像。MemoryBear 提供者使用 `profileTimeoutMs` 限制生成时长。
+
+记忆库可追加带原条目引用的纠正，时间线展示该引用与纠正版本；所有者可通过“导出”下载有界 JSON 快照。受理不等于 provider 已入库或替换旧召回内容。结果未知时保留草稿并禁用编辑器内的重复提交。透镜显示范围与召回时间，可在回合开放时排除后续请求中的自动召回条目。
+
+集合健康区分缺少凭据和服务不可达，并使用 provider 返回的总数判断空集合；缺少计数不会当作零。
 
 <a id="model-experience"></a>
 ## 模型体验
@@ -64,8 +70,8 @@ kind: "package-reference"
 <a id="known-limitations-and-deferred-work"></a>
 ## 已知限制
 
-- 随包的 MemoryBear provider 在记忆库中是只读的，因为它的 API Key 接口不提供删除；实现接缝删除能力的 provider 可以显示两次确认的删除控件。图谱与遗忘视图仍需要内置后端只在管理端暴露的接口。
-- 对话内还没有召回 chip，页签是唯一入口。
+- 随包的 MemoryBear provider 的 API Key 接口不提供删除；实现接缝删除能力的 provider 可以显示两次确认的删除控件。图谱与遗忘视图仍需要内置后端只在管理端暴露的接口。
+- 缺少所属回合编号的旧事件仍在面板显示；对话不会猜测异步写入属于哪个回答。
 
 <a id="dev-note"></a>
 ### 开发备注

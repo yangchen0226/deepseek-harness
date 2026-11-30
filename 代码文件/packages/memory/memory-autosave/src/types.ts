@@ -4,6 +4,7 @@
  * @module @deepseek-ai/dsh-memory-autosave/types
  */
 
+import type { MemoryScope } from '@deepseek-ai/dsh-memory'
 import type { SessionProjectionSummaryExcluded } from '@deepseek-ai/dsh-session-projection'
 
 /** One text message collected during the open turn. */
@@ -26,17 +27,21 @@ export interface RecallStage {
 
 /** Autosave projection state: the last recall, and the text collected in the open turn. */
 export interface MemoryAutosaveState {
+  /** Open turn and its exclusions; absent in older projection views. */
+  readonly activeTurn?: number | null | undefined
+  readonly excluded?: readonly string[] | undefined
   /** Whether the latest selected adapter supports native memory blocks. */
   readonly nativeAvailable?: boolean | undefined
   /** Most recent recorded write outcome; absent before the first write. */
-  readonly lastWrite?: { readonly queued: boolean; readonly contents: readonly string[] } | undefined
+  readonly lastWrite?: { readonly outcome?: 'unknown' | undefined; readonly queued: boolean; readonly contents: readonly string[] } | undefined
   /** The newest recall in this session, or null before the first one. */
   readonly lastRecall: {
+    readonly turn?: number | undefined
     readonly question: string
     readonly mode: string
     readonly degraded: boolean
     readonly latencyMs: number
-    readonly items: readonly TurnMessage[]
+    readonly items: readonly (TurnMessage & { readonly id?: string | undefined; readonly scope?: MemoryScope | undefined; readonly time?: number | undefined; readonly automatic?: boolean | undefined })[]
     readonly trace: readonly RecallStage[]
   } | null
   /** User and assistant text appended since the last `turn/start`, in order. */

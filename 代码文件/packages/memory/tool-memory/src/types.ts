@@ -41,6 +41,8 @@ declare module '@deepseek-ai/dsh-session/types' {
      * memory.
      */
     'memory/recall': {
+      /** Owning turn captured before retrieval; absent in legacy records. */
+      readonly turn?: number
       /** Collection addressed by this operation; absent on legacy records. */
       readonly scope?: MemoryScope
       /** The retrieval question that was sent. */
@@ -64,6 +66,10 @@ declare module '@deepseek-ai/dsh-session/types' {
      * stores asynchronously, so a record never claims the text is indexed.
      */
     'memory/write': {
+      /** Explicit uncertain submission outcome; absent records use queued to distinguish acceptance and refusal. */
+      readonly outcome?: 'unknown'
+      /** Owning turn captured before submission; absent in legacy records. */
+      readonly turn?: number
       /** Collection addressed by this operation; absent on legacy records. */
       readonly scope?: MemoryScope
       /** Per-batch identity the engine assigned, or null when it reported none. */
@@ -85,7 +91,12 @@ declare module '@deepseek-ai/dsh-session/types' {
      * the turn it was made in and is read back as `false` once that turn ends.
      */
     /** Selected adapter capability, sampled before an eligible request. */
-    'memory/capability': { readonly nativeAvailable: boolean }
+    'memory/capability': {
+      readonly nativeAvailable: boolean
+      /** Owning turn and sampled policy; absent in legacy capability records. */
+      readonly turn?: number
+      readonly muted?: boolean
+    }
 
     /** Persistent session memory policy; unchanged by mode or turn transitions. */
     'memory/settings': {
@@ -117,6 +128,16 @@ declare module '@deepseek-ai/dsh-session/types' {
       readonly target: string
       /** How many items the engine removed. */
       readonly removed: number
+    }
+
+    /** A recalled item excluded from one turn by the human. */
+    'memory/exclusion': {
+      /** Provider collection; absent legacy exclusions apply to every matching id. */
+      readonly scope?: MemoryScope
+      /** The turn whose prompt must omit the item. */
+      readonly turnId: string
+      /** The recalled memory item omitted from that turn. */
+      readonly entryId: string
     }
   }
 }

@@ -231,7 +231,7 @@ describe('MessageFeedbackService public contract', () => {
         version: staleVersion(),
         createdAt: 1,
         updatedAt: 1,
-      },
+      } as never,
     })
     persistence.persist(corrupt.session)
     await expect(ctx.messageFeedback.list({ sessionId: corrupt.session.id })).rejects.toThrow()

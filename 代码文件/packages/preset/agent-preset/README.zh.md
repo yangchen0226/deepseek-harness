@@ -40,6 +40,7 @@ kind: "package-reference"
 | 字段 | 默认值 | 含义 |
 |---|---|---|
 | `id` | 必填 | 稳定的 preset 标识符 |
+| `versionId` | 未设置 | 运行中 Agent 保留的已安装版本标识 |
 | `plugins` | 必填 | 子插件行列表 |
 | `name` | 未设置 | 展示名称 |
 | `description` | 未设置 | 展示说明 |

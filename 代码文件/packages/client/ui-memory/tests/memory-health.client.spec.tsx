@@ -60,3 +60,11 @@ describe('MemoryHealth', () => {
     await waitFor(() => { expect(container.querySelector('[data-health="unavailable"]')).not.toBeNull() })
   })
 })
+
+it('distinguishes an unconfigured provider and reads its confirmed empty count', async () => {
+  renderLine({ kind: 'ok', value: { reachable: false, configured: false } })
+  await screen.findByText(en.healthUnconfigured)
+  cleanup()
+  renderLine({ kind: 'ok', value: { reachable: true, count: 0 } })
+  await screen.findByText(en.healthEmpty)
+})

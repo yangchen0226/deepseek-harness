@@ -1,0 +1,29 @@
+.page { display: grid; gap: 20px; max-width: 880px; padding: 24px; color: var(--dsw-alias-text-primary); }
+.header { display: grid; gap: 6px; }
+.header h1, .header p, .section h2, .section p { margin: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs button[data-selected='true'] { color: var(--dsw-alias-text-on-brand); background: var(--dsw-alias-bg-brand); }
+.section { display: grid; gap: 12px; }
+.health { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--dsw-alias-text-secondary); }
+.grid { display: grid; gap: 10px; }
+.card { display: grid; gap: 6px; border-top: 0.5px solid var(--dsw-alias-border-l3); padding: 12px 0; }
+.card header { display: flex; justify-content: space-between; gap: 12px; }
+.card p, .card small { margin: 0; color: var(--dsw-alias-text-secondary); }
+
+.page { width: 100%; height: 100%; box-sizing: border-box; overflow: auto; align-content: start; padding-top: calc(var(--dsh-frame-top-clearance, 0px) + 24px); }
+.form, .card label, .section > label { display: grid; gap: 8px; min-width: 0; }
+.form input:not([type="checkbox"]), .form textarea, .card textarea, .section > label > input { box-sizing: border-box; width: 100%; min-height: 32px; padding: 8px; color: var(--dsw-alias-text-primary); background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); }
+.form textarea, .card textarea { min-height: 80px; }
+.card { overflow-wrap: anywhere; }
+.card p { white-space: pre-wrap; }
+.page h1, .page h2, .page h3, .page h4 { font-weight: 500; }
+@media (max-width: 768px) { .page { padding-inline: 16px; } }
+
+.form > button, .card > button, .section > button { justify-self: start; }
+.section h3, .card h3, .card h4 { margin: 8px 0 0; }
+.page { font-size: 13px; }
+
+.section > article { min-width: 0; overflow-wrap: anywhere; }
+
+.form input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; }
+.form label > span { display: flex; align-items: center; gap: 8px; }

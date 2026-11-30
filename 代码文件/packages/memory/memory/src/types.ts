@@ -168,6 +168,8 @@ export interface MemoryProfileResult {
 
 /** Engine reachability and the scope it resolved. */
 export interface MemoryHealth {
+  /** False only when the provider confirms no credential is configured. */
+  readonly configured?: boolean
   /** True when the engine answered its own health probe. */
   readonly reachable: boolean
   /** The end-user identity the engine resolved for this workspace, when bound. */
@@ -183,7 +185,7 @@ export interface MemoryActivityEntry {
   readonly scope: MemoryScope
   readonly sessionId: string
   readonly time: number
-  readonly operation: 'recall' | 'write'
+  readonly operation: 'recall' | 'write' | 'correct'
   readonly status: 'completed' | 'accepted' | 'failed' | 'unknown'
   /** Operation initiator; absent on older index entries. */
   readonly origin?: 'automatic' | 'native' | 'manual' | undefined
@@ -193,6 +195,10 @@ export interface MemoryActivityEntry {
   readonly error?: string | undefined
   readonly contents: readonly string[]
   readonly batchId?: string | undefined
+  /** Version created by a correction, when this entry is a correction. */
+  readonly version?: string | undefined
+  /** The prior memory id this correction supersedes. */
+  readonly supersedes?: string | undefined
 }
 
 /** Cross-session query over the durable memory audit index. */
@@ -208,4 +214,20 @@ export interface MemoryActivityReader {
    * @returns Persisted operations, newest first.
    */
   list(scope: MemoryScope, limit: number): Promise<readonly MemoryActivityEntry[]>
+}
+
+/** Account-owned retention policy for one explicit memory collection. */
+export interface MemoryRetentionPolicy {
+  readonly scope: MemoryScope
+  /** Number of days to retain; null keeps memories until the owner deletes them. */
+  readonly retainDays: number | null
+  readonly updatedAt: number
+}
+
+/** Durable retention settings owned by the memory host integration. */
+export interface MemoryRetentionReader {
+  /** Read the policy; null means the account has not chosen one. */
+  get(scope: MemoryScope): Promise<MemoryRetentionPolicy | null>
+  /** Store a bounded policy for the explicit collection. */
+  set(scope: MemoryScope, retainDays: number | null): Promise<MemoryRetentionPolicy>
 }

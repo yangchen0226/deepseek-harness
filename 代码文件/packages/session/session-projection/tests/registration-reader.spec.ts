@@ -213,3 +213,40 @@ describe('retained projection readers', () => {
   })
 
 })
+
+
+it('observes every batch member at its own cut despite reads advancing to the batch tail', async () => {
+  const { owner, session } = await setup()
+  const handle = await owner.ctx.sessionProjections.register(definition)
+  const states: number[] = []
+  handle.observe((_session, _event, state) => { states.push(state); handle.stateOf(session) })
+  session.append([['turn/start', { turn: 1 }], ['turn/end', { turn: 1, reason: { kind: 'completed' } }]])
+  expect(states).toEqual([1, 2])
+  await owner.dispose()
+  session.append('turn/start', { turn: 2 })
+  expect(states).toEqual([1, 2])
+})
+
+it('recovers prior state without replaying observer effects and releases explicit observations', async () => {
+  const { owner, session } = await setup()
+  session.append('turn/start', { turn: 1 })
+  const handle = await owner.ctx.sessionProjections.register(definition)
+  const observed: number[] = []
+  const release = handle.observe((_session, _event, state) => { observed.push(state) })
+  expect(observed).toEqual([])
+  session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+  expect(observed).toEqual([2])
+  release()
+  session.append('turn/start', { turn: 2 })
+  expect(observed).toEqual([2])
+})
+
+
+it('refuses new observers after explicit handle disposal while retained reads remain usable', async () => {
+  const { owner, session } = await setup()
+  const handle = await owner.ctx.sessionProjections.register(definition)
+  await handle.dispose()
+  expect(() => handle.observe(() => {})).toThrow('disposed projection handle')
+  session.append('turn/start', { turn: 1 })
+  expect(handle.stateOf(session)).toBe(1)
+})

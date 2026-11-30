@@ -1,6 +1,7 @@
 - banner:
   - navigation "Session hierarchy": Use the bash tool to
   - text: Standard mode
+  - button "Memory"
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
@@ -19,11 +20,16 @@
 - button "Bash Echo the test string"
 - button "Think The command executed successfully and output \"WEB_E2E_OK\". I just need to reply with \"DONE\"."
 - paragraph: DONE
+- status:
+  - text: Memory could not complete recall; this turn ran without it
+  - button "View memory"
 - button "Copy"
 - button "Good response"
 - button "Bad response"
 - button "Branch into a new conversation"
-- text: {{clock}}
+- text: {{clock}} Memory
+- switch "Use memory in this session" [checked]
+- text: Enabled across mode changes
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands"
 - 'button "Access mode, current: Workspace Write"': Workspace Write

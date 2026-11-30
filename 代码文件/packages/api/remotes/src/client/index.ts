@@ -1,3 +1,7 @@
+import agentCenterRemote from '@deepseek-ai/dsh-api-agent-center-controller/remote'
+export type {} from '@deepseek-ai/dsh-agent-evolution/types'
+export type {} from '@deepseek-ai/dsh-knowledge/types'
+export type {} from '@deepseek-ai/dsh-api-agent-center-controller/remote'
 /** Platform-neutral assembly of generated Host Remote contributions. */
 
 import type { Context } from '@deepseek-ai/cordis'
@@ -199,7 +203,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const disposers: Array<() => Promise<void>> = []
   try {
     for (const contribution of [
-      productAnalyticsRemote, agentPresetsRemote, commandsRemote, agentTeamsRemote, settingsControllerRemote, accountRemote,
+      agentCenterRemote, productAnalyticsRemote, agentPresetsRemote, commandsRemote, agentTeamsRemote, settingsControllerRemote, accountRemote,
       goalsRemote, llmRemote, dynamicRemote, scheduleRemote,
       pluginInventoryRemote, pluginManagerRemote, mcpManagerRemote, pluginMarketRemote, pluginRegistryProbeRemote,
       toolResultsRemote,

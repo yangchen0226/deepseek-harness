@@ -21,6 +21,8 @@ import css from './MemoryPanel.module.css'
 
 /** What the plugin body binds per Session. */
 export interface MemoryPanelInjected {
+  /** Record a turn exclusion through the session-bound Remote. */
+  readonly exclude: (turn: number, id: string, scope?: import('@deepseek-ai/dsh-memory').MemoryScope) => Promise<boolean>
   /** Session-bound engine operations for the library and profile views. */
   readonly actions: MemoryPanelActions
 }
@@ -39,7 +41,7 @@ type View = 'recall' | 'lens' | 'library' | 'profile'
  * @param props - tab runtime props, the `memory` dictionary, and the bound actions.
  * @returns the panel.
  */
-export function MemoryPanel({ useProjection, t, actions }: MemoryPanelProps) {
+export function MemoryPanel({ useProjection, t, actions, exclude }: MemoryPanelProps) {
   const [view, setView] = useState<View>('recall')
   const state = useProjection('memoryAutosave') as MemoryAutosaveState | undefined
   return (
@@ -59,7 +61,7 @@ export function MemoryPanel({ useProjection, t, actions }: MemoryPanelProps) {
       />
       <div id={`memory-panel-${view}`} role="tabpanel" aria-labelledby={`memory-view-${view}`} className={css.view}>
         {view === 'recall' && <RecallView state={state} t={t} />}
-        {view === 'lens' && <LensView state={state} t={t} />}
+        {view === 'lens' && <LensView state={state} t={t} exclude={exclude} />}
         {view === 'library' && <LibraryView actions={actions} t={t} />}
         {view === 'profile' && <ProfileView actions={actions} t={t} />}
       </div>
@@ -73,9 +75,9 @@ export function MemoryPanel({ useProjection, t, actions }: MemoryPanelProps) {
  * @param props - the projection state and the dictionary.
  * @returns the lens view.
  */
-function LensView({ state, t }: { readonly state: MemoryAutosaveState | undefined; readonly t: MemoryPanelProps['t'] }) {
+function LensView({ state, t, exclude }: { readonly state: MemoryAutosaveState | undefined; readonly t: MemoryPanelProps['t']; readonly exclude: MemoryPanelInjected['exclude'] }) {
   const useProjection = (() => state) as MemoryPanelProps['useProjection']
-  return <MemoryLens useProjection={useProjection} t={t} />
+  return <MemoryLens useProjection={useProjection} t={t} exclude={exclude} />
 }
 
 /**
@@ -122,7 +124,7 @@ function RecallView({ state, t }: { readonly state: MemoryAutosaveState | undefi
         <section className={css.activity}>
           <h3 className={css.title}>{t('sectionWrites')}</h3>
           {write === undefined ? <p className={css.hint}>{t('emptyWrite')}</p> : <>
-          <p className={css.hint}>{t(write.queued ? 'queued' : 'refused')}</p>
+          <p className={css.hint}>{t(write.outcome === 'unknown' ? 'writeUnknown' : write.queued ? 'queued' : 'refused')}</p>
           <ul className={css.items}>
             {write.contents.map((content, index) => (
               <li key={`write:${String(index)}`} className={css.item}>{content}</li>

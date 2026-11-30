@@ -519,6 +519,33 @@ interface TurnBoundaryProjection {
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxagentcentercontroller--agentcentercontroller"></a>
+
+### `ctx.agentCenterController` — `AgentCenterController`
+
+Owner-only preset metadata; no private configuration is returned.
+
+```ts cordis-catalog
+/** List installed declarations.
+ * @returns Requested owner-visible records or reports.
+ */
+@Remote async list(): Promise<CenterAgents>
+
+/** Read behavior revision history without exposing plugin credentials.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Active version and immutable history metadata without private configuration.
+ */
+@Remote async versions(request: { agentId: string }): Promise<{ active: string | null; versions: readonly { id: string; previous: string | null; createdAt: number; approvedBy: string }[] }>
+
+/** Read public behavior and capability declarations without configuration values.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Public behavior and effective capability declarations.
+ */
+@Remote async detail(request: { agentId: string }): Promise<CenterAgentDetail>
+```
+
+Source: [`packages/api/agent-center-controller/src/index.ts`](../../packages/api/agent-center-controller/src/index.ts)
+
 <a id="ctxagentdefaultmodel--agentdefaultmodelconfig"></a>
 
 ### `ctx.agentDefaultModel` — `AgentDefaultModelConfig`
@@ -584,6 +611,125 @@ Types: [SessionHeader](persistence.zh.md)
 
 Source: [`packages/core/agent-loop/src/index.ts`](../../packages/core/agent-loop/src/index.ts)
 
+<a id="ctxagentplaza--agentplaza"></a>
+
+### `ctx.agentPlaza` — `AgentPlaza`
+
+Owner-scoped publication reviews, immutable catalog entries and private installations.
+
+```ts cordis-catalog
+/** Read owner-only publication drafts and safety reports.
+ * @returns Review queues including settled decisions.
+ */
+async governance(): Promise<{ drafts: readonly PlazaDraft[]; reports: readonly PlazaReport[] }>
+
+/** Find active catalog entries; withdrawn and incomplete publications are omitted.
+ * @param query - Words matched against name, task and summary.
+ * @param category - Optional exact task category.
+ * @returns Matching entries and their ranking basis.
+ */
+async search(query: string, category?: string): Promise<{ entries: readonly PlazaEntry[]; rankingBasis: string }>
+
+/** Read one retained catalog entry, including withdrawal state.
+ * @param entryId - Immutable catalog identity.
+ * @returns Entry metadata, or undefined when absent.
+ */
+async detail(entryId: PlazaEntryId): Promise<PlazaEntry | undefined>
+
+/** Read an immutable publication lineage, newest first.
+ * @param entryId - Current publication identity.
+ * @returns Retained versions, including withdrawn predecessors.
+ */
+async versions(entryId: PlazaEntryId): Promise<readonly PlazaEntry[]>
+
+/** Inspect the difference against server-owned installed grants without changing them.
+ * @param entryId - Catalog identity.
+ * @param version - Exact reviewed version.
+ * @param _existingTools - Legacy client claims, ignored.
+ * @param _existingMemory - Legacy client claims, ignored.
+ * @returns Capability differences and a confirmation bound to current state.
+ */
+async install(entryId: PlazaEntryId, version: string, _existingTools: readonly string[] = [], _existingMemory: string = ''): Promise<{ diff: CapabilityDiff; confirmation: string }>
+
+/** Install a private pinned copy after validating the inspected capability state.
+ * @param entryId - Catalog identity.
+ * @param version - Exact inspected version.
+ * @param confirmation - State token returned by install.
+ * @returns The private preset identity after durable installation.
+ */
+confirmInstall(entryId: PlazaEntryId, version: string, confirmation?: string): Promise<{ installed: boolean; presetId: string }>
+
+/** Read feedback backed by exact-version execution records.
+ * @param entryId - Publication identity.
+ * @returns Retained session-backed feedback, newest first.
+ */
+async feedback(entryId: PlazaEntryId): Promise<readonly import('./types.ts').PlazaFeedback[]>
+
+/** Submit one review per execution of this installed publication.
+ * @param entryId - Exact publication reviewed.
+ * @param recordId - Completed execution evidence.
+ * @param rating - Integer rating from one through five.
+ * @param comment - User-authored feedback.
+ * @param author - Authenticated author identity.
+ * @returns Persisted feedback; duplicate evidence is rejected.
+ */
+reviewExecution(entryId: PlazaEntryId, recordId: string, rating: number, comment: string, author: string): Promise<import('./types.ts').PlazaFeedback>
+
+/** Subscribe to lineage updates without changing installed permissions.
+ * @param entryId - Publication to follow.
+ * @param enabled - Whether update notifications are wanted.
+ * @returns Persisted subscription preference.
+ */
+subscribe(entryId: PlazaEntryId, enabled: boolean): Promise<import('./types.ts').PlazaSubscription>
+
+/** List approved successor versions for opted-in publications.
+ * @returns Preferences and available updates; none is installed automatically.
+ */
+async updates(): Promise<{ subscriptions: readonly import('./types.ts').PlazaSubscription[]; entries: readonly PlazaEntry[] }>
+
+/** Retain an owner safety report for a known entry.
+ * @param entryId - Catalog identity.
+ * @param reason - Nonempty explanation.
+ * @returns Open report identity and timestamp.
+ */
+report(entryId: PlazaEntryId, reason: string): Promise<PlazaReport>
+
+/** Pin a source preset and submit an unpublished review draft.
+ * @param draft - Declared metadata and capabilities, verified against the source.
+ * @param author - Trusted publishing principal.
+ * @returns Pending draft and review; no discovery entry is created.
+ */
+publish(draft: Omit<PlazaDraft['entry'], never>, author: string): Promise<{ draft: PlazaDraft; review: PlazaReview }>
+
+/** Commit publication after its entry and review have persisted; incomplete entries stay hidden.
+ * @param draftId - Pending publication identity.
+ * @param decision - Approval or rejection.
+ * @param reviewer - Trusted reviewing principal.
+ * @param reason - Review note; required for rejection.
+ * @returns Committed draft, review and optional published entry.
+ */
+reviewPublication(draftId: PlazaDraftId, decision: 'approve' | 'reject', reviewer: string, reason: string = ''): Promise<{ draft: PlazaDraft; entry: PlazaEntry | null; review: PlazaReview }>
+
+/** Resolve a safety report; withdrawal blocks new installs while existing forks remain.
+ * @param reportId - Open safety report.
+ * @param decision - Dismiss the report or withdraw its entry.
+ * @param reviewer - Trusted reviewing principal.
+ * @param reason - Explanation retained in the decision.
+ * @returns Committed report decision and current catalog entry.
+ */
+reviewReport(reportId: PlazaReportId, decision: 'dismiss' | 'deprecate', reviewer: string, reason: string = ''): Promise<{ report: PlazaReport; review: PlazaReview; entry: PlazaEntry | null }>
+
+/** Append a withdrawal decision without removing installed private copies.
+ * @param entryId - Catalog identity.
+ * @param reviewer - Trusted reviewing principal.
+ * @param reason - Nonempty withdrawal explanation.
+ * @returns Retained entry with withdrawal state.
+ */
+unpublish(entryId: PlazaEntryId, reviewer: string, reason: string): Promise<PlazaEntry>
+```
+
+Source: [`packages/agent-center/plaza/src/index.ts`](../../packages/agent-center/plaza/src/index.ts)
+
 <a id="ctxagentpresets--agentpresetregistry"></a>
 
 ### `ctx.agentPresets` — `AgentPresetRegistry`
@@ -603,6 +749,62 @@ presetForSession(session: Session): string | null
  * @returns Definition disposer after activation or its diagnostic settles; the declaring plugin owns it.
  */
 async register(definition: PresetDefinition): Promise<() => Promise<void>>
+
+/** Read the memory grants of an installed private preset without inheriting publisher account settings.
+ * @param id - Composed or persisted preset identity.
+ * @returns Pinned grants; older installed copies default to no access, declarations return undefined.
+ */
+memoryGrants(id: string): import('./types.ts').PresetMemoryGrants | undefined
+
+/** Inspect effective tools without exposing configuration or publishing a snapshot.
+ * @param id - Installed preset identity.
+ * @returns Tool names resolved in the preset scope.
+ */
+async capabilityTools(id: string): Promise<readonly string[]>
+
+/** Pin a declared composition for publication; credential values cannot be copied.
+ * @param sourceId - Existing preset identity.
+ * @returns Serialized composition and effective tool names for the publication audit.
+ */
+async publicationSnapshot(sourceId: string): Promise<{ pluginsYaml: string; tools: readonly string[]; policies: readonly PresetPolicy[] }>
+
+/** Persist and mount a private pinned copy; catalog removal cannot revoke this copy.
+ * @param fork - Reviewed immutable snapshot, with a private preset identity.
+ * @returns The mounted private preset identity.
+ */
+installFork(fork: PresetFork): Promise<string>
+
+/** Read durable revision history without exposing plugin configuration or credentials.
+ * @param id - Declared preset identity.
+ * @returns Active pointer and immutable behavior snapshots, or null before the first revision.
+ */
+revisionHistory(id: string): PresetRevisionState | null
+
+/** Read the version future Agents will bind, including an unmodified declaration.
+ * @param id - Declared preset identity.
+ * @returns Current version identity, or null when the preset is absent.
+ */
+currentVersion(id: string): string | null
+
+/** Validate and persist a behavior revision before publishing it to new Agents.
+ * @param id - Existing preset identity.
+ * @param revision - Approved replacement policies and expected parent version.
+ * @returns Installed revision; existing Agents retain their original generation.
+ */
+installRevision(id: string, revision: PresetRevision): Promise<PresetRevision>
+
+/** Restore retained behavior for future Agents, preserving every live generation.
+ * @param id - Preset identity.
+ * @param versionId - Retained revision, including the initial base version.
+ * @returns The restored revision.
+ */
+activateRevision(id: string, versionId: string): Promise<PresetRevision>
+
+/** Read the durable version actually bound to a live Agent.
+ * @param ctx - Agent scope whose retained generation is inspected.
+ * @returns Installed version, or null for unversioned declarations.
+ */
+versionFor(ctx: Context): string | null
 
 /** Inspect retained revisions, or the exact revision an Agent joined.
  * @param ctx - optional Agent context; omission includes all retained revisions.
@@ -855,6 +1057,593 @@ Types: [Session](session.zh.md)
 
 Source: [`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
 
+<a id="ctxconsumerhomecontroller--consumerhomecontroller"></a>
+
+### `ctx.consumerHomeController` — `ConsumerHomeController`
+
+Owner dashboard over live work and retained governance facts.
+
+```ts cordis-catalog
+/** Read running work, recent outcomes and review queues without copying conversation text.
+ * @returns Current owner dashboard with explicit knowledge health warnings.
+ */
+@Remote async summary(): Promise<import('./types.ts').ConsumerHomeSummary>
+```
+
+Source: [`packages/api/agent-center-controller/src/index.ts`](../../packages/api/agent-center-controller/src/index.ts)
+
+<a id="ctxevolutionreportcontroller--evolutionreportcontroller"></a>
+
+### `ctx.evolutionReportController` — `EvolutionReportController`
+
+Owner-only report review with caller identity derived from the Host invocation.
+
+```ts cordis-catalog
+/** Read the visible recurring-report preference.
+ * @param request - Preset identity.
+ * @returns Preference or null before opt-in.
+ */
+@Remote async schedule(request: { agentId: string }): Promise<import('@deepseek-ai/dsh-agent-evolution/types').EvolutionSchedule | null>
+
+/** Enable, pause or revise explicit recurring generation.
+ * @param request - Preset, cadence, evidence window and minimum new records.
+ * @returns Retained schedule; generated reports always require review.
+ */
+@Remote async configureSchedule(request: { agentId: string; enabled: boolean; intervalMs: number; windowMs: number; minimumRecords: number }): Promise<import('@deepseek-ai/dsh-agent-evolution/types').EvolutionSchedule>
+
+/** Read owner-scoped metadata.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Requested owner-visible records or reports.
+ */
+@Remote async list(request: { agentId: string; state?: ReportState }): Promise<{ reports: readonly EvolutionReport[] }>
+
+/** Resolve retained evidence by identity.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Retained record or report, with an explicit null for absence.
+ */
+@Remote async get(request: { reportId: string }): Promise<{ report: EvolutionReport | null }>
+
+/** Generate evidence-linked improvement proposals.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Evidence-linked report awaiting review.
+ */
+@Remote async generate(request: { agentId: string; since: number; until: number; memoryScope?: 'none' }): Promise<{ report: EvolutionReport }>
+
+/** Inspect evidence removed since this report was generated.
+ * @param request - Report identity.
+ * @returns Missing record references; affected proposals cannot be approved or activated.
+ */
+@Remote async missingEvidence(request: { reportId: string }): Promise<{ records: readonly string[] }>
+
+/** Save reviewed proposal text without granting approval or changing evidence.
+ * @param request - Proposal identity, reviewed text and complete replacement.
+ * @returns Reviewable report with an attributed edit history.
+ */
+@Remote async editProposal(request: { reportId: string; proposalId: string; after: string; expected: string }): Promise<{ report: EvolutionReport }>
+
+/** Apply a human decision and evaluate selected behavior before activation.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Committed review; approved proposals pass shadow evaluation before activation.
+ */
+@Remote async review(request: { reportId: string; decision: 'approve' | 'reject'; reviewer?: string; selected?: readonly string[]; reason?: string }): Promise<{ report: EvolutionReport }>
+
+/** Compare the activated version's real outcomes with its evidence window.
+ * @param request - Effective report and explicit observation window end.
+ * @returns Measured outcomes; no automatic rollback or success inference.
+ */
+@Remote async observe(request: { reportId: string; until: number }): Promise<import('@deepseek-ai/dsh-agent-evolution/types').EvolutionObservation>
+
+/** Evaluate approved proposals against recorded evidence.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Persisted historical comparison; failure returns the report to review.
+ */
+@Remote async compare(request: { reportId: string }): Promise<{ report: EvolutionReport }>
+
+/** Install behavior only after its shadow comparison passes.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Effective report linked to its installed preset revision.
+ */
+@Remote async activate(request: { reportId: string }): Promise<{ report: EvolutionReport }>
+
+/** Restore retained behavior for future sessions.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Restored preset version for future sessions.
+ */
+@Remote async rollback(request: { agentId: string; versionId: string }): Promise<{ versionId: string }>
+```
+
+Source: [`packages/api/agent-center-controller/src/index.ts`](../../packages/api/agent-center-controller/src/index.ts)
+
+<a id="ctxevolutionreports--evolutionreports"></a>
+
+### `ctx.evolutionReports` — `EvolutionReports`
+
+Persist review decisions; passing shadow comparisons can publish behavior for future Agents.
+
+```ts cordis-catalog
+/** Read the visible recurring-report preference for a preset.
+ * @param agentId - Preset identity.
+ * @returns Retained preference, or null before opt-in.
+ */
+async schedule(agentId: string): Promise<import('./types.ts').EvolutionSchedule | null>
+
+/** Configure an explicit report schedule; enabling never approves proposals.
+ * @param request - Preset, cadence, evidence window and minimum new records.
+ * @returns Persisted opt-in preference.
+ */
+async configureSchedule(request: { agentId: string; enabled: boolean; intervalMs: number; windowMs: number; minimumRecords: number }): Promise<import('./types.ts').EvolutionSchedule>
+
+/** Generate due opted-in reports once; failures become visible and disable automatic retry.
+ * @param now - Current scheduler timestamp.
+ * @returns Completion after every due schedule settles.
+ */
+runDue(now: number): Promise<void>
+
+/** Read reports for one execution identity.
+ * @param agentId - Preset identity.
+ * @param state - Optional state filter; omission includes every state.
+ * @returns Reports in descending creation order.
+ */
+async list(agentId: string, state?: ReportState): Promise<readonly EvolutionReport[]>
+
+/** Resolve a retained report.
+ * @param id - Report identity.
+ * @returns The report, or undefined when absent.
+ */
+async get(id: ReportId): Promise<EvolutionReport | undefined>
+
+/** Generate an evidence-only report from aggregate execution measurements.
+ * @param agentId - Preset identity whose records supply evidence.
+ * @param since - Inclusive lower timestamp.
+ * @param until - Inclusive upper timestamp.
+ * @param memoryScope - Only none is supported; no memory content is read.
+ * @returns The persisted report in review, possibly without proposals.
+ */
+generate(agentId: string, since: number, until: number, memoryScope: 'none' = 'none'): Promise<EvolutionReport>
+
+/** Edit proposal guidance during review, preserving every prior text and requiring a new shadow gate.
+ * @param id - Reviewable report identity.
+ * @param proposalId - Proposal to edit without changing its evidence or target.
+ * @param after - Complete replacement guidance.
+ * @param expected - Text the editor reviewed; stale edits reject.
+ * @param editor - Trusted human principal.
+ * @returns Updated report and retained edit history.
+ */
+editProposal(id: ReportId, proposalId: ProposalId, after: string, expected: string, editor: string): Promise<EvolutionReport>
+
+/** Resolve unavailable evidence before review or activation.
+ * @param id - Report identity.
+ * @returns Record references that no longer resolve to this report's preset.
+ */
+async missingEvidence(id: ReportId): Promise<readonly import('@deepseek-ai/dsh-execution-records/types').ExecutionRecordId[]>
+
+/** Persist one human review; approval never activates a version by itself.
+ * @param id - Reviewable report identity.
+ * @param decision - Approve selected proposals or reject the report.
+ * @param reviewer - Identity supplied by trusted Host authorization.
+ * @param selected - Proposal identities; approval requires at least one.
+ * @param reason - Optional approval note; rejection requires a nonempty reason.
+ * @returns The committed decision, with any previous shadow result cleared.
+ */
+review(id: ReportId, decision: 'approve' | 'reject', reviewer: string, selected: readonly ProposalId[] = [], reason: string = ''): Promise<EvolutionReport>
+
+/** Run the explicit shadow gate. The runner receives aggregates and references, never transcript text.
+ * @param id - Approved report identity.
+ * @returns A committed comparison; failure returns the report to review.
+ */
+shadowEvaluate(id: ReportId): Promise<EvolutionReport>
+
+/** Publish selected guidance after a passing comparison; retries reuse the report's version id.
+ * @param id - Report identity.
+ * @returns The effective report and its immutable behavior change record.
+ */
+async activate(id: ReportId): Promise<{ report: EvolutionReport; version: AgentVersion }>
+
+/** Measure executions of the activated version inside an explicit observation window.
+ * @param id - Effective report identity.
+ * @param until - Window end in milliseconds, inclusive.
+ * @returns Baseline and observed outcomes without inferring task success or changing the active version.
+ */
+async observe(id: ReportId, until: number): Promise<import('./types.ts').EvolutionObservation>
+
+/** Restore retained behavior through the registry's atomic active-version pointer.
+ * @param agentId - Preset identity.
+ * @param versionId - Retained version identity.
+ * @returns The restored version identity.
+ */
+async rollback(agentId: string, versionId: VersionId): Promise<VersionId>
+
+/** Read the retained audit pointer; this does not establish which preset is running.
+ * @param agentId - Preset identity.
+ * @returns Stored audit version, or null when absent.
+ */
+async activeVersion(agentId: string): Promise<VersionId | null>
+```
+
+Source: [`packages/agent-center/evolution/src/index.ts`](../../packages/agent-center/evolution/src/index.ts)
+
+<a id="ctxevolutionshadowrunner--shadowrunner"></a>
+
+### `ctx.evolutionShadowRunner` — `ShadowRunner`
+
+Optional Host-owned historical comparison runner; cancellation must settle its pending work.
+
+```ts cordis-catalog
+/** Compare selected proposals against recorded evidence without modifying a live preset.
+ * @param input - Aggregates, references, and selected changes to evaluate.
+ * @param signal - Aborted when the report service unloads; stop and settle the comparison.
+ * @returns Comparisons covering selected evidence with explicit impact-radius decisions.
+ */
+evaluate(input: ShadowEvaluationInput, signal: AbortSignal): Promise<ShadowEvaluation>
+```
+
+Source: [`packages/agent-center/evolution/src/types.ts`](../../packages/agent-center/evolution/src/types.ts)
+
+<a id="ctxexecutionrecordcontroller--executionrecordcontroller"></a>
+
+### `ctx.executionRecordController` — `ExecutionRecordController`
+
+Owner-only execution browsing, with privacy checked in the executor.
+
+```ts cordis-catalog
+/** Read a filtered record page.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Requested owner-visible records or reports.
+ */
+@Remote async list(request: RecordQuery): Promise<RecordPage>
+
+/** Resolve a record to its session and turn evidence.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Retained record or report, with an explicit null for absence.
+ */
+@Remote async get(request: { recordId: ExecutionRecordId }): Promise<{ record: ExecutionRecord | null; retention: { until: number; principal: string } | null }>
+
+/** Append an outcome confirmation without rewriting measurements.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Immutable successor carrying the human outcome.
+ */
+@Remote async confirm(request: { recordId: ExecutionRecordId; outcome: 'confirmed' | 'retried' | 'abandoned' }): Promise<{ record: ExecutionRecord }>
+
+/** Extend a retention lock protecting the complete successor chain.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ */
+@Remote async retain(request: { recordId: ExecutionRecordId; until: number }): Promise<void>
+
+/** Delete unlocked execution measurements while retaining a session-turn deletion marker.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ */
+@Remote async remove(request: { recordId: ExecutionRecordId }): Promise<void>
+```
+
+Source: [`packages/api/agent-center-controller/src/index.ts`](../../packages/api/agent-center-controller/src/index.ts)
+
+<a id="ctxexecutionrecords--executionrecords"></a>
+
+### `ctx.executionRecords` — `ExecutionRecords`
+
+Serialized, append-only execution repository owned by the Host.
+
+```ts cordis-catalog
+/** Read a stable page after all observed turn closures have persisted.
+ * @param query - Explicit operation input.
+ * @returns Requested owner-visible records or reports.
+ */
+async list(query: RecordQuery): Promise<RecordPage>
+
+/** Read immutable measurements without copying transcript text.
+ * @param id - Immutable execution record identity.
+ * @returns Retained record or report, with an explicit null for absence.
+ */
+async get(id: ExecutionRecordId): Promise<ExecutionRecord | undefined>
+
+/** Read the authoritative lock covering this record's entire successor chain.
+ * @param id - Any retained record identity in the chain.
+ * @returns Latest deadline and its principal, or null without a lock.
+ */
+async retention(id: ExecutionRecordId): Promise<{ until: number; principal: string } | null>
+
+/** Append a human-confirmed successor without rewriting original measurements.
+ * @param id - Immutable execution record identity.
+ * @param outcome - Human-confirmed outcome; measurements remain unchanged.
+ * @param principal - Trusted principal responsible for the decision.
+ * @returns Immutable successor carrying the human outcome.
+ */
+confirm(id: ExecutionRecordId, outcome: 'confirmed' | 'retried' | 'abandoned', principal: string): Promise<ExecutionRecord>
+
+/** Retain an execution through a declared deadline; locks can only be extended.
+ * @param id - Immutable execution record identity.
+ * @param until - Future retention deadline in milliseconds.
+ * @param principal - Trusted principal responsible for the decision.
+ */
+retain(id: ExecutionRecordId, until: number, principal: string): Promise<void>
+
+/** Remove measurements for one complete successor chain, retaining a deletion marker keyed by the session-turn hash.
+ * @param id - Immutable execution record identity.
+ */
+remove(id: ExecutionRecordId): Promise<void>
+```
+
+Source: [`packages/agent-center/records/src/index.ts`](../../packages/agent-center/records/src/index.ts)
+
+<a id="ctxknowledge--knowledgeengine-abstract-seam"></a>
+
+### `ctx.knowledge` — `KnowledgeEngine` (abstract seam)
+
+Providers register one knowledge implementation; consumers depend on this contract.
+
+```ts cordis-catalog
+/** Read the current preset allowlist; no row means no knowledge access.
+ * @param agentId - Installed preset identity.
+ * @returns Owner-reviewed allowlist, or null.
+ */
+abstract agentGrant(agentId: string): Promise<import('./types.ts').KnowledgeAgentGrant | null>
+
+/** Replace a reviewed allowlist with optimistic concurrency and maintainer authorization.
+ * @param agentId - Installed preset identity.
+ * @param collections - Complete allowed collection set.
+ * @param approvedBy - Trusted maintainer identity, also used for retrieval authorization.
+ * @param expected - Previously reviewed collection set.
+ * @returns Committed grant, applied to subsequent retrievals.
+ */
+abstract setAgentGrant(agentId: string, collections: readonly KnowledgeCollectionId[], approvedBy: string, expected: readonly KnowledgeCollectionId[]): Promise<import('./types.ts').KnowledgeAgentGrant>
+
+/** Create a named collection with explicit maintainers.
+ * @param tier - Ownership tier to inspect or create.
+ * @param name - Human-readable collection name.
+ * @param maintainers - Principals allowed to maintain the collection.
+ * @returns Persisted collection metadata.
+ */
+abstract createCollection(tier: KnowledgeTier, name: string, maintainers: readonly string[]): Promise<KnowledgeCollection>
+
+/** Create immutable source content in an existing collection.
+ * @param collectionId - Explicit collection identity.
+ * @param title - Human-readable item title.
+ * @param content - Complete content for the new immutable version.
+ * @param sensitivity - Declared information sensitivity; omission uses internal.
+ * @returns Metadata pointing to the first immutable version.
+ */
+abstract createItem(collectionId: KnowledgeCollectionId, title: string, content: string, sensitivity?: KnowledgeItem['sensitivity']): Promise<KnowledgeItem>
+
+/** List collections in one ownership tier.
+ * @param tier - Ownership tier to inspect or create.
+ * @returns Collections in the selected tier.
+ */
+abstract collections(tier: KnowledgeTier): Promise<readonly KnowledgeCollection[]>
+
+/** List item metadata without copying content.
+ * @param collectionId - Explicit collection identity.
+ * @param query - Words to match; omission lists all metadata.
+ * @returns Matching metadata and an optional continuation cursor.
+ */
+abstract list(collectionId: KnowledgeCollectionId, query?: string): Promise<{ items: readonly KnowledgeItem[]; nextCursor?: string }>
+
+/** Resolve immutable versions and their provenance.
+ * @param itemId - Stable item identity.
+ * @returns Item history, or undefined when absent.
+ */
+abstract item(itemId: KnowledgeItemId): Promise<{ item: KnowledgeItem; versions: readonly KnowledgeVersion[] } | undefined>
+
+/** Propose an upward copy; never move the original item.
+ * @param itemId - Stable item identity.
+ * @param destination - Higher ownership tier for the proposed copy.
+ * @param redaction - Complete reviewed replacement content; blank preserves the source.
+ * @param destinationCollectionId - Explicit destination; omission is allowed only for a unique destination.
+ * @returns Pending review; the original item stays in place.
+ */
+abstract promote(itemId: KnowledgeItemId, destination: KnowledgeTier, redaction?: string, destinationCollectionId?: KnowledgeCollectionId): Promise<KnowledgePromotionProposal>
+
+/** Require the destination maintainer before copying the pinned version.
+ * @param proposalId - Pending promotion identity.
+ * @param decision - Human approval or rejection.
+ * @param reviewer - Trusted maintainer principal.
+ * @param redaction - Complete reviewed replacement content; blank preserves the source.
+ * @returns Committed review and the copied item identity when approved.
+ */
+abstract reviewPromotion(proposalId: KnowledgeProposalId, decision: 'approve' | 'reject', reviewer: string, redaction?: string): Promise<KnowledgePromotionProposal>
+
+/** Append a new version only if the expected current version matches.
+ * @param itemId - Stable item identity.
+ * @param content - Complete content for the new immutable version.
+ * @param expectedVersionId - Version the caller reviewed before editing.
+ * @returns New immutable content version.
+ */
+abstract revise(itemId: KnowledgeItemId, content: string, expectedVersionId: KnowledgeVersionId): Promise<KnowledgeVersion>
+
+/** Resolve the exact cited version with audience and purpose checks.
+ * @param itemId - Stable item identity.
+ * @param versionId - Exact retained version identity.
+ * @param principal - Authorized consumer identity.
+ * @param purpose - Requested use, checked independently from audience.
+ * @returns Exact content and current stale status after authorization; records a distinct principal/version reference for revocation impact.
+ */
+abstract citation(itemId: KnowledgeItemId, versionId: KnowledgeVersionId, principal: string, purpose: KnowledgePurpose): Promise<import('./types.ts').KnowledgeCitation>
+
+/** Read proposals, shares and index jobs for a collection.
+ * @param collectionId - Explicit collection identity.
+ * @returns Retained proposals, sharing decisions and maintenance jobs.
+ */
+abstract governance(collectionId: KnowledgeCollectionId): Promise<{ proposals: readonly KnowledgePromotionProposal[]; shares: readonly KnowledgeShare[]; jobs: readonly KnowledgeIndexJob[] }>
+
+/** Grant one explicit purpose and audience with an optional expiry.
+ * @param collectionId - Explicit collection identity.
+ * @param access - Explicit audience kind and subjects.
+ * @param purpose - Requested use, checked independently from audience.
+ * @param expiresAt - Future expiry timestamp, or null for no expiry.
+ * @param expectedGrants - Reviewed grant identities and revocation state; mismatch rejects before mutation.
+ * @returns Committed grant and its audience size.
+ */
+abstract share(collectionId: KnowledgeCollectionId, access: KnowledgeShare['access'], purpose: KnowledgePurpose, expiresAt?: number | null, expectedGrants?: readonly Pick<KnowledgeShare, 'id' | 'revokedAt'>[]): Promise<KnowledgeShare>
+
+/** Revoke future access while retaining citation identity.
+ * @param grantId - Sharing grant identity.
+ * @returns Revocation result and number of distinct principal/version references that lose access; repeat revocation reports zero.
+ */
+abstract revoke(grantId: KnowledgeGrantId): Promise<{ revoked: boolean; affectedCitations: number }>
+
+/** Set fixed retrieval checks for subsequent index builds.
+ * @param collectionId - Explicit collection identity.
+ * @param checks - Expected items and maximum accepted rank for each query.
+ */
+abstract setQueryChecks(collectionId: KnowledgeCollectionId, checks: readonly import('./types.ts').KnowledgeQueryCheck[]): Promise<void>
+
+/** Evaluate a new index before atomically switching its active pointer.
+ * @param collectionId - Explicit collection identity.
+ * @returns Maintenance result identifying old and new indexes.
+ */
+abstract reindex(collectionId: KnowledgeCollectionId): Promise<KnowledgeIndexJob>
+
+/** Restore a retained index without altering item versions.
+ * @param collectionId - Explicit collection identity.
+ * @param versionId - Exact retained version identity.
+ */
+abstract rollbackIndex(collectionId: KnowledgeCollectionId, versionId: string): Promise<void>
+
+/** Query only the active index under audience and purpose authorization.
+ * @param collectionId - Explicit collection identity.
+ * @param query - Words to match; omission lists all metadata.
+ * @param principal - Authorized consumer identity.
+ * @param purpose - Requested use, checked independently from audience.
+ * @returns Authorized citations from the active index.
+ */
+abstract search(collectionId: KnowledgeCollectionId, query: string, principal: string, purpose: KnowledgePurpose): Promise<readonly import('./types.ts').KnowledgeCitation[]>
+
+/** Report provider availability and governance health.
+ * @param tier - Ownership tier to inspect or create.
+ * @returns Availability and tier-scoped governance counters.
+ */
+abstract health(tier: KnowledgeTier): Promise<{ reachable: boolean; maintainerless: boolean; expiredShares: number }>
+```
+
+Source: [`packages/knowledge/knowledge/src/definition.ts`](../../packages/knowledge/knowledge/src/definition.ts)
+
+<a id="ctxknowledgecontroller--knowledgecontroller"></a>
+
+### `ctx.knowledgeController` — `KnowledgeController`
+
+Owner-only knowledge browsing and governance actions.
+
+```ts cordis-catalog
+/** Read the owner-approved knowledge collections for one installed preset.
+ * @param request - Preset identity.
+ * @returns Current allowlist; null means no access.
+ */
+@Remote async agentGrant(request: { agentId: string }): Promise<import('@deepseek-ai/dsh-knowledge/types').KnowledgeAgentGrant | null>
+
+/** Review knowledge authorization expansion before mutation.
+ * @param request - Preset and complete proposed collection set.
+ * @returns Added collections and confirmation bound to the current allowlist.
+ */
+@Remote async previewAgentGrant(request: { agentId: string; collections: readonly string[] }): Promise<{ added: readonly string[]; removed: readonly string[]; confirmation: string }>
+
+/** Apply a reviewed expansion or immediate reduction of preset knowledge access.
+ * @param request - Proposed allowlist and confirmation for expansions.
+ * @returns Committed grant used by subsequent knowledge retrievals.
+ */
+@Remote async setAgentGrant(request: { agentId: string; collections: readonly string[]; confirmation?: string }): Promise<import('@deepseek-ai/dsh-knowledge/types').KnowledgeAgentGrant>
+
+/** Resolve only the exact cited version and its current revision under owner authorization.
+ * @param request - Stable item and cited version identities.
+ * @returns Authorized historical citation plus the current version for comparison.
+ */
+@Remote async citation(request: { itemId: string; versionId: string }): Promise<{ citation: import('@deepseek-ai/dsh-knowledge/types').KnowledgeCitation; current: import('@deepseek-ai/dsh-knowledge/types').KnowledgeVersion }>
+
+/** Create a collection owned by the authenticated maintainer.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Persisted collection with the authenticated owner as maintainer.
+ */
+@Remote async createCollection(request: { tier: KnowledgeTier; name: string }): Promise<{ collection: KnowledgeCollection }>
+
+/** Create an immutable initial knowledge version.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Item pointing to its first immutable version.
+ */
+@Remote async createItem(request: { collectionId: string; title: string; content: string }): Promise<{ item: KnowledgeItem }>
+
+/** Append a knowledge version after checking the reviewed baseline.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns New immutable version after an expected-version check.
+ */
+@Remote async revise(request: { itemId: string; content: string; expectedVersionId: string }): Promise<{ version: import('@deepseek-ai/dsh-knowledge/types').KnowledgeVersion }>
+
+/** Read retained governance decisions and pending work.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Owner review queues and retained governance decisions.
+ */
+@Remote async governance(request: { collectionId: string }): Promise<{ proposals: readonly KnowledgePromotionProposal[]; shares: readonly KnowledgeShare[]; jobs: readonly KnowledgeIndexJob[] }>
+
+/** Restore a retained index without rewriting item content.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ */
+@Remote async rollbackIndex(request: { collectionId: string; versionId: string }): Promise<void>
+
+/** Read collections and governance health by tier.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Tiered collection metadata and availability counters.
+ */
+@Remote async collections(request: { tier: KnowledgeTier }): Promise<{ collections: readonly KnowledgeCollection[]; health: { reachable: boolean; maintainerless: boolean; expiredShares: number } }>
+
+/** Read owner-scoped metadata.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Requested owner-visible records or reports.
+ */
+@Remote async list(request: { collectionId: string; query?: string; cursor?: string; limit?: number }): Promise<{ items: readonly KnowledgeItem[]; nextCursor?: string }>
+
+/** Read item versions and source provenance.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Exact retained item versions, or null when absent.
+ */
+@Remote async item(request: { itemId: string }): Promise<{ item: KnowledgeItem; versions: readonly import('@deepseek-ai/dsh-knowledge/types').KnowledgeVersion[] } | null>
+
+/** Propose an upward copy for maintainer review.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Pending upward-copy proposal; the original remains unchanged.
+ */
+@Remote async promote(request: { itemId: string; destination: KnowledgeTier; destinationCollectionId?: string; redaction?: string }): Promise<{ proposal: KnowledgePromotionProposal }>
+
+/** Approve or reject a pinned promotion proposal.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Committed promotion review, requiring the destination maintainer.
+ */
+@Remote async reviewPromotion(request: { proposalId: string; decision: 'approve' | 'reject'; reviewer: string; redaction?: string }): Promise<{ proposal: KnowledgePromotionProposal }>
+
+/** Authorize an explicit audience and purpose.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Committed audience and purpose grant.
+ */
+@Remote async share(request: { collectionId: string; access: KnowledgeShare['access']; purpose: KnowledgeShare['purpose']; expiresAt?: number | null; confirmation?: string }): Promise<{ grant: KnowledgeShare }>
+
+/** Review the exact audience and purpose against current grants before authorizing sharing.
+ * @param request - Proposed audience, purpose and expiry.
+ * @returns Audience count and a confirmation bound to the proposal and current grants.
+ */
+@Remote async previewShare(request: { collectionId: string; access: KnowledgeShare['access']; purpose: KnowledgeShare['purpose']; expiresAt?: number | null }): Promise<{ audience: number; confirmation: string }>
+
+/** Revoke future knowledge access.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Future-access revocation result; past citations retain their identity.
+ */
+@Remote async revoke(request: { grantId: string }): Promise<{ revoked: boolean; affectedCitations: number }>
+
+/** Save the owner's fixed retrieval expectations before rebuilding an index.
+ * @param request - Collection and expected query results.
+ */
+@Remote async setQueryChecks(request: { collectionId: string; checks: readonly import('@deepseek-ai/dsh-knowledge/types').KnowledgeQueryCheck[] }): Promise<void>
+
+/** Build and evaluate a local index before switching its active pointer.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Index maintenance result and rollback source.
+ */
+@Remote async reindex(request: { collectionId: string }): Promise<{ job: KnowledgeIndexJob }>
+
+/** Read knowledge availability and governance counters.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Provider availability and tier-scoped governance counters.
+ */
+@Remote async health(request: { tier: KnowledgeTier }): Promise<{ reachable: boolean; maintainerless: boolean; expiredShares: number }>
+```
+
+Source: [`packages/api/agent-center-controller/src/index.ts`](../../packages/api/agent-center-controller/src/index.ts)
+
 <a id="ctxmemory--memoryengine-abstract-seam"></a>
 
 ### `ctx.memory` — `MemoryEngine` (abstract seam)
@@ -969,13 +1758,12 @@ Host service backing the generated `ctx.remote.memory` namespace.
  */
 @Remote('activity') async activity(request: MemoryActivityRequest): Promise<MemoryActivityValue>
 
-/**
- * One page of the Session's stored memories, newest first, optionally
- * substring-filtered. A backend that cannot list rejects
- * `memory/unsupported`, so the panel hides the library instead of showing an
- * empty one.
- * @param request - the Session, the optional filter, and the page size.
- * @returns the page and the user's total.
+/** One page of the Session's stored memories, newest first, optionally
+substring-filtered. A backend that cannot list rejects
+`memory/unsupported`, so the panel hides the library instead of showing an
+empty one.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Requested owner-visible records or reports.
  */
 @Remote('list') async list(request: MemoryListRequest): Promise<MemoryListValue>
 
@@ -995,10 +1783,27 @@ Host service backing the generated `ctx.remote.memory` namespace.
  */
 @Remote('forget') async forget(request: MemoryForgetRequest): Promise<MemoryForgetValue>
 
-/**
- * Engine reachability for the panel header.
- * @param request - the Session whose engine to probe.
- * @returns whether the engine answered.
+/** Record a turn-local exclusion so replay assembles the same prompt.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Recorded turn exclusion without deleting durable memory.
+ */
+@Remote('exclude') exclude(request: MemoryExcludeRequest): MemoryExcludeValue
+
+/** Append a corrected memory version; the original entry is never overwritten.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Appended correction outcome; acceptance does not claim storage.
+ */
+@Remote('correct') async correct(request: MemoryCorrectRequest): Promise<MemoryCorrectValue>
+
+/** Read the durable activity history, with optional time window and cursor.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Available activity entries for the explicit scope.
+ */
+@Remote('timeline') async timeline(request: MemoryTimelineRequest): Promise<MemoryTimelineValue>
+
+/** Engine reachability for the panel header.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Provider availability and tier-scoped governance counters.
  */
 @Remote('health') async health(request: MemoryHealthRequest): Promise<MemoryHealthValue>
 
@@ -1011,6 +1816,92 @@ Host service backing the generated `ctx.remote.memory` namespace.
 ```
 
 Source: [`packages/api/memory-controller/src/index.ts`](../../packages/api/memory-controller/src/index.ts)
+
+<a id="ctxplazacontroller--plazacontroller"></a>
+
+### `ctx.plazaController` — `PlazaController`
+
+Owner-only publication, permission confirmation and safety governance endpoints.
+
+```ts cordis-catalog
+/** Read retained governance decisions and pending work.
+ * @returns Owner review queues and retained governance decisions.
+ */
+@Remote async governance(): Promise<{ drafts: readonly PlazaDraft[]; reports: readonly PlazaReport[] }>
+
+/** Search active reviewed publications.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Active entries matching the query and task category.
+ */
+@Remote async search(request: { query: string; category?: string }): Promise<{ entries: readonly PlazaEntry[]; rankingBasis: string }>
+
+/** Read behavior and effective tool capabilities.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Public behavior and effective capability declarations.
+ */
+@Remote async detail(request: { entryId: string }): Promise<{ entry: PlazaEntry | null; versions: readonly PlazaEntry[]; reviews: readonly import('@deepseek-ai/dsh-agent-plaza/types').PlazaFeedback[] }>
+
+/** Write feedback backed by the owner's execution record.
+ * @param request - Publication, evidence, rating and feedback text.
+ * @returns Persisted feedback.
+ */
+@Remote async reviewExecution(request: { entryId: string; recordId: string; rating: number; comment: string }): Promise<import('@deepseek-ai/dsh-agent-plaza/types').PlazaFeedback>
+
+/** Change the owner's update notification preference.
+ * @param request - Publication and subscription choice.
+ * @returns Retained preference without installation.
+ */
+@Remote async subscribe(request: { entryId: string; enabled: boolean }): Promise<import('@deepseek-ai/dsh-agent-plaza/types').PlazaSubscription>
+
+/** Read subscribed updates without applying them.
+ * @returns Subscription preferences and available successor publications.
+ */
+@Remote async updates(): Promise<{ subscriptions: readonly import('@deepseek-ai/dsh-agent-plaza/types').PlazaSubscription[]; entries: readonly PlazaEntry[] }>
+
+/** Inspect capability changes without installing.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Server-computed capability differences and a state-bound confirmation token.
+ */
+@Remote async install(request: { entryId: string; version: string; existingTools?: readonly string[]; existingMemory?: string }): Promise<{ diff: CapabilityDiff; confirmation: string }>
+
+/** Install a reviewed private snapshot with current confirmation.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Installed private preset identity.
+ */
+@Remote async confirmInstall(request: { entryId: string; version: string; confirmation?: string }): Promise<{ installed: boolean; presetId: string }>
+
+/** Submit a safety report for an existing entry.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Retained safety report awaiting review.
+ */
+@Remote async report(request: { entryId: string; reason: string }): Promise<{ report: PlazaReport }>
+
+/** Submit a pinned source preset for publication review.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Pinned publication draft and pending review.
+ */
+@Remote async publish(request: { draft: PlazaDraft['entry']; author: string }): Promise<{ draft: PlazaDraft; review: PlazaReview }>
+
+/** Approve or reject a pending publication.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Committed publication decision and optional catalog entry.
+ */
+@Remote async reviewPublication(request: { draftId: string; decision: 'approve' | 'reject'; reviewer: string; reason?: string }): Promise<{ draft: PlazaDraft; entry: PlazaEntry | null; review: PlazaReview }>
+
+/** Resolve a safety report and optionally withdraw its entry.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Committed safety decision and withdrawal state.
+ */
+@Remote async reviewReport(request: { reportId: string; decision: 'dismiss' | 'deprecate'; reviewer: string; reason?: string }): Promise<{ report: PlazaReport; review: PlazaReview; entry: PlazaEntry | null }>
+
+/** Withdraw discovery and new installation while preserving private forks.
+ * @param request - Owner-authorized request with explicit resource identities and operation fields.
+ * @returns Retained entry marked withdrawn.
+ */
+@Remote async unpublish(request: { entryId: string; reviewer: string; reason: string }): Promise<{ entry: PlazaEntry }>
+```
+
+Source: [`packages/api/agent-center-controller/src/index.ts`](../../packages/api/agent-center-controller/src/index.ts)
 
 <a id="agent-events"></a>
 

@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-11-20-consumer-memory-evolution.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-11-20-consumer-memory-evolution.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-11-20-consumer-memory-evolution:
+  en: 01bd47fef386d84c
+  zh: 7f039f39e2476267
+/2026-11-20-consumer-memory-evolution/summary:
+  en: c8bb1d91404de4ee
+  zh: db9d941dff8744e3
+/2026-11-20-consumer-memory-evolution/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-11-20-consumer-memory-evolution/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-11-20-consumer-memory-evolution/compatibility:
+  en: dd14f1eaff1565cb
+  zh: 6a8335e36bf8f5c6
+/2026-11-20-consumer-memory-evolution/verification:
+  en: cfc0b01a33c5325b
+  zh: d471e1c6382ece99
+/2026-11-20-consumer-memory-evolution/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

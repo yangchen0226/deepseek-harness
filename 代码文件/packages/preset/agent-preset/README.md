@@ -40,6 +40,7 @@ Define an Agent’s child plugins in ordinary Cordis YAML. Declare several prese
 | Field | Default | Meaning |
 |---|---|---|
 | `id` | required | Stable preset identifier |
+| `versionId` | unset | Installed version identity retained by running Agents |
 | `plugins` | required | Child plugin entry list |
 | `name` | unset | Display name |
 | `description` | unset | Display description |

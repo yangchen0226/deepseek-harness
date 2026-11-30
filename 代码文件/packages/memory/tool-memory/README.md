@@ -50,7 +50,9 @@ English | [中文](README.zh.md)
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-The tool path does not know its turn number: the execution context carries none and the session exposes no current-turn reader. The enclosing `tool/call` event already records the turn, so memory events omit it. The session id comes from the owning agent; `memory_write` rejects a caller with no session rather than inventing one.
+The tools require `agents` and capture the owning turn through `agents.turnBoundaryOf` before awaiting the memory provider. Recall and write events retain that turn even when a later turn starts before the operation settles. The session id comes from the owning agent; `memory_write` rejects a caller with no session rather than inventing one.
+
+Installed copies pin structured memory grants: global or current-workspace reads, manual current-workspace writes, and separate automatic turn-end writes. Defaults and older copies without grants have no access; publisher account grants are never inherited. Built-in automatic recall and native memory enforce these grants; legacy unscoped `memory_*` tools return `MEMORY_UNSUPPORTED` for installed copies. These controls do not sandbox plugins that can execute Host code.
 
 <a id="model-experience"></a>
 ## Model Experience

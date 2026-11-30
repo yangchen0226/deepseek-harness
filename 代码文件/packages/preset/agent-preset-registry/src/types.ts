@@ -68,3 +68,10 @@ declare module '@deepseek-ai/cordis' {
 }
 
 export {}
+
+/** Explicit memory access pinned to an installed private preset; workspace means the current workspace only. */
+export interface PresetMemoryGrants {
+  readonly read: readonly ('global' | 'workspace')[]
+  readonly write: readonly 'workspace'[]
+  readonly automaticWrite: boolean
+}

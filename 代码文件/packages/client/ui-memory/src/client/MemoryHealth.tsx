@@ -30,8 +30,9 @@ type HealthState = 'loading' | 'reachable' | 'empty' | 'unconfigured' | 'unavail
 function stateOf(outcome: PanelOutcome<MemoryHealthValue>, count: number | undefined): HealthState {
   if (outcome.kind === 'unsupported') return 'unconfigured'
   if (outcome.kind === 'failed') return 'unavailable'
+  if (outcome.value.configured === false) return 'unconfigured'
   if (!outcome.value.reachable) return 'unavailable'
-  return count === 0 ? 'empty' : 'reachable'
+  return (count ?? outcome.value.count) === 0 ? 'empty' : 'reachable'
 }
 
 /**

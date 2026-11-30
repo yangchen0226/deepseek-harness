@@ -545,6 +545,8 @@ export class MemoryBearEngine extends MemoryEngine {
   }
 
   async health(): Promise<MemoryHealth> {
+    try { if ((await this.configuredKey()).length === 0) return { reachable: false, configured: false } }
+    catch (_credentialResolutionFailure) { return { reachable: false } }
     try {
       const endUserId = await this.resolveEndUser()
       return { reachable: true, endUserId }
@@ -680,12 +682,16 @@ export class MemoryBearEngine extends MemoryEngine {
   }
 
   /** Resolve the current API key through credentials, with the legacy literal as a programmatic fallback. */
-  private async apiKey(): Promise<string> {
+  private async configuredKey(): Promise<string> {
     const credentials = this.context.get('credentials')
     const resolved = credentials === undefined
       ? launchEnvironmentOf(this.context).get(this.apiKeyEnv)?.value
       : (await credentials.resolve(this.apiKeyEnv))?.value
     const value = resolved?.trim() || (credentials === undefined ? this.configuredApiKey : '')
+    return value
+  }
+  private async apiKey(): Promise<string> {
+    const value = await this.configuredKey()
     if (value.length === 0) {
       throw new MemoryError(`memory backend has no credential for ${this.apiKeyEnv}`, 'MEMORY_UNAVAILABLE')
     }

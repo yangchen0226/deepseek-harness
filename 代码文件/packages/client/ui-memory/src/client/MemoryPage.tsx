@@ -39,6 +39,7 @@ export function MemoryPage({ t, useStore, collection, global, activity, save }: 
       <p>{t(scope.kind === 'global' ? 'globalDescription' : 'workspaceDescription')}</p>
     </header>
     <MemoryHealth health={actions.health} t={t} />
+    {actions.retention && actions.setRetention ? <RetentionSettings actions={actions} t={t} /> : null}
     <MemoryComposer key={scope.kind === 'global' ? 'global' : scope.workspaceId} scope={scope} save={save} t={t} onSaved={() => { setRevision(value => value + 1) }} />
     <SegmentedTabs size="sm" label={t('viewsLabel')} value={view} onChange={setView} items={[
       { value: 'activity', label: t('viewRecall'), id: 'collection-activity-tab', panelId: 'collection-activity' },
@@ -50,6 +51,37 @@ export function MemoryPage({ t, useStore, collection, global, activity, save }: 
       {view === 'activity' ? <CollectionActivity scope={scope} activity={activity} t={t} /> : view === 'timeline' ? <MemoryTimeline scope={scope} activity={activity} t={t} /> : view === 'library' ? <LibraryView t={t} actions={actions} /> : <ProfileView t={t} actions={actions} workspace={scope.kind === 'workspace'} />}
     </section>
   </main>
+}
+
+function RetentionSettings({ actions, t }: { actions: MemoryPanelActions } & Pick<PageProps, 't'>) {
+  const [days, setDays] = useState('')
+  const [loaded, setLoaded] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<'saved' | 'failed' | undefined>()
+  useEffect(() => {
+    let active = true
+    void actions.retention!().then(result => {
+      if (!active || result.kind !== 'ok') return
+      setDays(result.value.policy?.retainDays === null || result.value.policy === null ? '' : String(result.value.policy.retainDays))
+      setLoaded(true)
+    })
+    return () => { active = false }
+  }, [actions])
+  const save = async () => {
+    const value = days.trim() === '' ? null : Number(days)
+    if (value !== null && (!Number.isSafeInteger(value) || value < 1 || value > 3650)) return
+    setBusy(true); setMessage(undefined)
+    const result = await actions.setRetention!(value)
+    setBusy(false); setMessage(result.kind === 'ok' ? 'saved' : 'failed')
+  }
+  return <section className={css.retention} aria-label={t('retentionTitle')}>
+    <h2>{t('retentionTitle')}</h2><p>{t('retentionHint')}</p>
+    {!loaded ? <p role="status">{t('loading')}</p> : <div className={css.composerRow}>
+      <Input type="number" min={1} max={3650} value={days} aria-label={t('retentionDays')} placeholder={t('retentionIndefinite')} disabled={busy} onChange={event => setDays(event.target.value)} />
+      <Button size="sm" disabled={busy || (days !== '' && (!Number.isSafeInteger(Number(days)) || Number(days) < 1 || Number(days) > 3650))} onClick={() => { void save() }}>{t('saveRetention')}</Button>
+    </div>}
+    {message === 'saved' ? <p role="status">{t('retentionSaved')}</p> : message === 'failed' ? <p role="alert">{t('retentionFailed')}</p> : null}
+  </section>
 }
 
 /** Sidebar-owned global navigation glyph. */
@@ -84,7 +116,7 @@ function CollectionActivity({ scope, activity, t }: Pick<MemoryPageInjected, 'ac
   if (failed) return <div role="alert">{t('loadFailed')}<Button size="sm" onClick={() => { setRevision(value => value + 1) }}>{t('retry')}</Button></div>
   if (entries === undefined) return <p role="status">{t('loading')}</p>
   return <div className={css.activities}><div><Button size="sm" variant="ghost" onClick={() => { setRevision(value => value + 1) }}>{t('refresh')}</Button><p>{t('acceptedHint')}</p></div>{(['recall', 'write'] as const).map(operation => {
-    const rows = entries.filter(entry => entry.operation === operation)
+    const rows = entries.filter(entry => entry.operation === operation || operation === 'write' && entry.operation === 'correct')
     return <section key={operation}>
       <h2>{t(operation === 'recall' ? 'sectionRecall' : 'sectionWrites')}</h2>
       {rows.length === 0 ? <p>{t(operation === 'recall' ? 'emptyRecall' : 'emptyWrite')}</p> : rows.map(entry => <article key={entry.id}>

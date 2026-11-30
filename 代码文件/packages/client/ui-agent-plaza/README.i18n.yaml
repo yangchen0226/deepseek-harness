@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-agent-plaza/README.md
+/:
+  en: 01a44ee536ab1a12
+  zh: 850d0b1b452670cc
+/deepseek-ai-dsh-client-ui-agent-plaza:
+  en: d66c92bedb999c6d
+  zh: c488df9c71a40a79
+/deepseek-ai-dsh-client-ui-agent-plaza/summary:
+  en: 5794ee48e282c823
+  zh: a6314791c2a2ab5b
+/deepseek-ai-dsh-client-ui-agent-plaza/table-of-contents:
+  en: 2fee9973f19f9401
+  zh: 9e54bbac63eb0616
+/deepseek-ai-dsh-client-ui-agent-plaza/use-this-package:
+  en: 4a92308169a98185
+  zh: 1c39d850f5feb753
+/deepseek-ai-dsh-client-ui-agent-plaza/understand-the-implementation:
+  en: aa3ead8118bc4a78
+  zh: 8672df080d45df84
+/deepseek-ai-dsh-client-ui-agent-plaza/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-client-ui-agent-plaza/model-experience/ui-and-audit:
+  en: c235c9b9437c63fc
+  zh: 65df8cef996f8329
+/deepseek-ai-dsh-client-ui-agent-plaza/model-experience/ui-and-audit/what-the-model-sees:
+  en: 41223826bfaa43b2
+  zh: e6d0e068978af732
+/deepseek-ai-dsh-client-ui-agent-plaza/model-experience/ui-and-audit/token-effect:
+  en: ff7dee16c4ec49c2
+  zh: 9527e47d9142d27e
+/deepseek-ai-dsh-client-ui-agent-plaza/model-experience/ui-and-audit/kv-cache-effect:
+  en: 50e76ed8df86f229
+  zh: f26b3ba3e9af63a6
+/deepseek-ai-dsh-client-ui-agent-plaza/known-limitations-and-deferred-work:
+  en: e1d681085af0a4b0
+  zh: cd43a518a0cbb273
+/deepseek-ai-dsh-client-ui-agent-plaza/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

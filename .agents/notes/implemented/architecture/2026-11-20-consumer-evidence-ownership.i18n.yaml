@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-11-20-consumer-evidence-ownership.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-11-20-consumer-evidence-ownership.md
+/agent-note-consumer-evidence-and-approved-behavior-ownership:
+  en: a75cc037ad13e921
+  zh: 2540aa22855cd3c2
+/agent-note-consumer-evidence-and-approved-behavior-ownership/problem:
+  en: 3a7c9e27beb5e324
+  zh: e20a0ddefc5eaf9f
+/agent-note-consumer-evidence-and-approved-behavior-ownership/decision:
+  en: 3f55c560e0d786fa
+  zh: 550bad2cae1d2ba7
+/agent-note-consumer-evidence-and-approved-behavior-ownership/alternatives-considered:
+  en: 70c0aee32dd1f727
+  zh: 8f33bbf74fc684f5
+/agent-note-consumer-evidence-and-approved-behavior-ownership/consequences:
+  en: 5731eb366018ba4d
+  zh: 9a30bb29de31cbb5

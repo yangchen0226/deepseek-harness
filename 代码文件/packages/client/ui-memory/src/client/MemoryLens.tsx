@@ -1,13 +1,8 @@
-/**
- * Memory lens: what memory contributed to the Session's latest turn, listed
- * beside the conversation instead of behind a click into the library.
- *
- * The lens reads the `memoryAutosave` projection, which retains each recalled
- * item's text only; the engine's per-item source label and score are not
- * projected. The lens therefore lists the recalled text and the recall's mode
- * and latency, and leaves per-item provenance to the library view. It appends
- * no event; muting stays the composer switch's job.
- */
+/** Latest recorded recall metadata and open-turn exclusion controls. */
+import { memoryItemKey } from './item-key.ts'
+import type { MemoryScope } from '@deepseek-ai/dsh-memory'
+import { useState } from 'react'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { MemoryAutosaveState } from '@deepseek-ai/dsh-memory-autosave/types'
@@ -15,6 +10,8 @@ import css from './MemoryLens.module.css'
 
 /** Props the panel supplies: the Session projection reader and the `memory` dictionary. */
 export interface MemoryLensProps {
+  /** Session-bound exclusion; omitted when the consumer is read-only. */
+  readonly exclude?: ((turn: number, id: string, scope?: MemoryScope) => Promise<boolean>) | undefined
   /** Host-computed projection values addressed by key. */
   readonly useProjection: (key: 'memoryAutosave') => MemoryAutosaveState | undefined
   /** The `memory` dictionary. */
@@ -29,7 +26,9 @@ export interface MemoryLensProps {
  * @param props - the projection reader and the `memory` dictionary.
  * @returns the lens.
  */
-export function MemoryLens({ useProjection, t }: MemoryLensProps) {
+export function MemoryLens({ useProjection, t, exclude }: MemoryLensProps) {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const state = useProjection('memoryAutosave') as MemoryAutosaveState | undefined
   if (state === undefined) {
     return <section className={css.lens}><p className={css.hint}>{t('lensUnavailable')}</p></section>
@@ -42,6 +41,7 @@ export function MemoryLens({ useProjection, t }: MemoryLensProps) {
     return <section className={css.lens}><p className={css.hint}>{t('recallNone')}</p></section>
   }
   return <section className={css.lens}>
+    {failed ? <p role="alert">{t('excludeFailed')}</p> : null}
     <header className={css.header}>
       <h3 className={css.title}>{t('lensTitle')}</h3>
       <p className={css.meta}>{`${recall.mode} · ${String(recall.latencyMs)} ${t('latencyUnit')}`}</p>
@@ -50,8 +50,10 @@ export function MemoryLens({ useProjection, t }: MemoryLensProps) {
     {!recall.degraded && (recall.items.length === 0
       ? <p className={css.hint}>{t('recallEmpty')}</p>
       : <ul className={css.items}>
-        {recall.items.map(item => <li key={`${item.role}:${item.content}`} className={css.item}>
+        {recall.items.map(item => <li key={`${memoryItemKey(item.id ?? item.content, item.scope)}:${item.time ?? 0}`} className={css.item}>
           <p className={css.content}>{item.content}</p>
+          <small>{t(item.scope?.kind === 'workspace' ? 'workspaceMemory' : item.scope?.kind === 'global' ? 'globalMemory' : 'scopeUnknown')}{item.time === undefined ? '' : ` · ${new Date(item.time).toLocaleString()}`}</small>
+          {item.id !== undefined && (state.excluded?.includes(item.id) || state.excluded?.includes(memoryItemKey(item.id, item.scope))) && state.activeTurn === recall.turn ? <p>{t('excluded')}</p> : item.id !== undefined && item.automatic && recall.turn !== undefined && state.activeTurn === recall.turn && exclude ? <Button disabled={busy} onClick={() => { setBusy(true); setFailed(false); void exclude(recall.turn!, item.id!, item.scope).then(ok => setFailed(!ok), () => setFailed(true)).finally(() => setBusy(false)) }}>{t('exclude')}</Button> : null}
         </li>)}
       </ul>)}
   </section>

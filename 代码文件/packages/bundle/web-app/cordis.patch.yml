@@ -136,6 +136,35 @@
     # Memory panel operations over Typert Remote: browsing, profile reads, and
     # removal. Reads and mutations the model performs go through the memory
     # tools instead; these serve a human viewing the panel.
+    - id: execution-records
+      name: '@deepseek-ai/dsh-execution-records'
+    - id: agent-evolution
+      name: '@deepseek-ai/dsh-agent-evolution'
+      config:
+        historicalShadow: true
+        modelProposals: true
+    - id: agent-evolution-shadow-host
+      name: '@deepseek-ai/dsh-agent-evolution/host'
+    - id: agent-plaza
+      name: '@deepseek-ai/dsh-agent-plaza'
+    - id: agent-center-controller
+      name: '@deepseek-ai/dsh-api-agent-center-controller'
+    - id: ui-agent-plaza
+      name: '@deepseek-ai/dsh-client-ui-agent-plaza'
+
+    - id: ui-home
+      name: '@deepseek-ai/dsh-client-ui-home'
+    - id: ui-agent-center
+      name: '@deepseek-ai/dsh-client-ui-agent-center'
+    - id: knowledge
+      name: '@deepseek-ai/dsh-knowledge'
+    - id: knowledge-tools
+      name: '@deepseek-ai/dsh-knowledge/tools'
+      inject: [agentPresets]
+      config:
+        presetGrants: true
+    - id: ui-knowledge
+      name: '@deepseek-ai/dsh-client-ui-knowledge'
     - id: memory-controller
       name: '@deepseek-ai/dsh-api-memory-controller'
     # Workspace file service: bounded read, directory listing, and the
@@ -638,5 +667,6 @@
 - insert:
     - id: agent-preset-registry
       name: '@deepseek-ai/dsh-agent-preset-registry'
+      inject: [storageDomain]
       config:
         default: standard

@@ -124,6 +124,15 @@
     },
     {
       "path": "../../web/web"
+    },
+    {
+      "path": "../agent-center-controller/tsconfig.client.json"
+    },
+    {
+      "path": "../../agent-center/evolution"
+    },
+    {
+      "path": "../../knowledge/knowledge"
     }
   ]
 }

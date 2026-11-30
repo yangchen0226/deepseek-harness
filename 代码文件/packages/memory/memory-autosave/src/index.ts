@@ -1,3 +1,4 @@
+import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 /**
  * Session-driven memory scheduling. It runs two operations on the agent
  * lifecycle and nothing else:
@@ -14,8 +15,9 @@
  * @module @deepseek-ai/dsh-memory-autosave
  */
 
+import { memoryItemKey } from '@deepseek-ai/dsh-memory'
 import { randomUUID } from 'node:crypto'
-import type { MemoryActivityId, MemoryActivityEntry } from '@deepseek-ai/dsh-memory'
+import type { MemoryActivityId, MemoryActivityEntry, MemoryEngine, MemoryRetentionPolicy, MemoryRetentionReader } from '@deepseek-ai/dsh-memory'
 import type {} from '@deepseek-ai/dsh-storage-domain'
 import { installNativeMemory, nativeMemoryInstructions } from './native.ts'
 import { memoryActivityDomain } from './activity.ts'
@@ -26,7 +28,7 @@ import type { ZodType } from 'zod'
 import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import type { Session } from '@deepseek-ai/dsh-session'
+import { SessionSeq, type Session } from '@deepseek-ai/dsh-session'
 import type { MemoryMessage, MemoryScope, RecallMode } from '@deepseek-ai/dsh-memory'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-tool-memory/types'
@@ -78,24 +80,30 @@ export const Config: z<Config> = z.object({
 /** Host projection state also tracks the turn currently collecting messages. */
 interface AutosaveProjectionState extends MemoryAutosaveState {
   /** The open turn number, or null after its `turn/end` event. */
+  readonly excluded: readonly string[]
+  readonly appliedExclusions: readonly string[]
+  readonly recallMessages: readonly { readonly key: string; readonly id: string; readonly content: string }[]
+  readonly recallMessageSeq: number | null
   readonly activeTurn: number | null
   readonly enabled: boolean
   readonly nativeCallIds: readonly string[]
 }
 
 /** Projection state persisted in the session projection cache. */
-const lastWriteSchema = zod.object({ queued: zod.boolean(), contents: zod.array(zod.string()) }).optional()
+const lastWriteSchema = zod.object({ queued: zod.boolean(), outcome: zod.literal('unknown').optional(), contents: zod.array(zod.string()) }).optional()
 const stateSchema: ZodType<AutosaveProjectionState> = zod.object({
   nativeAvailable: zod.boolean().optional(),
   lastWrite: lastWriteSchema,
   lastRecall: zod.object({
+    turn: zod.number().optional(),
     question: zod.string(),
     mode: zod.string(),
     degraded: zod.boolean(),
     latencyMs: zod.number(),
     items: zod.array(zod.object({
       role: zod.union([zod.literal('user'), zod.literal('assistant')]),
-      content: zod.string(),
+      content: zod.string(), id: zod.string().optional(), time: zod.number().optional(), automatic: zod.boolean().optional(),
+      scope: zod.discriminatedUnion('kind', [zod.object({ kind: zod.literal('global') }), zod.object({ kind: zod.literal('workspace'), workspaceId: zod.string().transform(value => value as import('@deepseek-ai/dsh-workspace/types').WorkspaceId) })]).optional(),
     })),
     trace: zod.array(zod.object({
       stage: zod.string(),
@@ -109,6 +117,10 @@ const stateSchema: ZodType<AutosaveProjectionState> = zod.object({
   })),
   muted: zod.boolean(),
   mutedTurn: zod.number().nullable(),
+  excluded: zod.array(zod.string()),
+  appliedExclusions: zod.array(zod.string()),
+  recallMessages: zod.array(zod.object({ key: zod.string(), id: zod.string(), content: zod.string() })),
+  recallMessageSeq: zod.number().nullable(),
   activeTurn: zod.number().nullable(),
   enabled: zod.boolean(),
   nativeCallIds: zod.array(zod.string()),
@@ -116,16 +128,19 @@ const stateSchema: ZodType<AutosaveProjectionState> = zod.object({
 
 /** Client projection state excludes the host-only active-turn marker. */
 const viewSchema: ZodType<MemoryAutosaveState> = zod.object({
+  activeTurn: zod.number().nullable().optional(), excluded: zod.array(zod.string()).optional(),
   nativeAvailable: zod.boolean().optional(),
   lastWrite: lastWriteSchema,
   lastRecall: zod.object({
+    turn: zod.number().optional(),
     question: zod.string(),
     mode: zod.string(),
     degraded: zod.boolean(),
     latencyMs: zod.number(),
     items: zod.array(zod.object({
       role: zod.union([zod.literal('user'), zod.literal('assistant')]),
-      content: zod.string(),
+      content: zod.string(), id: zod.string().optional(), time: zod.number().optional(), automatic: zod.boolean().optional(),
+      scope: zod.discriminatedUnion('kind', [zod.object({ kind: zod.literal('global') }), zod.object({ kind: zod.literal('workspace'), workspaceId: zod.string().transform(value => value as import('@deepseek-ai/dsh-workspace/types').WorkspaceId) })]).optional(),
     })),
     trace: zod.array(zod.object({
       stage: zod.string(),
@@ -151,7 +166,28 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     ctx.inject(['workspaceRegistry', 'storageDomain'], scoped => install(scoped, config))
     return
   }
+  ctx.inject(['storageDomain'], scoped => installRetention(scoped))
   await install(ctx, config)
+}
+
+/** Legacy collections still get account-owned retention settings when storage is available. */
+async function installRetention(ctx: Context): Promise<void> {
+  const storage = ctx.get('storageDomain')
+  if (storage === undefined || ctx.get('memoryRetention') !== undefined) return
+  const domain = await storage.open(memoryActivityDomain)
+  const retentionTable = domain.table('retention')
+  const reader: MemoryRetentionReader = {
+    get: async scope => retentionTable.get(scopeKey(scope)) ?? null,
+    set: async (scope, retainDays) => {
+      if (retainDays !== null && (!Number.isSafeInteger(retainDays) || retainDays < 1 || retainDays > 3650)) throw new Error('Retention must be null or between 1 and 3650 days')
+      const value: MemoryRetentionPolicy = { scope, retainDays, updatedAt: Date.now() }
+      await retentionTable.put(scopeKey(scope), value)
+      await expireMemories(ctx.get('memory'), undefined, retainDays)
+      return value
+    },
+  }
+  ctx.effect(() => ctx.provide('memoryRetention', reader), 'memory-autosave: retention policy')
+  ctx.effect(() => async () => { await domain.close() }, 'memory-autosave: retention storage')
 }
 
 /** Install scheduling after the configured scope's dependencies become available. */
@@ -161,8 +197,20 @@ async function install(ctx: Context, config: Config): Promise<void> {
     if (storage === undefined) throw new Error('Workspace memory requires storageDomain')
     const domain = await storage.open(memoryActivityDomain)
     const table = domain.table('entries')
+    const retentionTable = domain.table('retention')
     const pending = new Set<Promise<void>>()
     let activityFailure: unknown
+    const retentionReader: MemoryRetentionReader = {
+      get: async scope => retentionTable.get(scopeKey(scope)) ?? null,
+      set: async (scope, retainDays) => {
+        if (retainDays !== null && (!Number.isSafeInteger(retainDays) || retainDays < 1 || retainDays > 3650)) throw new Error('Retention must be null or between 1 and 3650 days')
+        const value: MemoryRetentionPolicy = { scope, retainDays, updatedAt: Date.now() }
+        await retentionTable.put(scopeKey(scope), value)
+        await expireMemories(ctx.get('memory'), scope, retainDays)
+        return value
+      },
+    }
+    ctx.effect(() => ctx.provide('memoryRetention', retentionReader), 'memory-autosave: retention policy')
     ctx.effect(() => ctx.provide('memoryActivity', {
       record: async entry => { await table.put(entry.id, entry) },
       list: async (scope, limit) => {
@@ -176,18 +224,6 @@ async function install(ctx: Context, config: Config): Promise<void> {
     ctx.effect(function* () {
       yield async () => { await Promise.allSettled([...pending]); await domain.close() }
       yield ctx.on('session/event', (session, event) => {
-        if (event.type === 'memory/result' && event.data.status === 'unknown') {
-          const call = session.snapshotEvents().find(item => item.type === 'memory/call' && item.data.id === event.data.id)
-          if (call?.type === 'memory/call' && call.data.operation === 'write') {
-            const entry: MemoryActivityEntry = { id: `${session.id}:${event.data.id}` as MemoryActivityId,
-              scope: call.data.scope, sessionId: session.id, time: event.time, operation: 'write', origin: 'native',
-              status: 'unknown', contents: [call.data.content], error: event.data.message }
-            const write = table.put(entry.id, entry)
-            pending.add(write)
-            void write.then(() => { pending.delete(write) }, error => { pending.delete(write); activityFailure = error; ctx.logger.error(error) })
-          }
-          return
-        }
         if (event.type !== 'memory/recall' && event.type !== 'memory/write') return
         if (event.data.scope === undefined) return
         const entry: MemoryActivityEntry = {
@@ -195,7 +231,7 @@ async function install(ctx: Context, config: Config): Promise<void> {
           origin: event.data.origin === 'native' ? 'native' : 'automatic',
           ...(event.type === 'memory/recall' ? { question: event.data.question } : event.data.error === undefined ? {} : { error: event.data.error }),
           operation: event.type === 'memory/recall' ? 'recall' : 'write',
-          status: event.type === 'memory/recall' ? (event.data.degraded ? 'failed' : 'completed') : (event.data.queued ? 'accepted' : 'failed'),
+          status: event.type === 'memory/recall' ? (event.data.degraded ? 'failed' : 'completed') : (event.data.outcome === 'unknown' ? 'unknown' : event.data.queued ? 'accepted' : 'failed'),
           contents: event.data.items.map(item => item.content),
           ...(event.type === 'memory/write' && event.data.batchId !== null ? { batchId: event.data.batchId } : {}),
         }
@@ -214,10 +250,15 @@ async function install(ctx: Context, config: Config): Promise<void> {
 
   const projectionReady = ctx.sessionProjections.register<'memoryAutosave', AutosaveProjectionState>({
     key: 'memoryAutosave',
-    stateVersion: 5,
+    stateVersion: 9,
     stateSchema,
-    init: () => ({ lastRecall: null, turnText: [], muted: false, mutedTurn: null, activeTurn: null, enabled: true, nativeCallIds: [] }),
+    init: () => ({ lastRecall: null, turnText: [], muted: false, mutedTurn: null, activeTurn: null, enabled: true, nativeCallIds: [], excluded: [], appliedExclusions: [], recallMessages: [], recallMessageSeq: null }),
     apply: (state, event) => {
+      if (event.type === 'memory/exclusion') {
+        const key = memoryItemKey(event.data.entryId, event.data.scope)
+        if (String(state.activeTurn) !== event.data.turnId || state.excluded.includes(key)) return state
+        return { ...state, excluded: [...state.excluded, key] }
+      }
       if (event.type === 'memory/call') return state.nativeCallIds.includes(event.data.id) ? state : { ...state, nativeCallIds: [...state.nativeCallIds, event.data.id] }
       if (event.type === 'memory/capability') return { ...state, nativeAvailable: event.data.nativeAvailable }
       if (event.type === 'memory/settings') {
@@ -228,6 +269,7 @@ async function install(ctx: Context, config: Config): Promise<void> {
         return {
           ...state,
           turnText: [],
+          excluded: [], appliedExclusions: [], recallMessages: [], recallMessageSeq: null,
           muted,
           mutedTurn: state.enabled && muted ? event.data.turn : null,
           activeTurn: event.data.turn,
@@ -244,22 +286,29 @@ async function install(ctx: Context, config: Config): Promise<void> {
           : { ...state, muted: false, mutedTurn: null }
       }
       if (event.type === 'memory/write') {
-        return { ...state, lastWrite: { queued: event.data.queued, contents: event.data.items.map(item => item.content) } }
+        return { ...state, lastWrite: { queued: event.data.queued, ...(event.data.outcome === undefined ? {} : { outcome: event.data.outcome }), contents: event.data.items.map(item => item.content) } }
       }
       if (event.type === 'memory/recall') {
         return {
           ...state,
+          recallMessages: event.data.origin === 'pre-step' ? [...state.recallMessages, ...event.data.items.map(item => ({ key: memoryItemKey(item.id, event.data.scope), id: item.id,
+            content: config.scopeMode === 'workspace' ? `[${event.data.scope?.kind === 'global' ? 'Global memory' : 'Workspace memory'}] ${item.content}` : item.content,
+          }))] : state.recallMessages,
           lastRecall: {
+            ...(event.data.turn === undefined ? {} : { turn: event.data.turn }),
             question: event.data.question,
             mode: event.data.mode,
             degraded: event.data.degraded,
             latencyMs: event.data.latencyMs,
-            items: event.data.items.map(item => ({ role: 'user' as const, content: item.content })),
+            items: [...(event.data.turn !== undefined && state.lastRecall?.turn === event.data.turn ? state.lastRecall.items : []), ...event.data.items.map(item => ({ role: 'user' as const, content: item.content, id: item.id, time: event.time, automatic: event.data.origin === 'pre-step', ...(event.data.scope === undefined ? {} : { scope: event.data.scope }) }))],
             trace: event.data.trace.map(stage => ({ ...stage })),
           },
         }
       }
       if (event.type === 'user/message') {
+        if (event.data.source?.kind === SOURCE_KIND && event.data.source.form === 'snapshot' && event.data.source.sections.some(section => section.name === SOURCE_KIND)) {
+          return { ...state, recallMessageSeq: event.seq, appliedExclusions: state.excluded }
+        }
         // Only what a human typed is worth remembering. Context injections share
         // the user role (runtime and time context, recalled memories) and carry
         // workspace paths and clock readings that must never become memories.
@@ -288,6 +337,8 @@ async function install(ctx: Context, config: Config): Promise<void> {
         if (
           previousView !== undefined
           && previousViewState !== undefined
+          && previousViewState.activeTurn === state.activeTurn
+          && previousViewState.excluded === state.excluded
           && previousViewState.nativeAvailable === state.nativeAvailable
           && previousViewState.lastRecall === state.lastRecall
           && previousViewState.lastWrite === state.lastWrite
@@ -296,6 +347,7 @@ async function install(ctx: Context, config: Config): Promise<void> {
           && previousViewState.mutedTurn === state.mutedTurn
         ) return previousView
         const view: MemoryAutosaveState = {
+          activeTurn: state.activeTurn, excluded: state.excluded,
           ...(state.nativeAvailable === undefined ? {} : { nativeAvailable: state.nativeAvailable }),
           ...(state.lastWrite && { lastWrite: state.lastWrite }),
           lastRecall: state.lastRecall,
@@ -341,14 +393,27 @@ async function install(ctx: Context, config: Config): Promise<void> {
       if (decision.kind !== 'reject' && !signal.aborted) {
         const runtime = ctx.get('llm')
         const nativeAvailable = runtime === undefined ? false : (await runtime.resolveModelInfo(modelSelection.provider, modelSelection.model, signal)).nativeMemory === true
-        if (handle.stateOf(agent.session).nativeAvailable !== nativeAvailable) agent.session.append('memory/capability', { nativeAvailable })
+        if (step === 1 || handle.stateOf(agent.session).nativeAvailable !== nativeAvailable) agent.session.append('memory/capability', { nativeAvailable, turn, muted: handle.stateOf(agent.session).muted })
         if (nativeAvailable) {
-          const text = nativeMemoryInstructions(workspaceScope(ctx, agent.session), !handle.stateOf(agent.session).muted)
+          const presets = ctx.get('agentPresets')
+          const preset = presets?.composedPreset(agent.ctx)
+          const text = nativeMemoryInstructions(workspaceScope(ctx, agent.session), !handle.stateOf(agent.session).muted, preset === undefined ? undefined : presets?.memoryGrants(preset))
           decision = { ...decision, messages: [...decision.messages, createUserMessage({
             content: [{ type: 'text', text }],
             source: { kind: SOURCE_KIND, form: 'snapshot', sections: [{ name: 'memory-operations', text }] },
           })] }
         }
+      }
+      const state = handle.stateOf(agent.session)
+      if (decision.kind !== 'reject' && !signal.aborted && state.activeTurn === turn
+        && state.recallMessageSeq !== null && state.excluded.length !== state.appliedExclusions.length
+        && agent.session.surface.nodes.includes(SessionSeq(state.recallMessageSeq))) {
+        const text = renderRecall(state.recallMessages.filter(item => !state.excluded.includes(item.id) && !state.excluded.includes(item.key)).map(item => item.content))
+        const seq = SessionSeq(state.recallMessageSeq)
+        agent.session.append('user/message', createUserMessage({
+          content: [{ type: 'text', text }],
+          source: { kind: SOURCE_KIND, form: 'snapshot', sections: [{ name: SOURCE_KIND, text }] },
+        }), { surfaceOp: { op: 'replace', startSeq: seq, endSeq: seq }, sourceEventSeqs: [seq] })
       }
       if (!recallOnTurnStart || step !== 1 || decision.kind === 'reject' || signal.aborted) return decision
       if (handle.stateOf(agent.session).muted) return decision
@@ -356,24 +421,30 @@ async function install(ctx: Context, config: Config): Promise<void> {
       if (question === undefined || question.length < minChars) return decision
       const recall = trackRecall((async () => {
         const scope = config.scopeMode === 'workspace' ? workspaceScope(ctx, agent.session) : undefined
-        const results = await Promise.all([
-          ctx.memory.recall({ question, mode: recallMode, turn, ...(config.scopeMode === 'workspace' ? { scope: { kind: 'global' as const } } : {}) }),
-          ...(scope === undefined ? [] : [ctx.memory.recall({ question, mode: recallMode, turn, scope })]),
-        ])
+        const presets = ctx.get('agentPresets')
+        const preset = presets?.composedPreset(agent.ctx)
+        const grants = preset === undefined ? undefined : presets?.memoryGrants(preset)
+        const scopes: (MemoryScope | undefined)[] = config.scopeMode === 'workspace' ? [{ kind: 'global' }, ...(scope === undefined ? [] : [scope])] : [undefined]
+        const allowedScopes = scopes.filter(value => grants === undefined || (value !== undefined && grants.read.includes(value.kind)))
+        if (allowedScopes.length === 0) return undefined
+        const results = await Promise.all(allowedScopes.map(scope => ctx.memory.recall({ question, mode: recallMode, turn, ...(scope === undefined ? {} : { scope }) })))
         const result = {
-          items: results.flatMap((value, index) => value.items.map(item => ({ ...item,
-            content: config.scopeMode === 'workspace' ? `[${index === 0 ? 'Global memory' : 'Workspace memory'}] ${item.content}` : item.content,
+          items: results.flatMap((value, index) => value.items.map(item => ({ ...item, key: memoryItemKey(item.id, allowedScopes[index]),
+            content: config.scopeMode === 'workspace' ? `[${allowedScopes[index]?.kind === 'global' ? 'Global memory' : 'Workspace memory'}] ${item.content}` : item.content,
           }))),
           trace: results.flatMap(value => value.trace),
           degraded: results.some(value => value.degraded),
           latencyMs: Math.max(...results.map(value => value.latencyMs)),
         }
+        const excluded = new Set(handle.stateOf(agent.session).excluded)
+        result.items = result.items.filter(item => !excluded.has(item.id) && !excluded.has(item.key))
         // Disposal may have started while the provider was awaiting the
         // backend. Do not append a late event to a fiber that is already gone.
         if (stopping || ctx.fiber.uid === null || signal.aborted || handle.stateOf(agent.session).muted) return undefined
         for (const [index, value] of results.entries()) {
-          const recalledScope = config.scopeMode === 'workspace' ? (index === 0 ? { kind: 'global' as const } : scope) : undefined
+          const recalledScope = allowedScopes[index]
           agent.session.append('memory/recall', {
+            turn,
             ...(recalledScope === undefined ? {} : { scope: recalledScope }),
             question, mode: recallMode, origin: 'pre-step',
             degraded: value.degraded, latencyMs: value.latencyMs,
@@ -429,6 +500,34 @@ async function install(ctx: Context, config: Config): Promise<void> {
   }, 'memory-autosave: turn-end writes')
 }
 
+function scopeKey(scope: MemoryScope): string {
+  return scope.kind === 'global' ? 'global' : `workspace:${scope.workspaceId}`
+}
+
+/**
+ * Apply a retention policy only when the provider explicitly supports removal.
+ * Providers without that capability keep the policy for display and future
+ * enforcement, but this path never claims that records were deleted.
+ * @param engine - the configured memory provider, when one is available.
+ * @param scope - collection to inspect; omitted for the legacy collection.
+ * @param retainDays - number of days to retain, or null for manual deletion.
+ */
+async function expireMemories(engine: MemoryEngine | undefined, scope: MemoryScope | undefined, retainDays: number | null): Promise<void> {
+  if (engine === undefined || retainDays === null || !engine.canForget()) return
+  const cutoff = Date.now() - retainDays * 86_400_000
+  const expired: string[] = []
+  for (let page = 1; page <= 20; page++) {
+    const result = await engine.list({ page, limit: 100, ...(scope === undefined ? {} : { scope }) })
+    for (const item of result.items) {
+      if (item.createdAt === undefined) continue
+      const createdAt = Date.parse(item.createdAt)
+      if (Number.isFinite(createdAt) && createdAt < cutoff) expired.push(item.id)
+    }
+    if (result.items.length === 0 || result.total === undefined || page * 100 >= result.total) break
+  }
+  for (const target of expired) await engine.forget({ target, ...(scope === undefined ? {} : { scope }) })
+}
+
 /**
  * Submit one turn's text as a memory batch. Failures settle on a `memory/write`
  * event with `queued: false`; the turn is already over either way.
@@ -453,12 +552,17 @@ async function writeTurn(
     .map(message => ({ role: message.role, content: message.content }))
   if (messages.length === 0) return
   const scope = scoped ? workspaceScope(ctx, session) : undefined
+  const presets = ctx.get('agentPresets')
+  const preset = presets?.presetForSession(session)
+  const grants = preset == null ? undefined : presets?.memoryGrants(preset)
+  if (grants !== undefined && (!grants.automaticWrite || scope?.kind !== 'workspace' || !grants.write.includes('workspace'))) return
   try {
     // Unattached sessions have no implicit cross-workspace write destination.
     if (scoped && scope === undefined) return
     const result = await ctx.memory.remember({ sessionId: session.id, turn, messages, ...(scope === undefined ? {} : { scope }) })
     if (isStopping() || ctx.fiber.uid === null) return
     session.append('memory/write', {
+      turn,
       ...(scope === undefined ? {} : { scope }),
       batchId: result.batchId ?? null,
       queued: result.queued,
@@ -468,9 +572,11 @@ async function writeTurn(
   } catch (error) {
     if (isStopping() || ctx.fiber.uid === null) return
     session.append('memory/write', {
+      turn,
       ...(scope === undefined ? {} : { scope }),
       batchId: null,
       queued: false,
+      outcome: 'unknown',
       origin: 'pre-step',
       error: error instanceof Error ? error.message : String(error),
       items: messages.map(message => ({ content: message.content, kind: 'event' })),

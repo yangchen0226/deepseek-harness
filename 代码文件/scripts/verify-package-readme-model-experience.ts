@@ -97,6 +97,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/mcp/mcp-manager': { kind: 'indirect', reason: 'The manager only mounts and disposes dsh-mcp-client instances; those instances own every model-facing tool and schema.' },
   'packages/client/ui-jobs': { kind: 'none', reason: 'Browser-side presentation of host-observed output; touches no prompt, message, schema, stream, or tool result.' },
   'packages/client/ui-memory': { kind: 'none', reason: 'Browser-side memory panel and dock switch; it reads Session projections and the panel Remote without contributing prompt, schema, or result text.' },
+  'packages/client/ui-home': { kind: 'none', reason: 'Browser-side owner dashboard and navigation add no prompt, schema, or model result content.' },
   'packages/api/memory-controller': { kind: 'none', reason: 'The panel Remote serves a human browsing memories; its reads append no Session event and none of its values enter a model request.' },
   'packages/memory/memory': { kind: 'none', reason: 'The seam only declares the engine interface and its wire types; every model-facing use belongs to the consumers that call it.' },
   'packages/memory/memory-bear': { kind: 'indirect', reason: 'The provider transports recall and write requests for its consumers; dsh-memory-autosave and dsh-tool-memory own what the model sees.' },

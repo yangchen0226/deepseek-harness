@@ -71,6 +71,43 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-agent-default-model -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-agent-evolution -->
+<a id="deepseek-aidsh-agent-evolution"></a>
+
+## `@deepseek-ai/dsh-agent-evolution`
+
+- `inject`: `storageDomain` · `executionRecords`
+- `source`: [`packages/agent-center/evolution/src/index.ts:18`](../packages/agent-center/evolution/src/index.ts)
+
+```ts config-catalog
+/** Deployment controls for model generation and historical comparisons. */
+export interface Config extends ShadowConfig {
+  /** Minimum executions in both observation windows before suggesting rollback review. */
+  observationMinimumRecords: number
+  /** Failure-rate increase that flags a version for human rollback review. */
+  observationRegressionThreshold: number
+  /** Compare candidates with recorded requests using the configured model route. */
+  historicalShadow: boolean
+  /** Poll cadence for explicitly enabled recurring reports. */
+  schedulePollMs: number
+  /** Generate evidence-linked proposals through the recorded model route. */
+  modelProposals: boolean
+}
+
+/** Deployment-owned bounds for historical comparison. */
+export interface ShadowConfig {
+  /** Maximum evidence records in one historical comparison. */
+  readonly maxRecords: number
+  /** Maximum serialized bytes in each auxiliary model request. */
+  readonly maxInputBytes: number
+  /** Maximum generated tokens per candidate or judgment request. */
+  readonly maxOutputTokens: number
+  /** Deadline for one generation or comparison operation, in milliseconds. */
+  readonly timeoutMs: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-agent-evolution -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-agent-instructions -->
 <a id="deepseek-aidsh-agent-instructions"></a>
 
@@ -2648,7 +2685,7 @@ export interface Config {
 
 - `inject`: `memory` · `sessionProjections`
 - `refs`: [`RecallMode`](../packages/memory/memory/src/index.ts)
-- `source`: [`packages/memory/memory-autosave/src/index.ts:57`](../packages/memory/memory-autosave/src/index.ts)
+- `source`: [`packages/memory/memory-autosave/src/index.ts:58`](../packages/memory/memory-autosave/src/index.ts)
 
 ```ts config-catalog
 /** Autosave policy. */
@@ -4490,9 +4527,9 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-tool-memory`
 
-- `inject`: `tools` · `memory`
+- `inject`: `tools` · `memory` · `agents`
 - `refs`: [`RecallMode`](../packages/memory/memory/src/index.ts)
-- `source`: [`packages/memory/tool-memory/src/index.ts:33`](../packages/memory/tool-memory/src/index.ts)
+- `source`: [`packages/memory/tool-memory/src/index.ts:30`](../packages/memory/tool-memory/src/index.ts)
 
 ```ts config-catalog
 /** Tool configuration. */
@@ -5197,6 +5234,8 @@ export interface Config {
 | --- | --- | --- |
 | `@deepseek-ai/dsh-acp-app` | `cmdlineArgs` | [`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts) |
 | `@deepseek-ai/dsh-agent` | `sessionProjections` | [`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts) |
+| `@deepseek-ai/dsh-agent-plaza` | `storageDomain` | [`packages/agent-center/plaza/src/index.ts`](../packages/agent-center/plaza/src/index.ts) |
+| `@deepseek-ai/dsh-api-agent-center-controller` | `agentPresets` · `executionRecords` · `evolutionReports` · `agentPlaza` · `knowledge` · `typert` | [`packages/api/agent-center-controller/src/index.ts`](../packages/api/agent-center-controller/src/index.ts) |
 | `@deepseek-ai/dsh-api-memory-controller` | `agents` · `typert` | [`packages/api/memory-controller/src/index.ts`](../packages/api/memory-controller/src/index.ts) |
 | `@deepseek-ai/dsh-api-remote-access` | — | [`packages/api/remote-access/src/index.ts`](../packages/api/remote-access/src/index.ts) |
 | `@deepseek-ai/dsh-api-remotes` | `typertGateway` | [`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts) |
@@ -5207,6 +5246,8 @@ export interface Config {
 | `@deepseek-ai/dsh-client-modules` | `loader` | [`packages/client/modules/src/index.ts`](../packages/client/modules/src/index.ts) |
 | `@deepseek-ai/dsh-client-resources` | — | [`packages/client/resources/src/index.ts`](../packages/client/resources/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-action-cards` | — | [`packages/experimental/client-ui-action-cards/src/index.ts`](../packages/experimental/client-ui-action-cards/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-agent-center` | — | [`packages/client/ui-agent-center/src/index.ts`](../packages/client/ui-agent-center/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-agent-plaza` | — | [`packages/client/ui-agent-plaza/src/index.ts`](../packages/client/ui-agent-plaza/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-agent-preset` | — | [`packages/client/ui-agent-preset/src/index.ts`](../packages/client/ui-agent-preset/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-agent-team` | — | [`packages/client/ui-agent-team/src/index.ts`](../packages/client/ui-agent-team/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-approval` | — | [`packages/client/ui-approval/src/index.ts`](../packages/client/ui-approval/src/index.ts) |
@@ -5225,8 +5266,10 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-file-actions` | — | [`packages/client/ui-file-actions/src/index.ts`](../packages/client/ui-file-actions/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-file-drag` | — | [`packages/client/ui-file-drag/src/index.ts`](../packages/client/ui-file-drag/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-goal` | — | [`packages/client/ui-goal/src/index.ts`](../packages/client/ui-goal/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-home` | — | [`packages/client/ui-home/src/index.ts`](../packages/client/ui-home/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-input-trigger` | — | [`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-jobs` | — | [`packages/client/ui-jobs/src/index.ts`](../packages/client/ui-jobs/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-knowledge` | — | [`packages/client/ui-knowledge/src/index.ts`](../packages/client/ui-knowledge/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-layout` | — | [`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-memory` | — | [`packages/client/ui-memory/src/index.ts`](../packages/client/ui-memory/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-message-feedback` | — | [`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts) |
@@ -5274,6 +5317,7 @@ export interface Config {
 | `@deepseek-ai/dsh-cua` | — | [`packages/experimental/cua/src/index.ts`](../packages/experimental/cua/src/index.ts) |
 | `@deepseek-ai/dsh-deepseek-llm-api-extensions` | — | [`packages/llm/deepseek-llm-api-extensions/src/index.ts`](../packages/llm/deepseek-llm-api-extensions/src/index.ts) |
 | `@deepseek-ai/dsh-deliverable-file-references` | `systemPrompt` | [`packages/deliverables/deliverable-file-references/src/index.ts`](../packages/deliverables/deliverable-file-references/src/index.ts) |
+| `@deepseek-ai/dsh-execution-records` | `storageDomain` · `sessionProjections` · `agentPresets` · `agents` | [`packages/agent-center/records/src/index.ts`](../packages/agent-center/records/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-auto-review` | `approval` · `llm` · `permissionPresets` · `sessions` · `tools` · `workingDirectory` | [`packages/experimental/auto-review/src/index.ts`](../packages/experimental/auto-review/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-client-ui-claude-code-mods` | — | [`packages/experimental/client-ui-claude-code-mods/src/index.ts`](../packages/experimental/client-ui-claude-code-mods/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-client-ui-stats` | — | [`packages/experimental/client-ui-stats/src/index.ts`](../packages/experimental/client-ui-stats/src/index.ts) |
@@ -5319,7 +5363,7 @@ export interface Config {
 
 ## Seam 包（不可直接加载）
 
-抽象服务类——部署时应改为加载具体的实现包（参见[能力 seam](../.agents/notes/implemented/architecture/2026-06-13-capability-seams.zh.md)）。
+抽象服务类——部署时应改为加载具体的实现包（参见[能力 seam](../.agents/notes/implemented/architecture/2026-06-13-capability-seams.md)）。
 
 <!-- BEGIN GENERATED config-catalog:seam -->
 | `package` | `class` | `inject` | `source` |
@@ -5384,6 +5428,7 @@ export interface Config {
 | `@deepseek-ai/dsh-home-paths` | — | [`packages/util/home-paths/src/index.ts`](../packages/util/home-paths/src/index.ts) |
 | `@deepseek-ai/dsh-hook-protocol` | — | [`packages/experimental/hook-protocol/src/index.ts`](../packages/experimental/hook-protocol/src/index.ts) |
 | `@deepseek-ai/dsh-http-proxy` | — | [`packages/util/http-proxy/src/index.ts`](../packages/util/http-proxy/src/index.ts) |
+| `@deepseek-ai/dsh-knowledge` | — | [`packages/knowledge/knowledge/src/index.ts`](../packages/knowledge/knowledge/src/index.ts) |
 | `@deepseek-ai/dsh-launch-environment` | — | [`packages/util/launch-environment/src/index.ts`](../packages/util/launch-environment/src/index.ts) |
 | `@deepseek-ai/dsh-lazy-require` | — | [`packages/util/lazy-require/src/index.ts`](../packages/util/lazy-require/src/index.ts) |
 | `@deepseek-ai/dsh-llm-deepseek` | — | [`packages/llm/llm-deepseek/src/index.ts`](../packages/llm/llm-deepseek/src/index.ts) |

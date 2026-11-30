@@ -89,10 +89,11 @@ export function MemoryTimeline({ scope, activity, t }: MemoryTimelineProps) {
         {group.entries.map(entry => <li key={entry.id} className={css.entry} data-operation={entry.operation} data-status={entry.status}>
           <div className={css.meta}>
             <time dateTime={new Date(entry.time).toISOString()}>{new Date(entry.time).toLocaleTimeString()}</time>
-            <span>{t(entry.operation === 'recall' ? 'timelineRecall' : 'timelineWrite')}</span>
+            <span>{t(entry.operation === 'recall' ? 'timelineRecall' : entry.operation === 'correct' ? 'correctMemory' : 'timelineWrite')}</span>
             <span className={css.status}>{t(entry.status === 'accepted' ? 'queued' : entry.status === 'unknown' ? 'writeUnknown' : entry.status === 'failed' ? 'refused' : 'activityCompleted')}</span>
             <span className={css.muted}>{t(entry.origin === 'native' ? 'originNative' : entry.origin === 'manual' ? 'originManual' : 'originAutomatic')}</span>
           </div>
+          {entry.supersedes ? <p className={css.muted}>{t('correctionSource')}: {entry.supersedes} · {entry.version}</p> : null}
           {entry.question === undefined ? null : <p className={css.question}>{entry.question}</p>}
           {entry.contents.length === 0 ? null : <ul className={css.contents}>
             {entry.contents.map((content, index) => <li key={index}>{content}</li>)}

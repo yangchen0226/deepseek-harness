@@ -114,6 +114,31 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'agentCenterController',
+    summary: 'Owner-only preset metadata; no private configuration is returned.',
+    description: 'Owner-only preset metadata; no private configuration is returned.',
+    methods: [
+      {
+        signature: '@Remote async list(): Promise<CenterAgents>',
+        description: 'List installed declarations.',
+        parameters: [],
+        returns: 'Requested owner-visible records or reports.',
+      },
+      {
+        signature: '@Remote async versions(request: { agentId: string }): Promise<{ active: string | null; versions: readonly { id: string; previous: string | null; createdAt: number; approvedBy: string }[] }>',
+        description: 'Read behavior revision history without exposing plugin credentials.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Active version and immutable history metadata without private configuration.',
+      },
+      {
+        signature: '@Remote async detail(request: { agentId: string }): Promise<CenterAgentDetail>',
+        description: 'Read public behavior and capability declarations without configuration values.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Public behavior and effective capability declarations.',
+      },
+    ],
+  },
+  {
     key: 'agentDefaultModel',
     summary: 'Owns the default model selection independently of any Host or transport.',
     description: 'Owns the default model selection independently of any Host or transport. Each operation reads the owning Config references.',
@@ -163,6 +188,103 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'agentPlaza',
+    summary: 'Owner-scoped publication reviews, immutable catalog entries and private installations.',
+    description: 'Owner-scoped publication reviews, immutable catalog entries and private installations.',
+    methods: [
+      {
+        signature: 'async governance(): Promise<{ drafts: readonly PlazaDraft[]; reports: readonly PlazaReport[] }>',
+        description: 'Read owner-only publication drafts and safety reports.',
+        parameters: [],
+        returns: 'Review queues including settled decisions.',
+      },
+      {
+        signature: 'async search(query: string, category?: string): Promise<{ entries: readonly PlazaEntry[]; rankingBasis: string }>',
+        description: 'Find active catalog entries; withdrawn and incomplete publications are omitted.',
+        parameters: [{ name: 'query', description: 'Words matched against name, task and summary.' }, { name: 'category', description: 'Optional exact task category.' }],
+        returns: 'Matching entries and their ranking basis.',
+      },
+      {
+        signature: 'async detail(entryId: PlazaEntryId): Promise<PlazaEntry | undefined>',
+        description: 'Read one retained catalog entry, including withdrawal state.',
+        parameters: [{ name: 'entryId', description: 'Immutable catalog identity.' }],
+        returns: 'Entry metadata, or undefined when absent.',
+      },
+      {
+        signature: 'async versions(entryId: PlazaEntryId): Promise<readonly PlazaEntry[]>',
+        description: 'Read an immutable publication lineage, newest first.',
+        parameters: [{ name: 'entryId', description: 'Current publication identity.' }],
+        returns: 'Retained versions, including withdrawn predecessors.',
+      },
+      {
+        signature: 'async install(entryId: PlazaEntryId, version: string, _existingTools: readonly string[] = [], _existingMemory: string = \'\'): Promise<{ diff: CapabilityDiff; confirmation: string }>',
+        description: 'Inspect the difference against server-owned installed grants without changing them.',
+        parameters: [{ name: 'entryId', description: 'Catalog identity.' }, { name: 'version', description: 'Exact reviewed version.' }, { name: '_existingTools', description: 'Legacy client claims, ignored.' }, { name: '_existingMemory', description: 'Legacy client claims, ignored.' }],
+        returns: 'Capability differences and a confirmation bound to current state.',
+      },
+      {
+        signature: 'confirmInstall(entryId: PlazaEntryId, version: string, confirmation?: string): Promise<{ installed: boolean; presetId: string }>',
+        description: 'Install a private pinned copy after validating the inspected capability state.',
+        parameters: [{ name: 'entryId', description: 'Catalog identity.' }, { name: 'version', description: 'Exact inspected version.' }, { name: 'confirmation', description: 'State token returned by install.' }],
+        returns: 'The private preset identity after durable installation.',
+      },
+      {
+        signature: 'async feedback(entryId: PlazaEntryId): Promise<readonly import(\'./types.ts\').PlazaFeedback[]>',
+        description: 'Read feedback backed by exact-version execution records.',
+        parameters: [{ name: 'entryId', description: 'Publication identity.' }],
+        returns: 'Retained session-backed feedback, newest first.',
+      },
+      {
+        signature: 'reviewExecution(entryId: PlazaEntryId, recordId: string, rating: number, comment: string, author: string): Promise<import(\'./types.ts\').PlazaFeedback>',
+        description: 'Submit one review per execution of this installed publication.',
+        parameters: [{ name: 'entryId', description: 'Exact publication reviewed.' }, { name: 'recordId', description: 'Completed execution evidence.' }, { name: 'rating', description: 'Integer rating from one through five.' }, { name: 'comment', description: 'User-authored feedback.' }, { name: 'author', description: 'Authenticated author identity.' }],
+        returns: 'Persisted feedback; duplicate evidence is rejected.',
+      },
+      {
+        signature: 'subscribe(entryId: PlazaEntryId, enabled: boolean): Promise<import(\'./types.ts\').PlazaSubscription>',
+        description: 'Subscribe to lineage updates without changing installed permissions.',
+        parameters: [{ name: 'entryId', description: 'Publication to follow.' }, { name: 'enabled', description: 'Whether update notifications are wanted.' }],
+        returns: 'Persisted subscription preference.',
+      },
+      {
+        signature: 'async updates(): Promise<{ subscriptions: readonly import(\'./types.ts\').PlazaSubscription[]; entries: readonly PlazaEntry[] }>',
+        description: 'List approved successor versions for opted-in publications.',
+        parameters: [],
+        returns: 'Preferences and available updates; none is installed automatically.',
+      },
+      {
+        signature: 'report(entryId: PlazaEntryId, reason: string): Promise<PlazaReport>',
+        description: 'Retain an owner safety report for a known entry.',
+        parameters: [{ name: 'entryId', description: 'Catalog identity.' }, { name: 'reason', description: 'Nonempty explanation.' }],
+        returns: 'Open report identity and timestamp.',
+      },
+      {
+        signature: 'publish(draft: Omit<PlazaDraft[\'entry\'], never>, author: string): Promise<{ draft: PlazaDraft; review: PlazaReview }>',
+        description: 'Pin a source preset and submit an unpublished review draft.',
+        parameters: [{ name: 'draft', description: 'Declared metadata and capabilities, verified against the source.' }, { name: 'author', description: 'Trusted publishing principal.' }],
+        returns: 'Pending draft and review; no discovery entry is created.',
+      },
+      {
+        signature: 'reviewPublication(draftId: PlazaDraftId, decision: \'approve\' | \'reject\', reviewer: string, reason: string = \'\'): Promise<{ draft: PlazaDraft; entry: PlazaEntry | null; review: PlazaReview }>',
+        description: 'Commit publication after its entry and review have persisted; incomplete entries stay hidden.',
+        parameters: [{ name: 'draftId', description: 'Pending publication identity.' }, { name: 'decision', description: 'Approval or rejection.' }, { name: 'reviewer', description: 'Trusted reviewing principal.' }, { name: 'reason', description: 'Review note; required for rejection.' }],
+        returns: 'Committed draft, review and optional published entry.',
+      },
+      {
+        signature: 'reviewReport(reportId: PlazaReportId, decision: \'dismiss\' | \'deprecate\', reviewer: string, reason: string = \'\'): Promise<{ report: PlazaReport; review: PlazaReview; entry: PlazaEntry | null }>',
+        description: 'Resolve a safety report; withdrawal blocks new installs while existing forks remain.',
+        parameters: [{ name: 'reportId', description: 'Open safety report.' }, { name: 'decision', description: 'Dismiss the report or withdraw its entry.' }, { name: 'reviewer', description: 'Trusted reviewing principal.' }, { name: 'reason', description: 'Explanation retained in the decision.' }],
+        returns: 'Committed report decision and current catalog entry.',
+      },
+      {
+        signature: 'unpublish(entryId: PlazaEntryId, reviewer: string, reason: string): Promise<PlazaEntry>',
+        description: 'Append a withdrawal decision without removing installed private copies.',
+        parameters: [{ name: 'entryId', description: 'Catalog identity.' }, { name: 'reviewer', description: 'Trusted reviewing principal.' }, { name: 'reason', description: 'Nonempty withdrawal explanation.' }],
+        returns: 'Retained entry with withdrawal state.',
+      },
+    ],
+  },
+  {
     key: 'agentPresets',
     summary: 'Registry of YAML-declared presets and the revisions live Agents retain.',
     description: 'Registry of YAML-declared presets and the revisions live Agents retain.',
@@ -178,6 +300,60 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Register and eagerly load a definition; activation failure remains visible in the roster.',
         parameters: [{ name: 'definition', description: 'Parsed configuration supplied by the declaring plugin.' }],
         returns: 'Definition disposer after activation or its diagnostic settles; the declaring plugin owns it.',
+      },
+      {
+        signature: 'memoryGrants(id: string): import(\'./types.ts\').PresetMemoryGrants | undefined',
+        description: 'Read the memory grants of an installed private preset without inheriting publisher account settings.',
+        parameters: [{ name: 'id', description: 'Composed or persisted preset identity.' }],
+        returns: 'Pinned grants; older installed copies default to no access, declarations return undefined.',
+      },
+      {
+        signature: 'async capabilityTools(id: string): Promise<readonly string[]>',
+        description: 'Inspect effective tools without exposing configuration or publishing a snapshot.',
+        parameters: [{ name: 'id', description: 'Installed preset identity.' }],
+        returns: 'Tool names resolved in the preset scope.',
+      },
+      {
+        signature: 'async publicationSnapshot(sourceId: string): Promise<{ pluginsYaml: string; tools: readonly string[]; policies: readonly PresetPolicy[] }>',
+        description: 'Pin a declared composition for publication; credential values cannot be copied.',
+        parameters: [{ name: 'sourceId', description: 'Existing preset identity.' }],
+        returns: 'Serialized composition and effective tool names for the publication audit.',
+      },
+      {
+        signature: 'installFork(fork: PresetFork): Promise<string>',
+        description: 'Persist and mount a private pinned copy; catalog removal cannot revoke this copy.',
+        parameters: [{ name: 'fork', description: 'Reviewed immutable snapshot, with a private preset identity.' }],
+        returns: 'The mounted private preset identity.',
+      },
+      {
+        signature: 'revisionHistory(id: string): PresetRevisionState | null',
+        description: 'Read durable revision history without exposing plugin configuration or credentials.',
+        parameters: [{ name: 'id', description: 'Declared preset identity.' }],
+        returns: 'Active pointer and immutable behavior snapshots, or null before the first revision.',
+      },
+      {
+        signature: 'currentVersion(id: string): string | null',
+        description: 'Read the version future Agents will bind, including an unmodified declaration.',
+        parameters: [{ name: 'id', description: 'Declared preset identity.' }],
+        returns: 'Current version identity, or null when the preset is absent.',
+      },
+      {
+        signature: 'installRevision(id: string, revision: PresetRevision): Promise<PresetRevision>',
+        description: 'Validate and persist a behavior revision before publishing it to new Agents.',
+        parameters: [{ name: 'id', description: 'Existing preset identity.' }, { name: 'revision', description: 'Approved replacement policies and expected parent version.' }],
+        returns: 'Installed revision; existing Agents retain their original generation.',
+      },
+      {
+        signature: 'activateRevision(id: string, versionId: string): Promise<PresetRevision>',
+        description: 'Restore retained behavior for future Agents, preserving every live generation.',
+        parameters: [{ name: 'id', description: 'Preset identity.' }, { name: 'versionId', description: 'Retained revision, including the initial base version.' }],
+        returns: 'The restored revision.',
+      },
+      {
+        signature: 'versionFor(ctx: Context): string | null',
+        description: 'Read the durable version actually bound to a live Agent.',
+        parameters: [{ name: 'ctx', description: 'Agent scope whose retained generation is inspected.' }],
+        returns: 'Installed version, or null for unversioned declarations.',
       },
       {
         signature: 'inspectCompositions(ctx?: Context): AgentPresetInspection[]',
@@ -813,6 +989,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'consumerHomeController',
+    summary: 'Owner dashboard over live work and retained governance facts.',
+    description: 'Owner dashboard over live work and retained governance facts.',
+    methods: [
+      {
+        signature: '@Remote async summary(): Promise<import(\'./types.ts\').ConsumerHomeSummary>',
+        description: 'Read running work, recent outcomes and review queues without copying conversation text.',
+        parameters: [],
+        returns: 'Current owner dashboard with explicit knowledge health warnings.',
+      },
+    ],
+  },
+  {
     key: 'cotTranslation',
     summary: 'Optional reasoning translation delegates Session-bound storage to the translator.',
     description: 'Optional reasoning translation delegates Session-bound storage to the translator.',
@@ -1139,6 +1328,265 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Create one child directory for a Remote caller\'s in-app browser.',
         parameters: [{ name: 'path', description: 'absolute existing parent directory.' }, { name: 'name', description: 'single non-blank path segment.' }],
         returns: 'the created directory\'s absolute path.',
+      },
+    ],
+  },
+  {
+    key: 'evolutionReportController',
+    summary: 'Owner-only report review with caller identity derived from the Host invocation.',
+    description: 'Owner-only report review with caller identity derived from the Host invocation.',
+    methods: [
+      {
+        signature: '@Remote async schedule(request: { agentId: string }): Promise<import(\'@deepseek-ai/dsh-agent-evolution/types\').EvolutionSchedule | null>',
+        description: 'Read the visible recurring-report preference.',
+        parameters: [{ name: 'request', description: 'Preset identity.' }],
+        returns: 'Preference or null before opt-in.',
+      },
+      {
+        signature: '@Remote async configureSchedule(request: { agentId: string; enabled: boolean; intervalMs: number; windowMs: number; minimumRecords: number }): Promise<import(\'@deepseek-ai/dsh-agent-evolution/types\').EvolutionSchedule>',
+        description: 'Enable, pause or revise explicit recurring generation.',
+        parameters: [{ name: 'request', description: 'Preset, cadence, evidence window and minimum new records.' }],
+        returns: 'Retained schedule; generated reports always require review.',
+      },
+      {
+        signature: '@Remote async list(request: { agentId: string; state?: ReportState }): Promise<{ reports: readonly EvolutionReport[] }>',
+        description: 'Read owner-scoped metadata.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Requested owner-visible records or reports.',
+      },
+      {
+        signature: '@Remote async get(request: { reportId: string }): Promise<{ report: EvolutionReport | null }>',
+        description: 'Resolve retained evidence by identity.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Retained record or report, with an explicit null for absence.',
+      },
+      {
+        signature: '@Remote async generate(request: { agentId: string; since: number; until: number; memoryScope?: \'none\' }): Promise<{ report: EvolutionReport }>',
+        description: 'Generate evidence-linked improvement proposals.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Evidence-linked report awaiting review.',
+      },
+      {
+        signature: '@Remote async missingEvidence(request: { reportId: string }): Promise<{ records: readonly string[] }>',
+        description: 'Inspect evidence removed since this report was generated.',
+        parameters: [{ name: 'request', description: 'Report identity.' }],
+        returns: 'Missing record references; affected proposals cannot be approved or activated.',
+      },
+      {
+        signature: '@Remote async editProposal(request: { reportId: string; proposalId: string; after: string; expected: string }): Promise<{ report: EvolutionReport }>',
+        description: 'Save reviewed proposal text without granting approval or changing evidence.',
+        parameters: [{ name: 'request', description: 'Proposal identity, reviewed text and complete replacement.' }],
+        returns: 'Reviewable report with an attributed edit history.',
+      },
+      {
+        signature: '@Remote async review(request: { reportId: string; decision: \'approve\' | \'reject\'; reviewer?: string; selected?: readonly string[]; reason?: string }): Promise<{ report: EvolutionReport }>',
+        description: 'Apply a human decision and evaluate selected behavior before activation.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Committed review; approved proposals pass shadow evaluation before activation.',
+      },
+      {
+        signature: '@Remote async observe(request: { reportId: string; until: number }): Promise<import(\'@deepseek-ai/dsh-agent-evolution/types\').EvolutionObservation>',
+        description: 'Compare the activated version\'s real outcomes with its evidence window.',
+        parameters: [{ name: 'request', description: 'Effective report and explicit observation window end.' }],
+        returns: 'Measured outcomes; no automatic rollback or success inference.',
+      },
+      {
+        signature: '@Remote async compare(request: { reportId: string }): Promise<{ report: EvolutionReport }>',
+        description: 'Evaluate approved proposals against recorded evidence.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Persisted historical comparison; failure returns the report to review.',
+      },
+      {
+        signature: '@Remote async activate(request: { reportId: string }): Promise<{ report: EvolutionReport }>',
+        description: 'Install behavior only after its shadow comparison passes.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Effective report linked to its installed preset revision.',
+      },
+      {
+        signature: '@Remote async rollback(request: { agentId: string; versionId: string }): Promise<{ versionId: string }>',
+        description: 'Restore retained behavior for future sessions.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Restored preset version for future sessions.',
+      },
+    ],
+  },
+  {
+    key: 'evolutionReports',
+    summary: 'Persist review decisions; passing shadow comparisons can publish behavior for future Agents.',
+    description: 'Persist review decisions; passing shadow comparisons can publish behavior for future Agents.',
+    methods: [
+      {
+        signature: 'async schedule(agentId: string): Promise<import(\'./types.ts\').EvolutionSchedule | null>',
+        description: 'Read the visible recurring-report preference for a preset.',
+        parameters: [{ name: 'agentId', description: 'Preset identity.' }],
+        returns: 'Retained preference, or null before opt-in.',
+      },
+      {
+        signature: 'async configureSchedule(request: { agentId: string; enabled: boolean; intervalMs: number; windowMs: number; minimumRecords: number }): Promise<import(\'./types.ts\').EvolutionSchedule>',
+        description: 'Configure an explicit report schedule; enabling never approves proposals.',
+        parameters: [{ name: 'request', description: 'Preset, cadence, evidence window and minimum new records.' }],
+        returns: 'Persisted opt-in preference.',
+      },
+      {
+        signature: 'runDue(now: number): Promise<void>',
+        description: 'Generate due opted-in reports once; failures become visible and disable automatic retry.',
+        parameters: [{ name: 'now', description: 'Current scheduler timestamp.' }],
+        returns: 'Completion after every due schedule settles.',
+      },
+      {
+        signature: 'async list(agentId: string, state?: ReportState): Promise<readonly EvolutionReport[]>',
+        description: 'Read reports for one execution identity.',
+        parameters: [{ name: 'agentId', description: 'Preset identity.' }, { name: 'state', description: 'Optional state filter; omission includes every state.' }],
+        returns: 'Reports in descending creation order.',
+      },
+      {
+        signature: 'async get(id: ReportId): Promise<EvolutionReport | undefined>',
+        description: 'Resolve a retained report.',
+        parameters: [{ name: 'id', description: 'Report identity.' }],
+        returns: 'The report, or undefined when absent.',
+      },
+      {
+        signature: 'generate(agentId: string, since: number, until: number, memoryScope: \'none\' = \'none\'): Promise<EvolutionReport>',
+        description: 'Generate an evidence-only report from aggregate execution measurements.',
+        parameters: [{ name: 'agentId', description: 'Preset identity whose records supply evidence.' }, { name: 'since', description: 'Inclusive lower timestamp.' }, { name: 'until', description: 'Inclusive upper timestamp.' }, { name: 'memoryScope', description: 'Only none is supported; no memory content is read.' }],
+        returns: 'The persisted report in review, possibly without proposals.',
+      },
+      {
+        signature: 'editProposal(id: ReportId, proposalId: ProposalId, after: string, expected: string, editor: string): Promise<EvolutionReport>',
+        description: 'Edit proposal guidance during review, preserving every prior text and requiring a new shadow gate.',
+        parameters: [{ name: 'id', description: 'Reviewable report identity.' }, { name: 'proposalId', description: 'Proposal to edit without changing its evidence or target.' }, { name: 'after', description: 'Complete replacement guidance.' }, { name: 'expected', description: 'Text the editor reviewed; stale edits reject.' }, { name: 'editor', description: 'Trusted human principal.' }],
+        returns: 'Updated report and retained edit history.',
+      },
+      {
+        signature: 'async missingEvidence(id: ReportId): Promise<readonly import(\'@deepseek-ai/dsh-execution-records/types\').ExecutionRecordId[]>',
+        description: 'Resolve unavailable evidence before review or activation.',
+        parameters: [{ name: 'id', description: 'Report identity.' }],
+        returns: 'Record references that no longer resolve to this report\'s preset.',
+      },
+      {
+        signature: 'review(id: ReportId, decision: \'approve\' | \'reject\', reviewer: string, selected: readonly ProposalId[] = [], reason: string = \'\'): Promise<EvolutionReport>',
+        description: 'Persist one human review; approval never activates a version by itself.',
+        parameters: [{ name: 'id', description: 'Reviewable report identity.' }, { name: 'decision', description: 'Approve selected proposals or reject the report.' }, { name: 'reviewer', description: 'Identity supplied by trusted Host authorization.' }, { name: 'selected', description: 'Proposal identities; approval requires at least one.' }, { name: 'reason', description: 'Optional approval note; rejection requires a nonempty reason.' }],
+        returns: 'The committed decision, with any previous shadow result cleared.',
+      },
+      {
+        signature: 'shadowEvaluate(id: ReportId): Promise<EvolutionReport>',
+        description: 'Run the explicit shadow gate. The runner receives aggregates and references, never transcript text.',
+        parameters: [{ name: 'id', description: 'Approved report identity.' }],
+        returns: 'A committed comparison; failure returns the report to review.',
+      },
+      {
+        signature: 'async activate(id: ReportId): Promise<{ report: EvolutionReport; version: AgentVersion }>',
+        description: 'Publish selected guidance after a passing comparison; retries reuse the report\'s version id.',
+        parameters: [{ name: 'id', description: 'Report identity.' }],
+        returns: 'The effective report and its immutable behavior change record.',
+      },
+      {
+        signature: 'async observe(id: ReportId, until: number): Promise<import(\'./types.ts\').EvolutionObservation>',
+        description: 'Measure executions of the activated version inside an explicit observation window.',
+        parameters: [{ name: 'id', description: 'Effective report identity.' }, { name: 'until', description: 'Window end in milliseconds, inclusive.' }],
+        returns: 'Baseline and observed outcomes without inferring task success or changing the active version.',
+      },
+      {
+        signature: 'async rollback(agentId: string, versionId: VersionId): Promise<VersionId>',
+        description: 'Restore retained behavior through the registry\'s atomic active-version pointer.',
+        parameters: [{ name: 'agentId', description: 'Preset identity.' }, { name: 'versionId', description: 'Retained version identity.' }],
+        returns: 'The restored version identity.',
+      },
+      {
+        signature: 'async activeVersion(agentId: string): Promise<VersionId | null>',
+        description: 'Read the retained audit pointer; this does not establish which preset is running.',
+        parameters: [{ name: 'agentId', description: 'Preset identity.' }],
+        returns: 'Stored audit version, or null when absent.',
+      },
+    ],
+  },
+  {
+    key: 'evolutionShadowRunner',
+    summary: 'Optional Host-owned historical comparison runner; cancellation must settle its pending work.',
+    description: 'Optional Host-owned historical comparison runner; cancellation must settle its pending work.',
+    methods: [
+      {
+        signature: 'evaluate(input: ShadowEvaluationInput, signal: AbortSignal): Promise<ShadowEvaluation>',
+        description: 'Compare selected proposals against recorded evidence without modifying a live preset.',
+        parameters: [{ name: 'input', description: 'Aggregates, references, and selected changes to evaluate.' }, { name: 'signal', description: 'Aborted when the report service unloads; stop and settle the comparison.' }],
+        returns: 'Comparisons covering selected evidence with explicit impact-radius decisions.',
+      },
+    ],
+  },
+  {
+    key: 'executionRecordController',
+    summary: 'Owner-only execution browsing, with privacy checked in the executor.',
+    description: 'Owner-only execution browsing, with privacy checked in the executor.',
+    methods: [
+      {
+        signature: '@Remote async list(request: RecordQuery): Promise<RecordPage>',
+        description: 'Read a filtered record page.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Requested owner-visible records or reports.',
+      },
+      {
+        signature: '@Remote async get(request: { recordId: ExecutionRecordId }): Promise<{ record: ExecutionRecord | null; retention: { until: number; principal: string } | null }>',
+        description: 'Resolve a record to its session and turn evidence.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Retained record or report, with an explicit null for absence.',
+      },
+      {
+        signature: '@Remote async confirm(request: { recordId: ExecutionRecordId; outcome: \'confirmed\' | \'retried\' | \'abandoned\' }): Promise<{ record: ExecutionRecord }>',
+        description: 'Append an outcome confirmation without rewriting measurements.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Immutable successor carrying the human outcome.',
+      },
+      {
+        signature: '@Remote async retain(request: { recordId: ExecutionRecordId; until: number }): Promise<void>',
+        description: 'Extend a retention lock protecting the complete successor chain.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+      },
+      {
+        signature: '@Remote async remove(request: { recordId: ExecutionRecordId }): Promise<void>',
+        description: 'Delete unlocked execution measurements while retaining a session-turn deletion marker.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+      },
+    ],
+  },
+  {
+    key: 'executionRecords',
+    summary: 'Serialized, append-only execution repository owned by the Host.',
+    description: 'Serialized, append-only execution repository owned by the Host.',
+    methods: [
+      {
+        signature: 'async list(query: RecordQuery): Promise<RecordPage>',
+        description: 'Read a stable page after all observed turn closures have persisted.',
+        parameters: [{ name: 'query', description: 'Explicit operation input.' }],
+        returns: 'Requested owner-visible records or reports.',
+      },
+      {
+        signature: 'async get(id: ExecutionRecordId): Promise<ExecutionRecord | undefined>',
+        description: 'Read immutable measurements without copying transcript text.',
+        parameters: [{ name: 'id', description: 'Immutable execution record identity.' }],
+        returns: 'Retained record or report, with an explicit null for absence.',
+      },
+      {
+        signature: 'async retention(id: ExecutionRecordId): Promise<{ until: number; principal: string } | null>',
+        description: 'Read the authoritative lock covering this record\'s entire successor chain.',
+        parameters: [{ name: 'id', description: 'Any retained record identity in the chain.' }],
+        returns: 'Latest deadline and its principal, or null without a lock.',
+      },
+      {
+        signature: 'confirm(id: ExecutionRecordId, outcome: \'confirmed\' | \'retried\' | \'abandoned\', principal: string): Promise<ExecutionRecord>',
+        description: 'Append a human-confirmed successor without rewriting original measurements.',
+        parameters: [{ name: 'id', description: 'Immutable execution record identity.' }, { name: 'outcome', description: 'Human-confirmed outcome; measurements remain unchanged.' }, { name: 'principal', description: 'Trusted principal responsible for the decision.' }],
+        returns: 'Immutable successor carrying the human outcome.',
+      },
+      {
+        signature: 'retain(id: ExecutionRecordId, until: number, principal: string): Promise<void>',
+        description: 'Retain an execution through a declared deadline; locks can only be extended.',
+        parameters: [{ name: 'id', description: 'Immutable execution record identity.' }, { name: 'until', description: 'Future retention deadline in milliseconds.' }, { name: 'principal', description: 'Trusted principal responsible for the decision.' }],
+      },
+      {
+        signature: 'remove(id: ExecutionRecordId): Promise<void>',
+        description: 'Remove measurements for one complete successor chain, retaining a deletion marker keyed by the session-turn hash.',
+        parameters: [{ name: 'id', description: 'Immutable execution record identity.' }],
       },
     ],
   },
@@ -2004,6 +2452,250 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'knowledge',
+    summary: 'Providers register one knowledge implementation; consumers depend on this contract.',
+    description: 'Providers register one knowledge implementation; consumers depend on this contract.',
+    methods: [
+      {
+        signature: 'abstract agentGrant(agentId: string): Promise<import(\'./types.ts\').KnowledgeAgentGrant | null>',
+        description: 'Read the current preset allowlist; no row means no knowledge access.',
+        parameters: [{ name: 'agentId', description: 'Installed preset identity.' }],
+        returns: 'Owner-reviewed allowlist, or null.',
+      },
+      {
+        signature: 'abstract setAgentGrant(agentId: string, collections: readonly KnowledgeCollectionId[], approvedBy: string, expected: readonly KnowledgeCollectionId[]): Promise<import(\'./types.ts\').KnowledgeAgentGrant>',
+        description: 'Replace a reviewed allowlist with optimistic concurrency and maintainer authorization.',
+        parameters: [{ name: 'agentId', description: 'Installed preset identity.' }, { name: 'collections', description: 'Complete allowed collection set.' }, { name: 'approvedBy', description: 'Trusted maintainer identity, also used for retrieval authorization.' }, { name: 'expected', description: 'Previously reviewed collection set.' }],
+        returns: 'Committed grant, applied to subsequent retrievals.',
+      },
+      {
+        signature: 'abstract createCollection(tier: KnowledgeTier, name: string, maintainers: readonly string[]): Promise<KnowledgeCollection>',
+        description: 'Create a named collection with explicit maintainers.',
+        parameters: [{ name: 'tier', description: 'Ownership tier to inspect or create.' }, { name: 'name', description: 'Human-readable collection name.' }, { name: 'maintainers', description: 'Principals allowed to maintain the collection.' }],
+        returns: 'Persisted collection metadata.',
+      },
+      {
+        signature: 'abstract createItem(collectionId: KnowledgeCollectionId, title: string, content: string, sensitivity?: KnowledgeItem[\'sensitivity\']): Promise<KnowledgeItem>',
+        description: 'Create immutable source content in an existing collection.',
+        parameters: [{ name: 'collectionId', description: 'Explicit collection identity.' }, { name: 'title', description: 'Human-readable item title.' }, { name: 'content', description: 'Complete content for the new immutable version.' }, { name: 'sensitivity', description: 'Declared information sensitivity; omission uses internal.' }],
+        returns: 'Metadata pointing to the first immutable version.',
+      },
+      {
+        signature: 'abstract collections(tier: KnowledgeTier): Promise<readonly KnowledgeCollection[]>',
+        description: 'List collections in one ownership tier.',
+        parameters: [{ name: 'tier', description: 'Ownership tier to inspect or create.' }],
+        returns: 'Collections in the selected tier.',
+      },
+      {
+        signature: 'abstract list(collectionId: KnowledgeCollectionId, query?: string): Promise<{ items: readonly KnowledgeItem[]; nextCursor?: string }>',
+        description: 'List item metadata without copying content.',
+        parameters: [{ name: 'collectionId', description: 'Explicit collection identity.' }, { name: 'query', description: 'Words to match; omission lists all metadata.' }],
+        returns: 'Matching metadata and an optional continuation cursor.',
+      },
+      {
+        signature: 'abstract item(itemId: KnowledgeItemId): Promise<{ item: KnowledgeItem; versions: readonly KnowledgeVersion[] } | undefined>',
+        description: 'Resolve immutable versions and their provenance.',
+        parameters: [{ name: 'itemId', description: 'Stable item identity.' }],
+        returns: 'Item history, or undefined when absent.',
+      },
+      {
+        signature: 'abstract promote(itemId: KnowledgeItemId, destination: KnowledgeTier, redaction?: string, destinationCollectionId?: KnowledgeCollectionId): Promise<KnowledgePromotionProposal>',
+        description: 'Propose an upward copy; never move the original item.',
+        parameters: [{ name: 'itemId', description: 'Stable item identity.' }, { name: 'destination', description: 'Higher ownership tier for the proposed copy.' }, { name: 'redaction', description: 'Complete reviewed replacement content; blank preserves the source.' }, { name: 'destinationCollectionId', description: 'Explicit destination; omission is allowed only for a unique destination.' }],
+        returns: 'Pending review; the original item stays in place.',
+      },
+      {
+        signature: 'abstract reviewPromotion(proposalId: KnowledgeProposalId, decision: \'approve\' | \'reject\', reviewer: string, redaction?: string): Promise<KnowledgePromotionProposal>',
+        description: 'Require the destination maintainer before copying the pinned version.',
+        parameters: [{ name: 'proposalId', description: 'Pending promotion identity.' }, { name: 'decision', description: 'Human approval or rejection.' }, { name: 'reviewer', description: 'Trusted maintainer principal.' }, { name: 'redaction', description: 'Complete reviewed replacement content; blank preserves the source.' }],
+        returns: 'Committed review and the copied item identity when approved.',
+      },
+      {
+        signature: 'abstract revise(itemId: KnowledgeItemId, content: string, expectedVersionId: KnowledgeVersionId): Promise<KnowledgeVersion>',
+        description: 'Append a new version only if the expected current version matches.',
+        parameters: [{ name: 'itemId', description: 'Stable item identity.' }, { name: 'content', description: 'Complete content for the new immutable version.' }, { name: 'expectedVersionId', description: 'Version the caller reviewed before editing.' }],
+        returns: 'New immutable content version.',
+      },
+      {
+        signature: 'abstract citation(itemId: KnowledgeItemId, versionId: KnowledgeVersionId, principal: string, purpose: KnowledgePurpose): Promise<import(\'./types.ts\').KnowledgeCitation>',
+        description: 'Resolve the exact cited version with audience and purpose checks.',
+        parameters: [{ name: 'itemId', description: 'Stable item identity.' }, { name: 'versionId', description: 'Exact retained version identity.' }, { name: 'principal', description: 'Authorized consumer identity.' }, { name: 'purpose', description: 'Requested use, checked independently from audience.' }],
+        returns: 'Exact content and current stale status after authorization; records a distinct principal/version reference for revocation impact.',
+      },
+      {
+        signature: 'abstract governance(collectionId: KnowledgeCollectionId): Promise<{ proposals: readonly KnowledgePromotionProposal[]; shares: readonly KnowledgeShare[]; jobs: readonly KnowledgeIndexJob[] }>',
+        description: 'Read proposals, shares and index jobs for a collection.',
+        parameters: [{ name: 'collectionId', description: 'Explicit collection identity.' }],
+        returns: 'Retained proposals, sharing decisions and maintenance jobs.',
+      },
+      {
+        signature: 'abstract share(collectionId: KnowledgeCollectionId, access: KnowledgeShare[\'access\'], purpose: KnowledgePurpose, expiresAt?: number | null, expectedGrants?: readonly Pick<KnowledgeShare, \'id\' | \'revokedAt\'>[]): Promise<KnowledgeShare>',
+        description: 'Grant one explicit purpose and audience with an optional expiry.',
+        parameters: [{ name: 'collectionId', description: 'Explicit collection identity.' }, { name: 'access', description: 'Explicit audience kind and subjects.' }, { name: 'purpose', description: 'Requested use, checked independently from audience.' }, { name: 'expiresAt', description: 'Future expiry timestamp, or null for no expiry.' }, { name: 'expectedGrants', description: 'Reviewed grant identities and revocation state; mismatch rejects before mutation.' }],
+        returns: 'Committed grant and its audience size.',
+      },
+      {
+        signature: 'abstract revoke(grantId: KnowledgeGrantId): Promise<{ revoked: boolean; affectedCitations: number }>',
+        description: 'Revoke future access while retaining citation identity.',
+        parameters: [{ name: 'grantId', description: 'Sharing grant identity.' }],
+        returns: 'Revocation result and number of distinct principal/version references that lose access; repeat revocation reports zero.',
+      },
+      {
+        signature: 'abstract setQueryChecks(collectionId: KnowledgeCollectionId, checks: readonly import(\'./types.ts\').KnowledgeQueryCheck[]): Promise<void>',
+        description: 'Set fixed retrieval checks for subsequent index builds.',
+        parameters: [{ name: 'collectionId', description: 'Explicit collection identity.' }, { name: 'checks', description: 'Expected items and maximum accepted rank for each query.' }],
+      },
+      {
+        signature: 'abstract reindex(collectionId: KnowledgeCollectionId): Promise<KnowledgeIndexJob>',
+        description: 'Evaluate a new index before atomically switching its active pointer.',
+        parameters: [{ name: 'collectionId', description: 'Explicit collection identity.' }],
+        returns: 'Maintenance result identifying old and new indexes.',
+      },
+      {
+        signature: 'abstract rollbackIndex(collectionId: KnowledgeCollectionId, versionId: string): Promise<void>',
+        description: 'Restore a retained index without altering item versions.',
+        parameters: [{ name: 'collectionId', description: 'Explicit collection identity.' }, { name: 'versionId', description: 'Exact retained version identity.' }],
+      },
+      {
+        signature: 'abstract search(collectionId: KnowledgeCollectionId, query: string, principal: string, purpose: KnowledgePurpose): Promise<readonly import(\'./types.ts\').KnowledgeCitation[]>',
+        description: 'Query only the active index under audience and purpose authorization.',
+        parameters: [{ name: 'collectionId', description: 'Explicit collection identity.' }, { name: 'query', description: 'Words to match; omission lists all metadata.' }, { name: 'principal', description: 'Authorized consumer identity.' }, { name: 'purpose', description: 'Requested use, checked independently from audience.' }],
+        returns: 'Authorized citations from the active index.',
+      },
+      {
+        signature: 'abstract health(tier: KnowledgeTier): Promise<{ reachable: boolean; maintainerless: boolean; expiredShares: number }>',
+        description: 'Report provider availability and governance health.',
+        parameters: [{ name: 'tier', description: 'Ownership tier to inspect or create.' }],
+        returns: 'Availability and tier-scoped governance counters.',
+      },
+    ],
+  },
+  {
+    key: 'knowledgeController',
+    summary: 'Owner-only knowledge browsing and governance actions.',
+    description: 'Owner-only knowledge browsing and governance actions.',
+    methods: [
+      {
+        signature: '@Remote async agentGrant(request: { agentId: string }): Promise<import(\'@deepseek-ai/dsh-knowledge/types\').KnowledgeAgentGrant | null>',
+        description: 'Read the owner-approved knowledge collections for one installed preset.',
+        parameters: [{ name: 'request', description: 'Preset identity.' }],
+        returns: 'Current allowlist; null means no access.',
+      },
+      {
+        signature: '@Remote async previewAgentGrant(request: { agentId: string; collections: readonly string[] }): Promise<{ added: readonly string[]; removed: readonly string[]; confirmation: string }>',
+        description: 'Review knowledge authorization expansion before mutation.',
+        parameters: [{ name: 'request', description: 'Preset and complete proposed collection set.' }],
+        returns: 'Added collections and confirmation bound to the current allowlist.',
+      },
+      {
+        signature: '@Remote async setAgentGrant(request: { agentId: string; collections: readonly string[]; confirmation?: string }): Promise<import(\'@deepseek-ai/dsh-knowledge/types\').KnowledgeAgentGrant>',
+        description: 'Apply a reviewed expansion or immediate reduction of preset knowledge access.',
+        parameters: [{ name: 'request', description: 'Proposed allowlist and confirmation for expansions.' }],
+        returns: 'Committed grant used by subsequent knowledge retrievals.',
+      },
+      {
+        signature: '@Remote async citation(request: { itemId: string; versionId: string }): Promise<{ citation: import(\'@deepseek-ai/dsh-knowledge/types\').KnowledgeCitation; current: import(\'@deepseek-ai/dsh-knowledge/types\').KnowledgeVersion }>',
+        description: 'Resolve only the exact cited version and its current revision under owner authorization.',
+        parameters: [{ name: 'request', description: 'Stable item and cited version identities.' }],
+        returns: 'Authorized historical citation plus the current version for comparison.',
+      },
+      {
+        signature: '@Remote async createCollection(request: { tier: KnowledgeTier; name: string }): Promise<{ collection: KnowledgeCollection }>',
+        description: 'Create a collection owned by the authenticated maintainer.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Persisted collection with the authenticated owner as maintainer.',
+      },
+      {
+        signature: '@Remote async createItem(request: { collectionId: string; title: string; content: string }): Promise<{ item: KnowledgeItem }>',
+        description: 'Create an immutable initial knowledge version.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Item pointing to its first immutable version.',
+      },
+      {
+        signature: '@Remote async revise(request: { itemId: string; content: string; expectedVersionId: string }): Promise<{ version: import(\'@deepseek-ai/dsh-knowledge/types\').KnowledgeVersion }>',
+        description: 'Append a knowledge version after checking the reviewed baseline.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'New immutable version after an expected-version check.',
+      },
+      {
+        signature: '@Remote async governance(request: { collectionId: string }): Promise<{ proposals: readonly KnowledgePromotionProposal[]; shares: readonly KnowledgeShare[]; jobs: readonly KnowledgeIndexJob[] }>',
+        description: 'Read retained governance decisions and pending work.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Owner review queues and retained governance decisions.',
+      },
+      {
+        signature: '@Remote async rollbackIndex(request: { collectionId: string; versionId: string }): Promise<void>',
+        description: 'Restore a retained index without rewriting item content.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+      },
+      {
+        signature: '@Remote async collections(request: { tier: KnowledgeTier }): Promise<{ collections: readonly KnowledgeCollection[]; health: { reachable: boolean; maintainerless: boolean; expiredShares: number } }>',
+        description: 'Read collections and governance health by tier.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Tiered collection metadata and availability counters.',
+      },
+      {
+        signature: '@Remote async list(request: { collectionId: string; query?: string; cursor?: string; limit?: number }): Promise<{ items: readonly KnowledgeItem[]; nextCursor?: string }>',
+        description: 'Read owner-scoped metadata.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Requested owner-visible records or reports.',
+      },
+      {
+        signature: '@Remote async item(request: { itemId: string }): Promise<{ item: KnowledgeItem; versions: readonly import(\'@deepseek-ai/dsh-knowledge/types\').KnowledgeVersion[] } | null>',
+        description: 'Read item versions and source provenance.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Exact retained item versions, or null when absent.',
+      },
+      {
+        signature: '@Remote async promote(request: { itemId: string; destination: KnowledgeTier; destinationCollectionId?: string; redaction?: string }): Promise<{ proposal: KnowledgePromotionProposal }>',
+        description: 'Propose an upward copy for maintainer review.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Pending upward-copy proposal; the original remains unchanged.',
+      },
+      {
+        signature: '@Remote async reviewPromotion(request: { proposalId: string; decision: \'approve\' | \'reject\'; reviewer: string; redaction?: string }): Promise<{ proposal: KnowledgePromotionProposal }>',
+        description: 'Approve or reject a pinned promotion proposal.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Committed promotion review, requiring the destination maintainer.',
+      },
+      {
+        signature: '@Remote async share(request: { collectionId: string; access: KnowledgeShare[\'access\']; purpose: KnowledgeShare[\'purpose\']; expiresAt?: number | null; confirmation?: string }): Promise<{ grant: KnowledgeShare }>',
+        description: 'Authorize an explicit audience and purpose.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Committed audience and purpose grant.',
+      },
+      {
+        signature: '@Remote async previewShare(request: { collectionId: string; access: KnowledgeShare[\'access\']; purpose: KnowledgeShare[\'purpose\']; expiresAt?: number | null }): Promise<{ audience: number; confirmation: string }>',
+        description: 'Review the exact audience and purpose against current grants before authorizing sharing.',
+        parameters: [{ name: 'request', description: 'Proposed audience, purpose and expiry.' }],
+        returns: 'Audience count and a confirmation bound to the proposal and current grants.',
+      },
+      {
+        signature: '@Remote async revoke(request: { grantId: string }): Promise<{ revoked: boolean; affectedCitations: number }>',
+        description: 'Revoke future knowledge access.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Future-access revocation result; past citations retain their identity.',
+      },
+      {
+        signature: '@Remote async setQueryChecks(request: { collectionId: string; checks: readonly import(\'@deepseek-ai/dsh-knowledge/types\').KnowledgeQueryCheck[] }): Promise<void>',
+        description: 'Save the owner\'s fixed retrieval expectations before rebuilding an index.',
+        parameters: [{ name: 'request', description: 'Collection and expected query results.' }],
+      },
+      {
+        signature: '@Remote async reindex(request: { collectionId: string }): Promise<{ job: KnowledgeIndexJob }>',
+        description: 'Build and evaluate a local index before switching its active pointer.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Index maintenance result and rollback source.',
+      },
+      {
+        signature: '@Remote async health(request: { tier: KnowledgeTier }): Promise<{ reachable: boolean; maintainerless: boolean; expiredShares: number }>',
+        description: 'Read knowledge availability and governance counters.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Provider availability and tier-scoped governance counters.',
+      },
+    ],
+  },
+  {
     key: 'liveshareShares',
     summary: 'Owner-only Remote surface over the share-management operations.',
     description: 'Owner-only Remote surface over the share-management operations.\n\nThe Gateway decides each call through remote access, so a `share-viewer` Peer is refused before a method runs; the owner Peer reaches the one implementation that owns each share-management side effect. `create` takes its Session as the `sessionId` of its single request object, so the Session resource kind\'s default resolver names that Session for the call without a reader declared here.',
@@ -2357,8 +3049,8 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       {
         signature: '@Remote(\'list\') async list(request: MemoryListRequest): Promise<MemoryListValue>',
         description: 'One page of the Session\'s stored memories, newest first, optionally substring-filtered. A backend that cannot list rejects `memory/unsupported`, so the panel hides the library instead of showing an empty one.',
-        parameters: [{ name: 'request', description: 'the Session, the optional filter, and the page size.' }],
-        returns: 'the page and the user\'s total.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Requested owner-visible records or reports.',
       },
       {
         signature: '@Remote(\'profile\') async profile(request: MemoryProfileRequest): Promise<MemoryProfileValue>',
@@ -2373,10 +3065,28 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'how many entries were removed.',
       },
       {
+        signature: '@Remote(\'exclude\') exclude(request: MemoryExcludeRequest): MemoryExcludeValue',
+        description: 'Record a turn-local exclusion so replay assembles the same prompt.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Recorded turn exclusion without deleting durable memory.',
+      },
+      {
+        signature: '@Remote(\'correct\') async correct(request: MemoryCorrectRequest): Promise<MemoryCorrectValue>',
+        description: 'Append a corrected memory version; the original entry is never overwritten.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Appended correction outcome; acceptance does not claim storage.',
+      },
+      {
+        signature: '@Remote(\'timeline\') async timeline(request: MemoryTimelineRequest): Promise<MemoryTimelineValue>',
+        description: 'Read the durable activity history, with optional time window and cursor.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Available activity entries for the explicit scope.',
+      },
+      {
         signature: '@Remote(\'health\') async health(request: MemoryHealthRequest): Promise<MemoryHealthValue>',
         description: 'Engine reachability for the panel header.',
-        parameters: [{ name: 'request', description: 'the Session whose engine to probe.' }],
-        returns: 'whether the engine answered.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Provider availability and tier-scoped governance counters.',
       },
       {
         signature: '@Remote(\'mute\') mute(request: MemoryMuteRequest): MemoryMuteValue',
@@ -2547,6 +3257,91 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Select whether plan mode should be active. Between turns the method appends the change immediately because no in-turn pre-step will run until another prompt starts a turn. The open-turn fold is the idle signal: agent status stays `running` through post-turn checkpointing, when no further in-turn pre-step runs. During an open turn the selection remains pending until the next accepted in-turn pre-step. Repeated selection of the current or already-pending state is a no-op.',
         parameters: [{ name: 'agent', description: 'The agent to switch.' }, { name: 'active', description: 'Whether plan mode should be active.' }],
         returns: 'what happened: `committed` (logged now), `queued` (awaiting the next accepted in-turn pre-step), `cancelled` (an opposite pending selection was cleared; the logged state already matches), or `noop` (already in that state).',
+      },
+    ],
+  },
+  {
+    key: 'plazaController',
+    summary: 'Owner-only publication, permission confirmation and safety governance endpoints.',
+    description: 'Owner-only publication, permission confirmation and safety governance endpoints.',
+    methods: [
+      {
+        signature: '@Remote async governance(): Promise<{ drafts: readonly PlazaDraft[]; reports: readonly PlazaReport[] }>',
+        description: 'Read retained governance decisions and pending work.',
+        parameters: [],
+        returns: 'Owner review queues and retained governance decisions.',
+      },
+      {
+        signature: '@Remote async search(request: { query: string; category?: string }): Promise<{ entries: readonly PlazaEntry[]; rankingBasis: string }>',
+        description: 'Search active reviewed publications.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Active entries matching the query and task category.',
+      },
+      {
+        signature: '@Remote async detail(request: { entryId: string }): Promise<{ entry: PlazaEntry | null; versions: readonly PlazaEntry[]; reviews: readonly import(\'@deepseek-ai/dsh-agent-plaza/types\').PlazaFeedback[] }>',
+        description: 'Read behavior and effective tool capabilities.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Public behavior and effective capability declarations.',
+      },
+      {
+        signature: '@Remote async reviewExecution(request: { entryId: string; recordId: string; rating: number; comment: string }): Promise<import(\'@deepseek-ai/dsh-agent-plaza/types\').PlazaFeedback>',
+        description: 'Write feedback backed by the owner\'s execution record.',
+        parameters: [{ name: 'request', description: 'Publication, evidence, rating and feedback text.' }],
+        returns: 'Persisted feedback.',
+      },
+      {
+        signature: '@Remote async subscribe(request: { entryId: string; enabled: boolean }): Promise<import(\'@deepseek-ai/dsh-agent-plaza/types\').PlazaSubscription>',
+        description: 'Change the owner\'s update notification preference.',
+        parameters: [{ name: 'request', description: 'Publication and subscription choice.' }],
+        returns: 'Retained preference without installation.',
+      },
+      {
+        signature: '@Remote async updates(): Promise<{ subscriptions: readonly import(\'@deepseek-ai/dsh-agent-plaza/types\').PlazaSubscription[]; entries: readonly PlazaEntry[] }>',
+        description: 'Read subscribed updates without applying them.',
+        parameters: [],
+        returns: 'Subscription preferences and available successor publications.',
+      },
+      {
+        signature: '@Remote async install(request: { entryId: string; version: string; existingTools?: readonly string[]; existingMemory?: string }): Promise<{ diff: CapabilityDiff; confirmation: string }>',
+        description: 'Inspect capability changes without installing.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Server-computed capability differences and a state-bound confirmation token.',
+      },
+      {
+        signature: '@Remote async confirmInstall(request: { entryId: string; version: string; confirmation?: string }): Promise<{ installed: boolean; presetId: string }>',
+        description: 'Install a reviewed private snapshot with current confirmation.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Installed private preset identity.',
+      },
+      {
+        signature: '@Remote async report(request: { entryId: string; reason: string }): Promise<{ report: PlazaReport }>',
+        description: 'Submit a safety report for an existing entry.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Retained safety report awaiting review.',
+      },
+      {
+        signature: '@Remote async publish(request: { draft: PlazaDraft[\'entry\']; author: string }): Promise<{ draft: PlazaDraft; review: PlazaReview }>',
+        description: 'Submit a pinned source preset for publication review.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Pinned publication draft and pending review.',
+      },
+      {
+        signature: '@Remote async reviewPublication(request: { draftId: string; decision: \'approve\' | \'reject\'; reviewer: string; reason?: string }): Promise<{ draft: PlazaDraft; entry: PlazaEntry | null; review: PlazaReview }>',
+        description: 'Approve or reject a pending publication.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Committed publication decision and optional catalog entry.',
+      },
+      {
+        signature: '@Remote async reviewReport(request: { reportId: string; decision: \'dismiss\' | \'deprecate\'; reviewer: string; reason?: string }): Promise<{ report: PlazaReport; review: PlazaReview; entry: PlazaEntry | null }>',
+        description: 'Resolve a safety report and optionally withdraw its entry.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Committed safety decision and withdrawal state.',
+      },
+      {
+        signature: '@Remote async unpublish(request: { entryId: string; reviewer: string; reason: string }): Promise<{ entry: PlazaEntry }>',
+        description: 'Withdraw discovery and new installation while preserving private forks.',
+        parameters: [{ name: 'request', description: 'Owner-authorized request with explicit resource identities and operation fields.' }],
+        returns: 'Retained entry marked withdrawn.',
       },
     ],
   },
@@ -6019,6 +6814,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AgentTerminalRequest {\n    readonly title: string;\n    readonly cwd?: string;\n    readonly cols: number;\n    readonly rows: number;\n    readonly policy: SandboxExecutionPolicy;\n    readonly preferredShells: readonly string[];\n    readonly env?: Readonly<Record<string, string>>;\n}',
   },
   {
+    name: 'AgentVersion',
+    declaration: 'export interface AgentVersion {\n    readonly id: VersionId;\n    readonly agentId: string;\n    readonly previous: VersionId | null;\n    readonly reportId: ReportId;\n    readonly createdAt: number;\n    readonly approvedBy: string;\n    readonly changes: readonly EvolutionProposal[];\n}',
+  },
+  {
     name: 'AnalyticsPreset',
     declaration: 'export type AnalyticsPreset = \'creator\' | \'ptc\' | \'minimal\' | \'standard\';',
   },
@@ -6259,6 +7058,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ButtonProps {\n    readonly label: string;\n    readonly hotkey?: string | undefined;\n    readonly disabled?: boolean | undefined;\n    readonly onPress?: (() => unknown) | undefined;\n}',
   },
   {
+    name: 'CapabilityDiff',
+    declaration: 'export interface CapabilityDiff {\n    readonly addedTools: readonly string[];\n    readonly removedTools: readonly string[];\n    readonly memoryExpanded: boolean;\n    readonly requiresConfirmation: boolean;\n}',
+  },
+  {
+    name: 'CenterAgent',
+    declaration: 'export interface CenterAgent {\n    readonly id: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly broken?: string;\n}',
+  },
+  {
+    name: 'CenterAgentDetail',
+    declaration: 'export interface CenterAgentDetail {\n    readonly memoryGrants?: import(\'@deepseek-ai/dsh-agent-preset-registry/types\').PresetMemoryGrants | undefined;\n    readonly knowledgeCollections?: readonly string[] | undefined;\n    readonly id: string;\n    readonly contract: {\n        readonly name: string;\n        readonly description: string;\n        readonly modules: readonly string[];\n    };\n    readonly grants: {\n        readonly tools: readonly string[];\n        readonly knowledge: string;\n        readonly memory: string;\n    };\n    readonly memoryDeclaration: string;\n    readonly approvalPolicy: string;\n    readonly costRange: string;\n    readonly broken?: string;\n}',
+  },
+  {
+    name: 'CenterAgents',
+    declaration: 'export interface CenterAgents {\n    readonly agents: readonly CenterAgent[];\n}',
+  },
+  {
     name: 'ChangeRequestCheck',
     declaration: 'export interface ChangeRequestCheck {\n    readonly name: string;\n    readonly state: CheckState;\n    readonly url: string | null;\n    readonly workflow: string | null;\n    readonly startedAt: string | null;\n    readonly completedAt: string | null;\n    readonly rerun: ForgeCheckId | null;\n}',
   },
@@ -6469,6 +7284,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ConnectionTrustRequest',
     declaration: 'export interface ConnectionTrustRequest {\n    readonly headers: Headers | Readonly<Record<string, string | readonly string[] | undefined>>;\n}',
+  },
+  {
+    name: 'ConsumerHomeSummary',
+    declaration: 'export interface ConsumerHomeSummary {\n    readonly waiting: readonly {\n        readonly sessionId: import(\'@deepseek-ai/dsh-session/types\').SessionId;\n        readonly approvals: number;\n        readonly questions: number;\n    }[];\n    readonly running: readonly {\n        readonly sessionId: import(\'@deepseek-ai/dsh-session/types\').SessionId;\n        readonly agentId: string | null;\n        readonly status: string;\n    }[];\n    readonly recent: readonly import(\'@deepseek-ai/dsh-execution-records/types\').ExecutionRecord[];\n    readonly pendingReports: readonly {\n        readonly id: string;\n        readonly agentId: string;\n        readonly createdAt: number;\n        readonly proposals: number;\n    }[];\n    readonly knowledge: readonly {\n        readonly tier: \'personal\' | \'organization\' | \'enterprise\';\n        readonly reachable: boolean;\n        readonly maintainerless: boolean;\n        readonly expiredShares: number;\n    }[];\n}',
   },
   {
     name: 'ContentBlockMap',
@@ -6829,6 +7648,38 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EveryScheduleRecord',
     declaration: 'export interface EveryScheduleRecord {\n    readonly id: ScheduleId;\n    readonly kind: \'every\';\n    readonly title: string;\n    readonly prompt: string;\n    readonly everySeconds: number;\n    readonly scheduledAt: string;\n}',
+  },
+  {
+    name: 'EvolutionMetrics',
+    declaration: 'export interface EvolutionMetrics {\n    readonly total: number;\n    readonly failed: number;\n    readonly unverified: number;\n    readonly interrupted: number;\n    readonly confirmed?: number | undefined;\n    readonly retried?: number | undefined;\n    readonly abandoned?: number | undefined;\n}',
+  },
+  {
+    name: 'EvolutionObservation',
+    declaration: 'export interface EvolutionObservation {\n    readonly previousVersionId: string | null;\n    readonly comparison: \'insufficient\' | \'rollback-review\' | \'no-regression\' | \'inactive\';\n    readonly minimumRecords: number;\n    readonly regressionThreshold: number;\n    readonly baselineSince: number;\n    readonly baselineUntil: number;\n    readonly versionId: string;\n    readonly since: number;\n    readonly until: number;\n    readonly baseline: EvolutionReport[\'metrics\'];\n    readonly observed: EvolutionReport[\'metrics\'] & {\n        readonly confirmed: number;\n    };\n    readonly failureRateDelta: number | null;\n    readonly active: boolean;\n}',
+  },
+  {
+    name: 'EvolutionProposal',
+    declaration: 'export interface EvolutionProposal {\n    readonly id: ProposalId;\n    readonly target: \'persona\' | \'prompt\' | \'skill-template\' | \'tool-preference\' | \'recall-policy\';\n    readonly before: string;\n    readonly after: string;\n    readonly evidence: readonly ExecutionRecordId[];\n    readonly effect: string;\n    readonly radius: string;\n    readonly confidence: number;\n}',
+  },
+  {
+    name: 'EvolutionReport',
+    declaration: 'export interface EvolutionReport {\n    readonly previousWindow?: {\n        readonly since: number;\n        readonly until: number;\n        readonly metrics: EvolutionMetrics;\n        readonly failureRateDelta: number | null;\n    } | undefined;\n    readonly edits?: readonly {\n        readonly proposalId: ProposalId;\n        readonly before: string;\n        readonly after: string;\n        readonly editor: string;\n        readonly time: number;\n    }[] | undefined;\n    readonly id: ReportId;\n    readonly agentId: string;\n    readonly createdAt: number;\n    readonly since: number;\n    readonly until: number;\n    readonly baseVersionId?: string | undefined;\n    readonly memoryScope: \'none\';\n    readonly records: readonly ExecutionRecordId[];\n    readonly metrics: EvolutionMetrics;\n    readonly proposals: readonly EvolutionProposal[];\n    readonly state: ReportState;\n    readonly selected: readonly ProposalId[];\n    readonly reviewer: string | null;\n    readonly decisionReason: string | null;\n    readonly shadow: ShadowEvaluation | null;\n    readonly versionId: string | null;\n}',
+  },
+  {
+    name: 'EvolutionSchedule',
+    declaration: 'export interface EvolutionSchedule {\n    readonly agentId: string;\n    readonly enabled: boolean;\n    readonly intervalMs: number;\n    readonly windowMs: number;\n    readonly minimumRecords: number;\n    readonly nextAt: number;\n    readonly lastAt: number | null;\n    readonly lastReportId: ReportId | null;\n    readonly failure: string | null;\n}',
+  },
+  {
+    name: 'ExecutionOutcome',
+    declaration: 'export type ExecutionOutcome = \'unverified\' | \'failed\' | \'interrupted\' | \'confirmed\' | \'retried\' | \'abandoned\';',
+  },
+  {
+    name: 'ExecutionRecord',
+    declaration: 'export interface ExecutionRecord {\n    readonly deliverables?: readonly {\n        readonly path: string;\n        readonly description?: string | undefined;\n    }[] | undefined;\n    readonly memory?: {\n        readonly recalls: number;\n        readonly hits: number;\n        readonly degraded: number;\n        readonly exclusions: number;\n        readonly latencyMs: number;\n        readonly citations: number;\n    } | undefined;\n    readonly supersedes?: ExecutionRecordId | undefined;\n    readonly confirmedBy?: string | undefined;\n    readonly id: ExecutionRecordId;\n    readonly versionId: string | null;\n    readonly agentId: string;\n    readonly sessionId: SessionId;\n    readonly turn: number;\n    readonly startedAt: number;\n    readonly endedAt: number;\n    readonly startSeq: number;\n    readonly endSeq: number;\n    readonly outcome: ExecutionOutcome;\n    readonly reason: string;\n    readonly trigger: \'human\' | \'subagent\';\n    readonly inputTokens: number | null;\n    readonly outputTokens: number | null;\n    readonly toolCalls: Readonly<Record<string, number>>;\n    readonly toolFailures: number;\n    readonly approvalWaitMs: number | null;\n    readonly approvalRejected: number | null;\n}',
+  },
+  {
+    name: 'ExecutionRecordId',
+    declaration: 'export type ExecutionRecordId = Branded<\'ExecutionRecordId\'>;',
   },
   {
     name: 'FeedbackCategory',
@@ -7475,6 +8326,78 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type JsonValue = null | boolean | number | string | JsonValue[] | {\n    [key: string]: JsonValue;\n};',
   },
   {
+    name: 'KnowledgeAgentGrant',
+    declaration: 'export interface KnowledgeAgentGrant {\n    readonly agentId: string;\n    readonly collections: readonly KnowledgeCollectionId[];\n    readonly approvedBy: string;\n    readonly updatedAt: number;\n}',
+  },
+  {
+    name: 'KnowledgeCitation',
+    declaration: 'export interface KnowledgeCitation {\n    readonly item: KnowledgeItem;\n    readonly version: KnowledgeVersion;\n    readonly collection: KnowledgeCollection;\n    readonly stale: boolean;\n}',
+  },
+  {
+    name: 'KnowledgeCollection',
+    declaration: 'export interface KnowledgeCollection {\n    readonly id: KnowledgeCollectionId;\n    readonly tier: KnowledgeTier;\n    readonly name: string;\n    readonly maintainers: readonly string[];\n    readonly createdAt: number;\n}',
+  },
+  {
+    name: 'KnowledgeCollectionId',
+    declaration: 'export type KnowledgeCollectionId = Branded<\'KnowledgeCollectionId\'>;',
+  },
+  {
+    name: 'KnowledgeGrantId',
+    declaration: 'export type KnowledgeGrantId = Branded<\'KnowledgeGrantId\'>;',
+  },
+  {
+    name: 'KnowledgeIndexJob',
+    declaration: 'export interface KnowledgeIndexJob {\n    readonly evaluation?: {\n        readonly passed: boolean;\n        readonly checked: number;\n        readonly failures: readonly string[];\n    } | undefined;\n    readonly id: KnowledgeJobId;\n    readonly collectionId: KnowledgeCollectionId;\n    readonly state: \'running\' | \'ready\' | \'failed\';\n    readonly fromVersion: string | null;\n    readonly toVersion: string;\n    readonly cost: string;\n    readonly affectedQueries: readonly string[];\n    readonly createdAt: number;\n}',
+  },
+  {
+    name: 'KnowledgeItem',
+    declaration: 'export interface KnowledgeItem {\n    readonly id: KnowledgeItemId;\n    readonly collectionId: KnowledgeCollectionId;\n    readonly title: string;\n    readonly sensitivity: \'public\' | \'internal\' | \'confidential\';\n    readonly activeVersionId: KnowledgeVersionId;\n    readonly createdAt: number;\n    readonly updatedAt: number;\n}',
+  },
+  {
+    name: 'KnowledgeItemId',
+    declaration: 'export type KnowledgeItemId = Branded<\'KnowledgeItemId\'>;',
+  },
+  {
+    name: 'KnowledgeJobId',
+    declaration: 'export type KnowledgeJobId = Branded<\'KnowledgeJobId\'>;',
+  },
+  {
+    name: 'KnowledgePromotionProposal',
+    declaration: 'export interface KnowledgePromotionProposal {\n    readonly id: KnowledgeProposalId;\n    readonly itemId: KnowledgeItemId;\n    readonly destination: KnowledgeTier;\n    readonly destinationCollectionId?: KnowledgeCollectionId | undefined;\n    readonly sourceVersionId?: KnowledgeVersionId | undefined;\n    readonly redaction: string;\n    readonly state: \'pending\' | \'approved\' | \'rejected\';\n    readonly reviewer: string | null;\n    readonly decisionReason: string | null;\n    readonly createdAt: number;\n    readonly appliedItemId: KnowledgeItemId | null;\n}',
+  },
+  {
+    name: 'KnowledgeProposalId',
+    declaration: 'export type KnowledgeProposalId = Branded<\'KnowledgeProposalId\'>;',
+  },
+  {
+    name: 'KnowledgeProvenance',
+    declaration: 'export interface KnowledgeProvenance {\n    readonly sourceItemId: KnowledgeItemId | null;\n    readonly sourceVersionId: KnowledgeVersionId | null;\n    readonly sourceTier: KnowledgeTier;\n    readonly promotedAt: number | null;\n}',
+  },
+  {
+    name: 'KnowledgePurpose',
+    declaration: 'export type KnowledgePurpose = \'reference\' | \'edit\' | \'publish\';',
+  },
+  {
+    name: 'KnowledgeQueryCheck',
+    declaration: 'export interface KnowledgeQueryCheck {\n    readonly query: string;\n    readonly expectedItemIds: readonly KnowledgeItemId[];\n    readonly maxRank: number;\n}',
+  },
+  {
+    name: 'KnowledgeShare',
+    declaration: 'export interface KnowledgeShare {\n    readonly id: KnowledgeGrantId;\n    readonly collectionId: KnowledgeCollectionId;\n    readonly access: {\n        readonly kind: \'private\' | \'people\' | \'team\' | \'organization\' | \'enterprise\';\n        readonly subjects: readonly string[];\n    };\n    readonly purpose: KnowledgePurpose;\n    readonly audience: number;\n    readonly expiresAt: number | null;\n    readonly revokedAt: number | null;\n}',
+  },
+  {
+    name: 'KnowledgeTier',
+    declaration: 'export type KnowledgeTier = \'personal\' | \'organization\' | \'enterprise\';',
+  },
+  {
+    name: 'KnowledgeVersion',
+    declaration: 'export interface KnowledgeVersion {\n    readonly id: KnowledgeVersionId;\n    readonly itemId: KnowledgeItemId;\n    readonly content: string;\n    readonly createdAt: number;\n    readonly effectiveAt: number | null;\n    readonly provenance: KnowledgeProvenance;\n}',
+  },
+  {
+    name: 'KnowledgeVersionId',
+    declaration: 'export type KnowledgeVersionId = Branded<\'KnowledgeVersionId\'>;',
+  },
+  {
     name: 'KnownSubagentCatalogFields',
     declaration: 'export type KnownSubagentCatalogFields = {\n    readonly mode: \'one-shot\';\n    readonly label?: string;\n} | {\n    readonly mode: \'external\';\n    readonly label?: string;\n    readonly name?: string;\n} | {\n    readonly mode: \'continuable\';\n    readonly label: string;\n    readonly name?: string;\n};',
   },
@@ -7780,7 +8703,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MemoryActivityEntry',
-    declaration: 'export interface MemoryActivityEntry {\n    readonly id: MemoryActivityId;\n    readonly scope: MemoryScope;\n    readonly sessionId: string;\n    readonly time: number;\n    readonly operation: \'recall\' | \'write\';\n    readonly status: \'completed\' | \'accepted\' | \'failed\' | \'unknown\';\n    readonly origin?: \'automatic\' | \'native\' | \'manual\' | undefined;\n    readonly question?: string | undefined;\n    readonly error?: string | undefined;\n    readonly contents: readonly string[];\n    readonly batchId?: string | undefined;\n}',
+    declaration: 'export interface MemoryActivityEntry {\n    readonly id: MemoryActivityId;\n    readonly scope: MemoryScope;\n    readonly sessionId: string;\n    readonly time: number;\n    readonly operation: \'recall\' | \'write\' | \'correct\';\n    readonly status: \'completed\' | \'accepted\' | \'failed\' | \'unknown\';\n    readonly origin?: \'automatic\' | \'native\' | \'manual\' | undefined;\n    readonly question?: string | undefined;\n    readonly error?: string | undefined;\n    readonly contents: readonly string[];\n    readonly batchId?: string | undefined;\n    readonly version?: string | undefined;\n    readonly supersedes?: string | undefined;\n}',
   },
   {
     name: 'MemoryActivityId',
@@ -7795,8 +8718,24 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface MemoryActivityValue {\n    readonly entries: readonly MemoryActivityEntry[];\n}',
   },
   {
+    name: 'MemoryCorrectRequest',
+    declaration: 'export interface MemoryCorrectRequest {\n    readonly sessionId?: SessionId;\n    readonly scope?: MemoryScope;\n    readonly entryId: string;\n    readonly content: string;\n}',
+  },
+  {
+    name: 'MemoryCorrectValue',
+    declaration: 'export interface MemoryCorrectValue {\n    readonly version: string;\n}',
+  },
+  {
     name: 'MemoryEntry',
     declaration: 'export interface MemoryEntry {\n    readonly id: string;\n    readonly content: string;\n    readonly kind: string;\n    readonly createdAt?: string;\n    readonly hits?: number;\n}',
+  },
+  {
+    name: 'MemoryExcludeRequest',
+    declaration: 'export interface MemoryExcludeRequest {\n    readonly scope?: MemoryScope;\n    readonly sessionId: SessionId;\n    readonly turnId: string;\n    readonly entryId: string;\n}',
+  },
+  {
+    name: 'MemoryExcludeValue',
+    declaration: 'export interface MemoryExcludeValue {\n    readonly excluded: boolean;\n}',
   },
   {
     name: 'MemoryForgetResult',
@@ -7808,7 +8747,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MemoryHealth',
-    declaration: 'export interface MemoryHealth {\n    readonly reachable: boolean;\n    readonly endUserId?: string;\n}',
+    declaration: 'export interface MemoryHealth {\n    readonly configured?: boolean;\n    readonly reachable: boolean;\n    readonly endUserId?: string;\n}',
   },
   {
     name: 'MemoryHealthRequest',
@@ -7816,7 +8755,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MemoryHealthValue',
-    declaration: 'export interface MemoryHealthValue {\n    readonly reachable: boolean;\n}',
+    declaration: 'export interface MemoryHealthValue {\n    readonly configured?: boolean;\n    readonly count?: number;\n    readonly reachable: boolean;\n}',
   },
   {
     name: 'MemoryItem',
@@ -7832,7 +8771,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MemoryListValue',
-    declaration: 'export interface MemoryListValue {\n    readonly items: readonly MemoryPanelEntry[];\n    readonly total: number;\n    readonly degraded: boolean;\n    readonly canForget: boolean;\n}',
+    declaration: 'export interface MemoryListValue {\n    readonly items: readonly MemoryPanelEntry[];\n    readonly total: number;\n    readonly degraded: boolean;\n    readonly canForget: boolean;\n    readonly nextCursor?: string;\n}',
   },
   {
     name: 'MemoryMessage',
@@ -7889,6 +8828,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'MemoryScope',
     declaration: 'export type MemoryScope = {\n    readonly kind: \'global\';\n} | {\n    readonly kind: \'workspace\';\n    readonly workspaceId: WorkspaceId;\n};',
+  },
+  {
+    name: 'MemoryTimelineEntry',
+    declaration: 'export interface MemoryTimelineEntry {\n    readonly id: string;\n    readonly time: number;\n    readonly operation: \'recall\' | \'write\' | \'correct\';\n    readonly status: \'completed\' | \'accepted\' | \'failed\' | \'unknown\';\n    readonly sessionId: string;\n    readonly origin?: \'automatic\' | \'native\' | \'manual\';\n    readonly contents: readonly string[];\n    readonly version?: string;\n    readonly supersedes?: string;\n    readonly batchId?: string;\n}',
+  },
+  {
+    name: 'MemoryTimelineRequest',
+    declaration: 'export interface MemoryTimelineRequest {\n    readonly scope: MemoryScope;\n    readonly window?: MemoryTimelineWindow;\n    readonly cursor?: string;\n    readonly limit?: number;\n}',
+  },
+  {
+    name: 'MemoryTimelineValue',
+    declaration: 'export interface MemoryTimelineValue {\n    readonly entries: readonly MemoryTimelineEntry[];\n    readonly nextCursor?: string;\n}',
+  },
+  {
+    name: 'MemoryTimelineWindow',
+    declaration: 'export interface MemoryTimelineWindow {\n    readonly from?: number;\n    readonly to?: number;\n}',
   },
   {
     name: 'Mergeability',
@@ -8251,6 +9206,54 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface PlatformSession {\n    readonly origin: string;\n    readonly token: string;\n    readonly userId: AccountUserId | null;\n    readonly embeddedPageDist?: string;\n    readonly requestHeaders?: Readonly<Record<string, string>>;\n}',
   },
   {
+    name: 'PlazaDraft',
+    declaration: 'export interface PlazaDraft {\n    readonly staticReview?: PlazaStaticReview | undefined;\n    readonly id: PlazaDraftId;\n    readonly entry: Omit<PlazaEntry, \'id\' | \'deprecated\'>;\n    readonly author: string;\n    readonly createdAt: number;\n    readonly state: \'pending\' | \'approved\' | \'rejected\';\n    readonly reviewId: PlazaReviewId | null;\n}',
+  },
+  {
+    name: 'PlazaDraftId',
+    declaration: 'export type PlazaDraftId = Branded<\'PlazaDraftId\'>;',
+  },
+  {
+    name: 'PlazaEntry',
+    declaration: 'export interface PlazaEntry {\n    readonly memoryGrants?: import(\'@deepseek-ai/dsh-agent-preset-registry/types\').PresetMemoryGrants | undefined;\n    readonly supportContact?: string | undefined;\n    readonly previousEntryId?: PlazaEntryId | undefined;\n    readonly policies?: readonly PlazaPolicy[] | undefined;\n    readonly id: PlazaEntryId;\n    readonly name: string;\n    readonly task: string;\n    readonly trust: \'verified\' | \'community\' | \'unreviewed\';\n    readonly summary: string;\n    readonly memory: string;\n    readonly tools: readonly string[];\n    readonly version: string;\n    readonly sourcePresetId?: string | undefined;\n    readonly pluginsYaml?: string | undefined;\n    readonly deprecated: boolean;\n}',
+  },
+  {
+    name: 'PlazaEntryId',
+    declaration: 'export type PlazaEntryId = Branded<\'PlazaEntryId\'>;',
+  },
+  {
+    name: 'PlazaFeedback',
+    declaration: 'export interface PlazaFeedback {\n    readonly id: string;\n    readonly entryId: PlazaEntryId;\n    readonly recordId: string;\n    readonly rating: number;\n    readonly comment: string;\n    readonly author: string;\n    readonly createdAt: number;\n}',
+  },
+  {
+    name: 'PlazaPolicy',
+    declaration: 'export interface PlazaPolicy {\n    readonly target: \'persona\' | \'prompt\' | \'skill-template\' | \'tool-preference\' | \'recall-policy\';\n    readonly text: string;\n}',
+  },
+  {
+    name: 'PlazaReport',
+    declaration: 'export interface PlazaReport {\n    readonly id: PlazaReportId;\n    readonly entryId: PlazaEntryId;\n    readonly reason: string;\n    readonly createdAt: number;\n    readonly state: \'open\' | \'reviewed\' | \'dismissed\';\n}',
+  },
+  {
+    name: 'PlazaReportId',
+    declaration: 'export type PlazaReportId = Branded<\'PlazaReportId\'>;',
+  },
+  {
+    name: 'PlazaReview',
+    declaration: 'export interface PlazaReview {\n    readonly id: PlazaReviewId;\n    readonly kind: \'publication\' | \'report\';\n    readonly targetId: PlazaDraftId | PlazaReportId;\n    readonly reviewer: string | null;\n    readonly decision: \'pending\' | \'approved\' | \'rejected\' | \'dismissed\';\n    readonly reason: string | null;\n    readonly createdAt: number;\n    readonly decidedAt: number | null;\n}',
+  },
+  {
+    name: 'PlazaReviewId',
+    declaration: 'export type PlazaReviewId = Branded<\'PlazaReviewId\'>;',
+  },
+  {
+    name: 'PlazaStaticReview',
+    declaration: 'export interface PlazaStaticReview {\n    readonly version: 1;\n    readonly passed: boolean;\n    readonly issues: readonly {\n        readonly field: string;\n        readonly code: \'instruction-override\' | \'approval-bypass\' | \'hidden-direction\' | \'missing-snapshot\';\n    }[];\n}',
+  },
+  {
+    name: 'PlazaSubscription',
+    declaration: 'export interface PlazaSubscription {\n    readonly entryId: PlazaEntryId;\n    readonly enabled: boolean;\n    readonly updatedAt: number;\n}',
+  },
+  {
     name: 'PluginChange',
     declaration: 'export interface PluginChange {\n    readonly reason: \'plugin\' | \'bundle\' | \'install\' | \'remove\';\n}',
   },
@@ -8384,11 +9387,31 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'PresetDefinition',
-    declaration: 'export interface PresetDefinition {\n    readonly id: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly plugins: readonly (Omit<EntryOptions, \'id\' | \'disabled\'> & {\n        id?: string;\n        disabled?: EntryOptions[\'disabled\'] | JsExpr;\n    })[];\n}',
+    declaration: 'export interface PresetDefinition {\n    readonly versionId?: string;\n    readonly id: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly plugins: readonly (Omit<EntryOptions, \'id\' | \'disabled\'> & {\n        id?: string;\n        disabled?: EntryOptions[\'disabled\'] | JsExpr;\n    })[];\n}',
+  },
+  {
+    name: 'PresetFork',
+    declaration: 'export interface PresetFork {\n    readonly memoryGrants?: import(\'./types.ts\').PresetMemoryGrants | undefined;\n    readonly id: string;\n    readonly name: string;\n    readonly description: string;\n    readonly versionId: string;\n    readonly sourceId: string;\n    readonly policies?: readonly PresetPolicy[] | undefined;\n    readonly pluginsYaml: string;\n}',
+  },
+  {
+    name: 'PresetMemoryGrants',
+    declaration: 'export interface PresetMemoryGrants {\n    readonly read: readonly (\'global\' | \'workspace\')[];\n    readonly write: readonly \'workspace\'[];\n    readonly automaticWrite: boolean;\n}',
   },
   {
     name: 'PresetOption',
     declaration: 'export interface PresetOption {\n    value: string;\n    name: string;\n    description?: string;\n}',
+  },
+  {
+    name: 'PresetPolicy',
+    declaration: 'export interface PresetPolicy {\n    readonly target: \'persona\' | \'prompt\' | \'skill-template\' | \'tool-preference\' | \'recall-policy\';\n    readonly text: string;\n}',
+  },
+  {
+    name: 'PresetRevision',
+    declaration: 'export interface PresetRevision {\n    readonly id: string;\n    readonly previous: string | null;\n    readonly createdAt: number;\n    readonly approvedBy: string;\n    readonly policies: readonly PresetPolicy[];\n}',
+  },
+  {
+    name: 'PresetRevisionState',
+    declaration: 'export interface PresetRevisionState {\n    readonly declarationHash: string;\n    readonly active: string;\n    readonly revisions: readonly PresetRevision[];\n}',
   },
   {
     name: 'PresetSpec',
@@ -8452,7 +9475,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ProjectionHandle',
-    declaration: 'export interface ProjectionHandle<S> {\n    stateOf(session: Session): S;\n    readerFor(session: Session): () => S;\n    dispose(): Promise<void>;\n}',
+    declaration: 'export interface ProjectionHandle<S> {\n    stateOf(session: Session): S;\n    observe(listener: (session: Session, event: SessionEvent, state: S) => void): () => void;\n    readerFor(session: Session): () => S;\n    dispose(): Promise<void>;\n}',
   },
   {
     name: 'ProjectionKeySelection',
@@ -8505,6 +9528,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PromptSubmitResult',
     declaration: 'export type PromptSubmitResult = {\n    text: string;\n    context?: readonly string[];\n    drop?: undefined;\n} | {\n    drop: string;\n    text?: undefined;\n    context?: undefined;\n};',
+  },
+  {
+    name: 'ProposalId',
+    declaration: 'export type ProposalId = Branded<\'EvolutionProposalId\'>;',
   },
   {
     name: 'ProviderRequestId',
@@ -8593,6 +9620,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'RecommendationDetails',
     declaration: 'export type RecommendationDetails = {\n    readonly status: \'available\';\n    readonly title: LocalizedText;\n    readonly description: LocalizedText;\n    readonly enabled: boolean;\n} | {\n    readonly status: \'refused\';\n    readonly reason: \'unknown\' | \'unavailable\' | \'not-live-root\' | \'closing\';\n};',
+  },
+  {
+    name: 'RecordPage',
+    declaration: 'export interface RecordPage {\n    readonly records: readonly ExecutionRecord[];\n    readonly nextCursor?: ExecutionRecordId;\n}',
+  },
+  {
+    name: 'RecordQuery',
+    declaration: 'export interface RecordQuery {\n    readonly agentId?: string;\n    readonly outcome?: ExecutionOutcome;\n    readonly trigger?: \'human\' | \'subagent\';\n    readonly since?: number;\n    readonly cursor?: ExecutionRecordId;\n    readonly limit?: number;\n}',
   },
   {
     name: 'RecurringScheduleRecord',
@@ -8713,6 +9748,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ReplayEnvelope',
     declaration: 'export interface ReplayEnvelope {\n    response: unknown;\n    blocks?: readonly unknown[];\n}',
+  },
+  {
+    name: 'ReportId',
+    declaration: 'export type ReportId = Branded<\'EvolutionReportId\'>;',
+  },
+  {
+    name: 'ReportState',
+    declaration: 'export type ReportState = \'generated\' | \'review\' | \'approved\' | \'rejected\' | \'effective\';',
   },
   {
     name: 'RequestContext',
@@ -9685,6 +10728,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SettingsSecretView',
     declaration: 'export interface SettingsSecretView {\n    path: string[];\n    set: boolean;\n}',
+  },
+  {
+    name: 'ShadowEvaluation',
+    declaration: 'export interface ShadowEvaluation {\n    readonly passed: boolean;\n    readonly reason: string;\n    readonly comparisons: readonly {\n        readonly recordId: ExecutionRecordId;\n        readonly baseline: string;\n        readonly shadow: string;\n        readonly withinRadius: boolean;\n    }[];\n}',
+  },
+  {
+    name: 'ShadowEvaluationInput',
+    declaration: 'export interface ShadowEvaluationInput {\n    readonly baseVersionId?: string | undefined;\n    readonly reportId: ReportId;\n    readonly agentId: string;\n    readonly recordIds: readonly ExecutionRecordId[];\n    readonly selected: readonly EvolutionProposal[];\n    readonly metrics: EvolutionReport[\'metrics\'];\n}',
   },
   {
     name: 'ShareAccess',
@@ -10725,6 +11776,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'VerifiedWebhookDelivery',
     declaration: 'export interface VerifiedWebhookDelivery<K extends string = string> {\n    readonly kind: K;\n    readonly source: WebhookSourceId;\n    readonly deliveryId: WebhookDeliveryId;\n    readonly event: WebhookEventOf<K>;\n    readonly receivedAt: number;\n}',
+  },
+  {
+    name: 'VersionId',
+    declaration: 'export type VersionId = Branded<\'AgentVersionId\'>;',
   },
   {
     name: 'ViewerPluginAccess',

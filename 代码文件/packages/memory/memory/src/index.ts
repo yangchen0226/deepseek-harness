@@ -10,6 +10,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import type {
   MemoryActivityReader,
+  MemoryRetentionReader,
   MemoryForgetRequest,
   MemoryForgetResult,
   MemoryHealth,
@@ -29,6 +30,8 @@ export type {
   MemoryActivityEntry,
   MemoryActivityId,
   MemoryActivityReader,
+  MemoryRetentionPolicy,
+  MemoryRetentionReader,
   MemoryScope,
   MemoryEntry,
   MemoryForgetRequest,
@@ -53,6 +56,7 @@ declare module '@deepseek-ai/cordis' {
   interface Context {
     memory: MemoryEngine
     memoryActivity: MemoryActivityReader
+    memoryRetention?: MemoryRetentionReader
   }
 }
 
@@ -138,3 +142,10 @@ export abstract class MemoryEngine extends Service {
    */
   abstract health(): Promise<MemoryHealth>
 }
+
+/** Encode a provider item identity with its collection; absent scope preserves legacy ids.
+ * @param id - Provider-local item identity.
+ * @param scope - Collection that returned the item.
+ * @returns Stable exclusion key that cannot collide between collections.
+ */
+export function memoryItemKey(id: string, scope?: import('./types.ts').MemoryScope): string { return scope === undefined ? id : JSON.stringify([scope.kind, scope.kind === 'workspace' ? scope.workspaceId : null, id]) }

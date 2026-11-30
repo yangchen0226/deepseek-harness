@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/agent-center/evolution/README.md
+/:
+  en: 1c5651c4411a846a
+  zh: 93521fa49e79e049
+/deepseek-ai-dsh-agent-evolution:
+  en: 5e21972c8f7e1ac8
+  zh: c357808cb01ebeaa
+/deepseek-ai-dsh-agent-evolution/summary:
+  en: 45c3c3f4650ad1a5
+  zh: b64d07c92acc833b
+/deepseek-ai-dsh-agent-evolution/table-of-contents:
+  en: 2fee9973f19f9401
+  zh: 57488629c9a54c40
+/deepseek-ai-dsh-agent-evolution/use-this-package:
+  en: 1f6f5a3760242908
+  zh: 1d6514aa654218d4
+/deepseek-ai-dsh-agent-evolution/understand-the-implementation:
+  en: 7f465f77145ee9c7
+  zh: 906525d052d7e07a
+/deepseek-ai-dsh-agent-evolution/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-agent-evolution/model-experience/runtime-behavior:
+  en: f1ad4ec5ca2a33d9
+  zh: b1df115f5073f0e2
+/deepseek-ai-dsh-agent-evolution/model-experience/runtime-behavior/what-the-model-sees:
+  en: c680db38a1cc4a20
+  zh: 48029b4249209468
+/deepseek-ai-dsh-agent-evolution/model-experience/runtime-behavior/token-effect:
+  en: 16540d44a21cc956
+  zh: 307ae09fec9d4e05
+/deepseek-ai-dsh-agent-evolution/model-experience/runtime-behavior/kv-cache-effect:
+  en: fdcc10ae31bcbe91
+  zh: 40e4f078ff458875
+/deepseek-ai-dsh-agent-evolution/known-limitations-and-deferred-work:
+  en: d2fd6bd01017c55e
+  zh: f050760dbfaebeec
+/deepseek-ai-dsh-agent-evolution/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

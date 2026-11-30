@@ -29,11 +29,15 @@ The shared engine serves explicit global or workspace scopes without requiring a
 
 | Route | Request | Value |
 |---|---|---|
-| `memory/list` | `{ sessionId, query?, limit? }` | `{ items, total, degraded, canForget }` |
+| `memory/list` | `{ sessionId, query?, limit?, cursor? }` | `{ items, total, nextCursor?, degraded, canForget }` |
 | `memory/profile` | `{ sessionId, sections? }` | `{ sections, degraded }` |
 | `memory/forget` | `{ sessionId, target }` | `{ removed }` |
-| `memory/health` | `{ sessionId }` | `{ reachable }` |
+| `memory/export` | `{ sessionId?, scope?, query? }` | `{ generatedAt, items }` |
+| `memory/health` | `{ sessionId?, scope? }` | `{ reachable, configured?, count? }` |
 | `memory/mute` | `{ sessionId, muted }` | `{ muted }` |
+| `memory/exclude` | `{ sessionId, turnId, entryId, scope? }` | `{ excluded }` |
+| `memory/correct` | `{ sessionId?, scope?, entryId, content }` | `{ version }` |
+| `memory/timeline` | `{ scope, window?, cursor?, limit? }` | `{ entries, nextCursor? }` |
 
 -----
 
@@ -43,6 +47,7 @@ The shared engine serves explicit global or workspace scopes without requiring a
 - **Reads degrade, removal does not.** `list` and `profile` answer `degraded: true` with the empty value when the engine is unreachable, so the page still renders. `forget` rejects `memory/unavailable` instead: a removal the engine did not confirm must never render as a deletion that happened.
 - **`MEMORY_UNSUPPORTED` is not a failure.** An engine that cannot list or profile rejects `memory/unsupported`, which the panel uses to say so plainly rather than presenting an empty library as an empty account.
 - **Removal is opt-in.** `memory/list` includes `canForget`, copied from the provider. The panel shows a delete control only when this flag is true; the default is false, so a provider that rejects `forget` cannot expose a dead destructive action.
+- **Exports are bounded snapshots.** `memory/export` reads at most 2,000 provider items, removes duplicate identities, and returns JSON-safe values for a local download. It does not include provider credentials or hidden configuration.
 - **Non-engine failures propagate.** A defect inside a provider is not an engine outage; only `MemoryError` produces a degraded or unavailable answer.
 - **`mute` is the exception: it appends a session event.** The switch decides whether the turn runs with recalled text, so the log must reproduce the same answer the model saw. It records the persistent `memory/settings` event; the autosave consumer reads that event and skips recall and the turn's write.
 - **No session event for the rest.** Browsing, profile reads, and removal serve a human looking at the panel. Nothing they return reaches a model request, so the "model-visible ⟺ logged" rule does not apply to them. The model's own access is the `memory_*` tools, which do append events.
@@ -88,3 +93,5 @@ None; the package never assembles or sends provider requests.
 The engine is resolved per call rather than cached: a preset can be rebound while a Session stays open, so a cached handle would outlive the composition that supplied it.
 
 </details>
+
+Health distinguishes missing credentials from an unreachable provider. Memory counts are returned only when the provider supplies an authoritative total; an unknown count does not mean an empty collection.

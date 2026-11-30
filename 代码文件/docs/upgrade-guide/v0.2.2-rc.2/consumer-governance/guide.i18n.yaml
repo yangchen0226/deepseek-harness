@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.2/consumer-governance/guide.md
+/:
+  en: 72166c94a1de0032
+  zh: d6009382262c91e6
+/consumer-governance-and-memory-events:
+  en: e25141b396d33fd4
+  zh: 415b4f9505464b4a
+/consumer-governance-and-memory-events/change:
+  en: f31ab1bc979a0dc1
+  zh: e4d400dd6b415969
+/consumer-governance-and-memory-events/migration:
+  en: 30ea4207d8e47862
+  zh: 8c1fa49f6a188b4c

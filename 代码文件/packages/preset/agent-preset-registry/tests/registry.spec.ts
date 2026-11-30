@@ -420,3 +420,17 @@ it('reports every process-global service published by a preset', async () => {
   await declare(ctx, { id: 'leaks', plugins: [{ name: 'cordis:leaks' }] })
   expect((await ctx.agentPresets.resolve('leaks')).broken).toContain('presetAlpha, presetZulu')
 })
+
+
+it('attributes an Agent to its retained installed version across replacement', async () => {
+  const ctx = await setup()
+  const old = await declare(ctx, { ...contribution('standard'), versionId: 'v1' })
+  const agent = await agentOn(ctx, 'versioned')
+  expect(ctx.agentPresets.versionFor(agent.ctx)).toBe('v1')
+  await old.dispose()
+  await declare(ctx, { ...contribution('replacement'), id: 'standard', versionId: 'v2' })
+  expect(ctx.agentPresets.versionFor(agent.ctx)).toBe('v1')
+  const fresh = await agentOn(ctx, 'versioned-new')
+  expect(ctx.agentPresets.versionFor(fresh.ctx)).toBe('v2')
+  expect(ctx.agentPresets.versionFor(ctx)).toBeNull()
+})

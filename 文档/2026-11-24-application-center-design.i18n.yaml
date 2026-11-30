@@ -1,0 +1,76 @@
+# Bilingual-pair consistency record for 2026-11-24-application-center-design.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write 文档/2026-11-24-application-center-design.md
+/application-center-design:
+  en: b26ebbfe59a29be1
+  zh: 52d60c2739225872
+/application-center-design/summary:
+  en: 2ec73367307829c6
+  zh: 424525b0052d8551
+/application-center-design/table-of-contents:
+  en: a6cd0397d8e51b9b
+  zh: 333924133cf9af62
+/application-center-design/product-position-and-goals:
+  en: 50f4d4897c2ece04
+  zh: 97e642af950cf6d2
+/application-center-design/information-architecture:
+  en: 9a9a05fe9ba09132
+  zh: 448f36039790d0a8
+/application-center-design/application-categories-and-lifecycle:
+  en: 2c9e7cdea348d0bf
+  zh: 5b903855b6537015
+/application-center-design/overview-page:
+  en: 7394b2029c84c11d
+  zh: 762a057965111707
+/application-center-design/detail-page:
+  en: db4cbfd05fc3ed2f
+  zh: b8fecff86727450f
+/application-center-design/conversational-construction:
+  en: 0e3237b6182982bb
+  zh: 08138e7e51b3300a
+/application-center-design/conversational-construction/entry-and-context:
+  en: 79aff3adc7f987c0
+  zh: ba3b2489324644ff
+/application-center-design/conversational-construction/requirement-collection:
+  en: 02171d834a5a439b
+  zh: a1884c0b4fa12e21
+/application-center-design/conversational-construction/draft-revisions:
+  en: 12468ff04daab9b6
+  zh: eb137f207a206810
+/application-center-design/conversational-construction/using-a-published-application:
+  en: a119a70ffebcd86e
+  zh: 9faa6971f390a09d
+/application-center-design/test-workflow:
+  en: 7103b2508d2c0a38
+  zh: 62188b586a6c9a40
+/application-center-design/publication-to-the-enterprise-platform:
+  en: 3bb726498202d12a
+  zh: fdac56d9fbf8788b
+/application-center-design/state-model:
+  en: e5e7421f2354c6a2
+  zh: a7c2772e0eae891e
+/application-center-design/roles-and-permissions:
+  en: b7b96ced7a4b8dc0
+  zh: b51072e7a183d83f
+/application-center-design/data-model-and-mock-data:
+  en: 86c118c1a3163bae
+  zh: f00c55cc10ae79ba
+/application-center-design/routes-and-context:
+  en: ac59bd7fab4312dd
+  zh: 2b10f0e20642279a
+/application-center-design/interaction-and-visual-rules:
+  en: c4b05d8053a6ece5
+  zh: 404e42764b885a57
+/application-center-design/implementation-split:
+  en: a5422e6c23c1f83c
+  zh: 20ec47ca2ecee842
+/application-center-design/acceptance-criteria:
+  en: fb027bfc334c7d37
+  zh: 596f77eed2947280
+/application-center-design/open-questions-and-limitations:
+  en: 21e4df61e0379fc9
+  zh: da85600e4576bc35
+/application-center-design/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

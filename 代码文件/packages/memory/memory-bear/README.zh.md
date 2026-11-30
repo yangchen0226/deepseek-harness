@@ -66,6 +66,8 @@ workspace 作用域由 API Key 推导，provider 从不发送 workspace id。在
 画像读取使用远端缓存摘要。显式更新画像先为当前范围对应的终端用户重新生成，再读取结果；不会请求所有用户。生成失败会显示错误，不会被当作成功的空画像。MemoryBear 提供者使用 `profileTimeoutMs` 限制生成时长。
 
 <a id="model-experience"></a>
+健康检查在未配置凭据时直接返回 `configured: false`，不发出网络请求；已配置凭据时，可达性与服务响应分别决定健康结果。
+
 ## 模型体验
 
 间接，本 provider 只是替消费方转发召回、写入、浏览与画像请求；模型看到的内容由 dsh-memory-autosave 与 dsh-tool-memory 决定。

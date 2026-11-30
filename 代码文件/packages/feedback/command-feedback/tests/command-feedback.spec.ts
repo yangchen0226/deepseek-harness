@@ -80,7 +80,7 @@ async function run(test: Harness, suffix = ''): Promise<{ kind: string; text?: s
 function feedbackRecords(session: Session): FeedbackRecord[] {
   return session.snapshotEvents()
     .filter(event => event.type === 'feedback/record')
-    .map(event => event.data)
+    .map(event => event.data as FeedbackRecord)
 }
 
 /** The text of each authoritative feedback payload in log order. */

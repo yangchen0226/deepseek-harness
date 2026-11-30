@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`returns only granted versioned citations and logs their exact identities 1`] = `"[{"name":"knowledge_search","description":"Find authoritative reference material in explicitly granted knowledge collections. Results identify exact item versions and whether newer content exists. This tool cannot edit, share or promote knowledge.","parameters":{"type":"object","properties":{"query":{"type":"string","description":"Words to match in titles and indexed content."}},"required":["query"]}}]"`;

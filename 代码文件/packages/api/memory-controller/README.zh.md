@@ -31,11 +31,15 @@ kind: "package-reference"
 
 | 路由 | 请求 | 返回值 |
 |---|---|---|
-| `memory/list` | `{ sessionId, query?, limit? }` | `{ items, total, degraded, canForget }` |
+| `memory/list` | `{ sessionId, query?, limit?, cursor? }` | `{ items, total, nextCursor?, degraded, canForget }` |
 | `memory/profile` | `{ sessionId, sections? }` | `{ sections, degraded }` |
 | `memory/forget` | `{ sessionId, target }` | `{ removed }` |
-| `memory/health` | `{ sessionId }` | `{ reachable }` |
+| `memory/export` | `{ sessionId?, scope?, query? }` | `{ generatedAt, items }` |
+| `memory/health` | `{ sessionId?, scope? }` | `{ reachable, configured?, count? }` |
 | `memory/mute` | `{ sessionId, muted }` | `{ muted }` |
+| `memory/exclude` | `{ sessionId, turnId, entryId, scope? }` | `{ excluded }` |
+| `memory/correct` | `{ sessionId?, scope?, entryId, content }` | `{ version }` |
+| `memory/timeline` | `{ scope, window?, cursor?, limit? }` | `{ entries, nextCursor? }` |
 
 <a id="contracts"></a>
 ## 契约
@@ -43,6 +47,7 @@ kind: "package-reference"
 - **读接口降级，删除不降级。** 引擎不可达时 `list` 与 `profile` 返回 `degraded: true` 和空值，页面照常渲染；`forget` 则拒绝 `memory/unavailable`——引擎没有确认的删除绝不能渲染成"已删除"。
 - **`MEMORY_UNSUPPORTED` 不是故障。** 不支持浏览或画像的引擎拒绝 `memory/unsupported`，面板据此如实说明，而不是把"不支持"显示成"什么都没有"。
 - **删除需要显式能力。** `memory/list` 返回 provider 的 `canForget`；只有该值为真时面板才展示删除控件。默认值为假，拒绝 `forget` 的 provider 不会暴露失效的破坏性操作。
+- **导出是有界快照。** `memory/export` 最多读取 2,000 条 provider 记忆并按身份去重，返回可供本地下载的 JSON 安全值，不包含 provider 凭据或隐藏配置。
 - **`mute` 是唯一会落会话事件的路由。** 开关决定本回合是否带召回内容运行，日志必须能重放出模型看到的同一个答案。它只记录 `memory/mute`；autosave 消费方据此跳过召回与本回合的写入。
 - **非引擎故障直接抛出。** provider 内部的缺陷不等于引擎不可用；只有 `MemoryError` 才会产生降级或不可用的结果。
 - **不落会话事件。** 这些操作服务的是正在看面板的人，返回值不会进入模型请求，因此"模型可见即已记录"不适用。模型自己的访问走 `memory_*` 工具，那些会落事件。
@@ -82,3 +87,5 @@ kind: "package-reference"
 引擎按会话解析：`memory` 预设把 provider 挂在 Agent 的独立预设组内，所以每个路由都接收 `sessionId`，再从该 Agent 的组合里取引擎，取不到才回落到宿主级 `ctx.memory`。`mute` 是唯一会 append 会话事件的路由——开关决定本回合是否带召回内容运行，日志必须能重放出同一个答案。
 
 </details>
+
+健康状态区分未配置凭据与服务不可达；仅在引擎提供权威总数时返回记忆数量，未知数量不视为空集合。

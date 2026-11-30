@@ -18,7 +18,7 @@ import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import type {
   IWorkspaces, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { RowToast } from './contract/slots.ts'
@@ -43,6 +43,13 @@ export interface UiWorkspace {
    * @param target - known Session identity or durable direct-parent subagent address to display.
    */
   openSession(target: SessionTarget): void
+  /**
+   * Open a Session and page its history until the supplied durable event is visible.
+   * @param target - known Session identity or durable direct-parent subagent address.
+   * @param seq - event sequence to cover, normally the turn's `turn/start`.
+   * @returns completion after the selected Session has loaded through the event.
+   */
+  openSessionAtTurn(target: SessionTarget, seq: SessionSeq): Promise<void>
   /**
    * Connect a Workspace and open its Session unless a later navigation supersedes it.
    * @param workspaceId - target Workspace.
@@ -292,6 +299,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   openSession(target: SessionTarget): void {
     this.replaceMain(target, this.lifetime.signal, 'reveal')
+  }
+
+  openSessionAtTurn(target: SessionTarget, seq: SessionSeq): Promise<void> {
+    if (!Number.isSafeInteger(seq) || seq < 0) return Promise.reject(new Error('uiWorkspace.openSessionAtTurn: invalid event sequence'))
+    this.replaceMain(target, this.lifetime.signal, 'reveal')
+    const reference = this.mainReference
+    if (reference === undefined) return Promise.reject(new Error('uiWorkspace.openSessionAtTurn: Session was not selected'))
+    return reference.ready.then(binding => binding.session.loadThrough(seq)).then(() => undefined)
   }
 
   openWorkspace(

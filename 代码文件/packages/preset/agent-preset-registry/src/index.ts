@@ -1,11 +1,14 @@
 /** Declarative Agent capability sets, activation and session binding. */
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+import { createHash } from 'node:crypto'
+import type { Domain } from '@deepseek-ai/dsh-storage-domain'
+import { presetRevisionDomain, type PresetPolicy, type PresetRevision, type PresetRevisionState, type PresetFork } from './revisions.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { bindScopeParent, createScope, scopeOf, scopeParentOf, type Scope, type ScopeKey, type ScopeParentBinding } from '@deepseek-ai/dsh-scope'
 import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
-import { dump } from 'js-yaml'
+import { dump, load } from 'js-yaml'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Session } from '@deepseek-ai/dsh-session'
 // Type-only: the optional `settings` service this registry keeps off the generated pages.
@@ -68,6 +71,7 @@ export { entryListProblem, type PresetDefinition } from './definition.ts'
 export { auditRows, leakedServices, type PresetMount, type RowAudit } from './mount.ts'
 export type { AgentPresetInspection } from './composition-inventory.ts'
 export type { AgentPreset, Config } from './preset.ts'
+export type { PresetPolicy, PresetRevision } from './revisions.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -76,6 +80,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 interface Generation {
+  versionId: string | null
   scope: Scope
   key: ScopeKey
   mount: PresetMount
@@ -89,6 +94,7 @@ interface Definition {
   generation?: Generation
   /** Mount failure; unset while a tree is mounted, whose rows {@link AgentPresetRegistry.diagnostic} re-audits on read. */
   broken?: string
+  policies?: readonly PresetPolicy[] | undefined
 }
 interface Binding {
   parent: ScopeParentBinding
@@ -108,6 +114,10 @@ export class AgentPresetRegistry extends TypertRemoteService {
   private readonly generations = new Map<ScopeKey, Generation>()
   private readonly bindings = new WeakMap<ScopeKey, Binding>()
   private readonly switches = new Map<string, Promise<unknown>>()
+  private revisionDomain?: Domain<typeof presetRevisionDomain>
+  private readonly revisionsPending = new Map<string, Promise<unknown>>()
+  private readonly forksPending = new Map<string, Promise<string>>()
+  private closing = false
 
   constructor(ctx: Context, public config: Config) {
     super(ctx, 'agentPresets')
@@ -116,11 +126,22 @@ export class AgentPresetRegistry extends TypertRemoteService {
 
   protected async [Service.init](): Promise<void> {
     const ctx = this.owner
+    const storage = ctx.get('storageDomain')
+    if (storage !== undefined) this.revisionDomain = await storage.open(presetRevisionDomain)
+    ctx.effect(() => async () => {
+      this.closing = true
+      await Promise.allSettled([...this.revisionsPending.values(), ...this.forksPending.values()])
+      await this.revisionDomain?.close()
+    })
     this.agentPresetProjectionHandle = await ctx.sessionProjections.register(agentPresetProjectionDefinition)
     ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
     ctx.on('session/event', (session, event) => {
       if (event.type === 'agent-preset/selected') ctx.emit('agent-preset/selected', session.id, event.data.agentPreset)
     })
+    for (const [, fork] of this.revisionDomain?.table('forks').entries() ?? []) {
+      const dispose = await this.register(this.forkDefinition(fork))
+      ctx.effect(() => dispose)
+    }
   }
 
   /** Default preset for a subsequently created session. */
@@ -143,12 +164,21 @@ export class AgentPresetRegistry extends TypertRemoteService {
     const context = this.ctx
     if (!definition.id.trim()) throw new Error('Preset id must not be empty')
     if (this.definitions.has(definition.id)) throw new Error(`Duplicate agent preset: ${definition.id}`)
-    const record: Definition = { config: definition, context, ready: Promise.resolve() }
+    const record: Definition = { config: definition, context, ready: Promise.resolve(), policies: this.revisionDomain?.table('forks').get(definition.id)?.policies }
+    const saved = this.revisionDomain?.table('presets').get(definition.id)
+    if (saved !== undefined) {
+      if (saved.declarationHash !== this.declarationHash(definition)) throw new Error(`Preset ${definition.id} declaration changed; its saved revisions require explicit migration`)
+      const active = saved.revisions.find(revision => revision.id === saved.active)
+      if (active === undefined) throw new Error(`Preset ${definition.id} active revision is missing`)
+      record.config = { ...definition, versionId: active.id }
+      record.policies = active.policies
+    }
     this.definitions.set(definition.id, record)
     let disposed = false
     const unregister = async (): Promise<void> => {
       if (disposed) return
       disposed = true
+      await this.revisionsPending.get(definition.id)?.catch(() => undefined)
       this.definitions.delete(definition.id)
       await record.ready
       if (record.generation !== undefined) {
@@ -169,7 +199,15 @@ export class AgentPresetRegistry extends TypertRemoteService {
       if (problem !== undefined) throw new Error(problem)
       const context = scope.ctx.extend({ baseUrl: record.context.baseUrl })
       const mount = await mountPreset(context, record.config.id, record.config.plugins)
-      const generation: Generation = { scope, key, mount, users: 0, retired: false }
+      if (record.policies !== undefined && record.policies.length > 0) {
+        const prompt = context.get('systemPrompt')
+        if (prompt === undefined) throw new Error('Preset revisions require systemPrompt')
+        context.effect(() => prompt.section({ name: 'preset:approved-behavior',
+          order: prompt.getSectionOrder('DEPLOYMENT_PERSONA_SUFFIX'), interpolate: false,
+          text: record.policies!.map(policy => `[${policy.target}]\n${policy.text}`).join('\n\n'),
+        }))
+      }
+      const generation: Generation = { versionId: record.config.versionId ?? null, scope, key, mount, users: 0, retired: false }
       context.effect(() => {
         this.generations.set(key, generation)
         return () => { this.generations.delete(key) }
@@ -180,6 +218,180 @@ export class AgentPresetRegistry extends TypertRemoteService {
       this.owner.logger.warn(`agent preset ${record.config.id}: ${record.broken}`)
       await scope.dispose()
     }
+  }
+
+  private declarationHash(definition: PresetDefinition): string {
+    return createHash('sha256').update(dump(definition.plugins, { schema: entryListSchema, noRefs: true })).digest('hex')
+  }
+
+  private forkDefinition(fork: PresetFork): PresetDefinition {
+    const plugins = load(fork.pluginsYaml, { schema: entryListSchema })
+    const problem = entryListProblem(plugins)
+    if (problem !== undefined) throw new Error(problem)
+    return { id: fork.id, name: fork.name, description: fork.description, versionId: fork.versionId, plugins: plugins as PresetDefinition['plugins'] }
+  }
+
+  /** Read the memory grants of an installed private preset without inheriting publisher account settings.
+   * @param id - Composed or persisted preset identity.
+   * @returns Pinned grants; older installed copies default to no access, declarations return undefined.
+   */
+  memoryGrants(id: string): import('./types.ts').PresetMemoryGrants | undefined {
+    const fork = this.revisionDomain?.table('forks').get(id)
+    return fork === undefined ? undefined : fork.memoryGrants ?? { read: [], write: [], automaticWrite: false }
+  }
+  /** Inspect effective tools without exposing configuration or publishing a snapshot.
+   * @param id - Installed preset identity.
+   * @returns Tool names resolved in the preset scope.
+   */
+  async capabilityTools(id: string): Promise<readonly string[]> {
+    const record = this.definitions.get(id)
+    if (record === undefined) throw new Error(`Unknown preset: ${id}`)
+    const problem = await this.diagnostic(record)
+    if (problem !== undefined) throw new Error(problem)
+    const tools = this.ctx.get('tools')
+    if (tools === undefined || record.generation === undefined) throw new Error('Preset tools are unavailable')
+    return tools.schemas(record.generation.key).map(tool => tool.name)
+  }
+
+  /** Pin a declared composition for publication; credential values cannot be copied.
+   * @param sourceId - Existing preset identity.
+   * @returns Serialized composition and effective tool names for the publication audit.
+   */
+  async publicationSnapshot(sourceId: string): Promise<{ pluginsYaml: string; tools: readonly string[]; policies: readonly PresetPolicy[] }> {
+    const record = this.definitions.get(sourceId)
+    if (record === undefined) throw new Error(`Unknown preset: ${sourceId}`)
+    const problem = await this.diagnostic(record)
+    if (problem !== undefined) throw new Error(problem)
+    if (JSON.stringify(redactConfiguration(record.config.plugins)) !== JSON.stringify(record.config.plugins)) throw new Error('Preset contains credential values; use credential references before publishing')
+    const tools = this.ctx.get('tools')
+    if (tools === undefined || record.generation === undefined) throw new Error('Preset tools are unavailable')
+    return { policies: structuredClone(record.policies ?? []), pluginsYaml: dump(record.config.plugins, { schema: entryListSchema, noRefs: true }), tools: tools.schemas(record.generation.key).map(tool => tool.name) }
+  }
+
+  /** Persist and mount a private pinned copy; catalog removal cannot revoke this copy.
+   * @param fork - Reviewed immutable snapshot, with a private preset identity.
+   * @returns The mounted private preset identity.
+   */
+  installFork(fork: PresetFork): Promise<string> {
+    if (this.closing) return Promise.reject(new Error('Preset registry is closing'))
+    const pending = (this.forksPending.get(fork.id) ?? Promise.resolve()).catch(() => undefined).then(() => this.mountFork(fork))
+    this.forksPending.set(fork.id, pending)
+    void pending.finally(() => { if (this.forksPending.get(fork.id) === pending) this.forksPending.delete(fork.id) }).catch(() => undefined)
+    return pending
+  }
+
+  private async mountFork(fork: PresetFork): Promise<string> {
+    const table = this.revisionDomain?.table('forks')
+    if (table === undefined) throw new Error('Durable preset storage is unavailable')
+    const existing = table.get(fork.id)
+    if (existing !== undefined) {
+      if (JSON.stringify(existing) !== JSON.stringify(fork)) throw new Error('Installed preset identity belongs to another snapshot')
+      return fork.id
+    }
+    const definition = this.forkDefinition(fork)
+    const dispose = await this.register(definition)
+    try {
+      const record = this.definitions.get(fork.id)!
+      if (fork.policies !== undefined && fork.policies.length > 0) {
+        const previous = record.generation
+        record.policies = fork.policies
+        await this.activate(record)
+        if (previous !== undefined) { previous.retired = true; await this.collect(previous) }
+      }
+      const problem = await this.diagnostic(record)
+      if (problem !== undefined) throw new Error(problem)
+      await table.put(fork.id, fork)
+    } catch (error) { await dispose(); throw error }
+    this.owner.effect(() => dispose)
+    return fork.id
+  }
+
+  /** Read durable revision history without exposing plugin configuration or credentials.
+   * @param id - Declared preset identity.
+   * @returns Active pointer and immutable behavior snapshots, or null before the first revision.
+   */
+  revisionHistory(id: string): PresetRevisionState | null {
+    const state = this.revisionDomain?.table('presets').get(id)
+    return state === undefined ? null : structuredClone(state)
+  }
+
+  /** Read the version future Agents will bind, including an unmodified declaration.
+   * @param id - Declared preset identity.
+   * @returns Current version identity, or null when the preset is absent.
+   */
+  currentVersion(id: string): string | null {
+    const record = this.definitions.get(id)
+    return record === undefined ? null : record.config.versionId ?? 'base'
+  }
+
+  /** Validate and persist a behavior revision before publishing it to new Agents.
+   * @param id - Existing preset identity.
+   * @param revision - Approved replacement policies and expected parent version.
+   * @returns Installed revision; existing Agents retain their original generation.
+   */
+  installRevision(id: string, revision: PresetRevision): Promise<PresetRevision> {
+    return this.changeRevision(id, state => {
+      if (revision.previous !== state.active) throw new Error('Preset revision changed; review against the current version')
+      if (!revision.id.trim() || !revision.approvedBy.trim() || state.revisions.some(row => row.id === revision.id)) throw new Error('Preset revision identity or approver is invalid')
+      return { ...state, active: revision.id, revisions: [...state.revisions, structuredClone(revision)] }
+    })
+  }
+
+  /** Restore retained behavior for future Agents, preserving every live generation.
+   * @param id - Preset identity.
+   * @param versionId - Retained revision, including the initial base version.
+   * @returns The restored revision.
+   */
+  activateRevision(id: string, versionId: string): Promise<PresetRevision> {
+    return this.changeRevision(id, state => ({ ...state, active: versionId }))
+  }
+
+  private changeRevision(id: string, update: (state: PresetRevisionState) => PresetRevisionState): Promise<PresetRevision> {
+    if (this.closing) return Promise.reject(new Error('Preset registry is closing'))
+    const pending = (this.revisionsPending.get(id) ?? Promise.resolve()).catch(() => undefined).then(async () => {
+      const table = this.revisionDomain?.table('presets')
+      if (table === undefined) throw new Error('Durable preset storage is unavailable')
+      const record = this.definitions.get(id)
+      if (record === undefined) throw new Error(`Unknown preset: ${id}`)
+      await record.ready
+      const initial = record.config.versionId ?? 'base'
+      const state = table.get(id) ?? { declarationHash: this.declarationHash(record.config), active: initial, revisions: [
+        { id: initial, previous: null, createdAt: Date.now(), approvedBy: 'declaration', policies: record.policies ?? [] },
+      ] }
+      const next = update(state)
+      const revision = next.revisions.find(row => row.id === next.active)
+      if (revision === undefined) throw new Error(`Unknown preset revision: ${next.active}`)
+      const candidate: Definition = { context: record.context, config: { ...record.config, versionId: revision.id }, policies: revision.policies, ready: Promise.resolve() }
+      candidate.ready = this.activate(candidate)
+      await candidate.ready
+      const broken = await this.diagnostic(candidate)
+      const generation = candidate.generation
+      try {
+        if (broken !== undefined || generation === undefined) throw new Error(broken ?? 'Preset revision failed to mount')
+        if (revision.policies.length > 0) {
+          const assembly = await generation.scope.ctx.get('systemPrompt')!.assemble({ scope: generation.key })
+          if (!assembly.sections.some(section => section.name === 'preset:approved-behavior')) throw new Error('This preset owns a complete prompt and does not accept behavior overlays')
+        }
+        await table.put(id, next)
+      } catch (error) {
+        if (generation !== undefined) { generation.retired = true; await this.collect(generation) }
+        throw error
+      }
+      const previous = record.generation
+      record.config = candidate.config
+      record.policies = revision.policies
+      record.generation = generation
+      delete record.broken
+      if (previous !== undefined) {
+        previous.retired = true
+        // A committed version remains successful even if an old plugin's cleanup fails.
+        try { await this.collect(previous) } catch (error) { this.owner.logger.error(error) }
+      }
+      return structuredClone(revision)
+    })
+    this.revisionsPending.set(id, pending)
+    void pending.finally(() => { if (this.revisionsPending.get(id) === pending) this.revisionsPending.delete(id) }).catch(() => undefined)
+    return pending
   }
 
   /**
@@ -216,6 +428,14 @@ export class AgentPresetRegistry extends TypertRemoteService {
     const key = scopeOf(ctx)
     const parent = key === undefined ? undefined : scopeParentOf(key)
     return parent === undefined ? undefined : this.generations.get(parent)
+  }
+
+  /** Read the durable version actually bound to a live Agent.
+   * @param ctx - Agent scope whose retained generation is inspected.
+   * @returns Installed version, or null for unversioned declarations.
+   */
+  versionFor(ctx: Context): string | null {
+    return this.generationFor(ctx)?.versionId ?? null
   }
 
   /** Inspect retained revisions, or the exact revision an Agent joined.

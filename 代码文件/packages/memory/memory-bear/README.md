@@ -66,6 +66,8 @@ Library requests accept a one-based `page` and a page size capped at 100. A quer
 Profile reads use the cached remote summary. An explicit profile update regenerates only the selected end user before reading again; it never requests all users. Generation failures remain visible and do not become an empty successful profile. The MemoryBear provider bounds generation with `profileTimeoutMs`.
 
 <a id="model-experience"></a>
+Health checks return `configured: false` without a network request when credentials are absent. With credentials configured, provider reachability and responses determine health separately.
+
 ## Model Experience
 
 Indirectly, through the provider transports recall, write, browse, and profile requests for its consumers; dsh-memory-autosave and dsh-tool-memory own what the model sees.

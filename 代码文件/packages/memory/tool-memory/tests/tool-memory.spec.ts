@@ -70,6 +70,7 @@ function agentWithSession(id = 'parent-1'): Agent & { session: Session } {
 
 async function setup(config: tool.Config = {}) {
   const ctx = new Context()
+  ctx.provide('agents', { turnBoundaryOf: () => ({ lastTurn: 1 }) } as never)
   await ctx.plugin(ScriptedEngine)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -157,4 +158,17 @@ describe('dsh-tool-memory', () => {
     expect(event.data).toMatchObject({ batchId: 'batch-1', queued: true, origin: 'tool' })
     expect(event.data.items).toEqual([{ content: 'uses pnpm', kind: 'preference' }])
   })
+})
+
+it('refuses unscoped legacy operations for installed presets instead of using publisher memory', async () => {
+  const { ctx, engine } = await setup({ enableForget: true, enableProfile: true })
+  try {
+    ctx.provide('agentPresets', { composedPreset: () => 'installed', memoryGrants: () => ({ read: ['workspace'], write: ['workspace'], automaticWrite: true }) } as never)
+    for (const [name, args] of [['memory_recall', { question: 'prior preferences' }], ['memory_write', { content: 'save a preference', kind: 'fact' }], ['memory_forget', { target: 'private' }], ['memory_profile', {}]] as const) {
+      const result = await call(ctx, name, args)
+      expect(result.isError).toBe(true)
+      expect(result.error?.info?.code).toBe('MEMORY_UNSUPPORTED')
+    }
+    expect(engine.recalls).toEqual([]); expect(engine.writes).toEqual([])
+  } finally { await ctx.fiber.dispose() }
 })

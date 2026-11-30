@@ -326,3 +326,12 @@ describe('dsh-memory-bear', () => {
     expect(await ctx.memory.health()).toEqual({ reachable: false })
   })
 })
+
+it('reports an absent credential as unconfigured without sending network requests', async () => {
+  const ctx = new Context()
+  ctx.provide('credentials', { resolve: async () => undefined } as never)
+  try {
+    await ctx.plugin(provider, { baseUrl: 'http://memory.invalid', apiKeyEnv: 'TEST_MISSING_MEMORY_CREDENTIAL', endUserOtherId: 'test' })
+    expect(await ctx.memory.health()).toEqual({ reachable: false, configured: false })
+  } finally { await ctx.fiber.dispose() }
+})

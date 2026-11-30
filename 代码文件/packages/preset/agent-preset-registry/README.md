@@ -61,6 +61,8 @@ Activation auditing checks imports, missing services and globally leaked service
 
 `inspectCompositions()` reads all revisions retained by this registry; passing an Agent context selects its exact revision, or returns an empty list when it has no binding here. Each `AgentPresetInspection` contains a preset ID, detached active-module references with their resolution bases, and leaked-service names. Inspectors query the runtime service rather than a module-local mount table; the results contain no Loader trees or fibers. [composition-inventory.ts](src/composition-inventory.ts) defines these records.
 
+`PresetDefinition.versionId` optionally labels an installed version. `versionFor(agent.ctx)` returns the label on that Agent’s retained generation, including after its declaration is replaced; unversioned declarations return null. The registry does not persist version history or restore an earlier version.
+
 | File | Responsibility |
 |---|---|
 | [index.ts](src/index.ts) | Registration, revisions and Agent bindings |
@@ -74,6 +76,8 @@ Activation auditing checks imports, missing services and globally leaked service
 - [Scope](../../core/scope/README.md) — Registration isolation.
 - [Agent](../../core/agent/README.md) — Session runtime.
 - [Cordis](../../../docs/cordis-primer.md) — Plugin configuration and lifecycle.
+
+Installed copies pin structured memory grants: global or current-workspace reads, manual current-workspace writes, and separate automatic turn-end writes. Defaults and older copies without grants have no access; publisher account grants are never inherited. Built-in automatic recall and native memory enforce these grants; legacy unscoped `memory_*` tools return `MEMORY_UNSUPPORTED` for installed copies. These controls do not sandbox plugins that can execute Host code.
 
 <a id="model-experience"></a>
 ## Model Experience

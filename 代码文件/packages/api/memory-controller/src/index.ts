@@ -32,18 +32,32 @@ import type {} from '@deepseek-ai/dsh-tool-memory/types'
 import type {
   MemorySaveRequest,
   MemorySaveValue,
+  MemoryPanelEntry,
   MemoryActivityRequest,
   MemoryActivityValue,
   MemoryForgetRequest,
   MemoryForgetValue,
+  MemoryForgetImpactRequest,
+  MemoryForgetImpactValue,
+  MemoryExportRequest,
+  MemoryExportValue,
   MemoryHealthRequest,
   MemoryHealthValue,
+  MemoryRetentionRequest,
+  MemoryRetentionValue,
+  MemoryRetentionSetRequest,
   MemoryListRequest,
   MemoryListValue,
   MemoryMuteRequest,
   MemoryMuteValue,
   MemoryProfileRequest,
   MemoryProfileValue,
+  MemoryExcludeRequest,
+  MemoryExcludeValue,
+  MemoryCorrectRequest,
+  MemoryCorrectValue,
+  MemoryTimelineRequest,
+  MemoryTimelineValue,
 } from './types.ts'
 
 export type * from './types.ts'
@@ -113,30 +127,39 @@ export class MemoryController extends TypertRemoteService {
     return { entries: await reader.list(request.scope, limit) }
   }
 
-  /**
-   * One page of the Session's stored memories, newest first, optionally
-   * substring-filtered. A backend that cannot list rejects
-   * `memory/unsupported`, so the panel hides the library instead of showing an
-   * empty one.
-   * @param request - the Session, the optional filter, and the page size.
-   * @returns the page and the user's total.
+  /** One page of the Session's stored memories, newest first, optionally
+substring-filtered. A backend that cannot list rejects
+`memory/unsupported`, so the panel hides the library instead of showing an
+empty one.
+   * @param request - Owner-authorized request with explicit resource identities and operation fields.
+   * @returns Requested owner-visible records or reports.
    */
   @Remote('list')
   async list(request: MemoryListRequest): Promise<MemoryListValue> {
     const engine = this.engineFor(request.sessionId, 'list')
     try {
+      const page = request.cursor === undefined ? (request.page ?? 1) : decodePageCursor(request.cursor)
+      if (request.page !== undefined && request.cursor !== undefined) {
+        throw new RemoteError('memory/unsupported', 'Specify either page or cursor, not both', { operation: 'list' })
+      }
       const result = await engine.list({
         ...this.scopeFor(request),
-        ...request.page === undefined ? {} : { page: request.page },
+        ...page === undefined ? {} : { page },
         ...request.query === undefined ? {} : { query: request.query },
         ...request.limit === undefined ? {} : { limit: request.limit },
       })
-      return {
+      const limit = request.limit ?? 50
+      const nextCursor = result.total !== undefined && page !== undefined && page * limit < result.total
+        ? encodePageCursor(page + 1)
+        : undefined
+      const value: MemoryListValue = {
         items: result.items,
         total: result.total ?? result.items.length,
         degraded: false,
         canForget: engine.canForget(),
+        ...(nextCursor === undefined ? {} : { nextCursor }),
       }
+      return value
     } catch (error) {
       degradeOrThrow(error, 'list')
       return { items: [], total: 0, degraded: true, canForget: false }
@@ -174,22 +197,172 @@ export class MemoryController extends TypertRemoteService {
     const engine = this.engineFor(request.sessionId, 'forget')
     try {
       const result = await engine.forget({ target: request.target, ...this.scopeFor(request) })
-      return { removed: result.removed }
+      if (result.removed === 0) return { removed: 0 }
+      const evolution = this.ctx.get('evolutionReports')
+      if (evolution === undefined || request.target.trim() === '') return { removed: result.removed }
+      const impacted = await evolution.invalidateMemoryEvidence(request.target.trim())
+      return { removed: result.removed, ...(impacted.length === 0 ? {} : { impactedProposals: impacted }) }
     } catch (error) {
       degradeOrThrow(error, 'forget')
       throw new RemoteError('memory/unavailable', error.message, { operation: 'forget' })
     }
   }
 
-  /**
-   * Engine reachability for the panel header.
-   * @param request - the Session whose engine to probe.
-   * @returns whether the engine answered.
+  /** Preview which evolution proposals cite an exact memory identity.
+   * @param request - Owner-authorized memory identity and optional collection.
+   * @returns Proposal and report identities that would lose evidence.
+   */
+  @Remote('forgetImpact')
+  async forgetImpact(request: MemoryForgetImpactRequest): Promise<MemoryForgetImpactValue> {
+    const target = request.target.trim()
+    if (target === '') throw new RemoteError('memory/unsupported', 'A memory identity is required', { operation: 'forgetImpact' })
+    this.scopeFor(request)
+    const evolution = this.ctx.get('evolutionReports')
+    if (evolution === undefined) return { impactedProposals: [] }
+    return { impactedProposals: await evolution.memoryImpact(target) }
+  }
+
+  /** Export the visible collection in bounded pages for owner download.
+   * @param request - Optional session, collection and text filter.
+   * @returns A JSON-safe bounded collection snapshot.
+   */
+  @Remote('export')
+  async export(request: MemoryExportRequest): Promise<MemoryExportValue> {
+    const engine = this.engineFor(request.sessionId, 'export')
+    const scope = this.scopeFor(request)
+    const items: MemoryPanelEntry[] = []
+    const seen = new Set<string>()
+    for (let page = 1; page <= 20; page++) {
+      const result = await engine.list({ ...scope, page, limit: 100, ...(request.query === undefined ? {} : { query: request.query }) })
+      const before = items.length
+      for (const item of result.items) if (!seen.has(item.id)) { seen.add(item.id); items.push(item) }
+      if (items.length === before && result.items.length > 0) break
+      if (result.total === undefined || items.length >= result.total || result.items.length === 0) break
+    }
+    return { generatedAt: Date.now(), items }
+  }
+
+  /** Record a turn-local exclusion so replay assembles the same prompt.
+   * @param request - Owner-authorized request with explicit resource identities and operation fields.
+   * @returns Recorded turn exclusion without deleting durable memory.
+   */
+  @Remote('exclude')
+  exclude(request: MemoryExcludeRequest): MemoryExcludeValue {
+    if (request.turnId.trim() === '' || request.entryId.trim() === '') {
+      throw new RemoteError('memory/unsupported', 'turnId and entryId are required', { operation: 'exclude' })
+    }
+    const agent = this.ctx.agents.get(request.sessionId)
+    if (agent === undefined) {
+      throw new RemoteError('memory/unavailable', `session "${request.sessionId}" is not live`, { operation: 'exclude' })
+    }
+    const boundary = this.ctx.agents.turnBoundaryOf(agent.session)
+    if (boundary.openTurnStartSeq === null || request.turnId !== String(boundary.lastTurn)) {
+      throw new RemoteError('memory/unsupported', 'Only an open turn can exclude a memory', { operation: 'exclude' })
+    }
+    agent.session.append('memory/exclusion', { turnId: request.turnId, entryId: request.entryId, ...(request.scope === undefined ? {} : { scope: request.scope }) })
+    return { excluded: true }
+  }
+
+  /** Append a corrected memory version; the original entry is never overwritten.
+   * @param request - Owner-authorized request with explicit resource identities and operation fields.
+   * @returns Appended correction outcome; acceptance does not claim storage.
+   */
+  @Remote('correct')
+  async correct(request: MemoryCorrectRequest): Promise<MemoryCorrectValue> {
+    if (request.entryId.trim() === '' || request.content.trim() === '' || request.content.length > 8192) {
+      throw new RemoteError('memory/unsupported', 'entryId and content are required', { operation: 'correct' })
+    }
+    const { scope } = this.scopeFor(request)
+    if (scope === undefined) throw new RemoteError('memory/unsupported', 'A memory scope is required for correction', { operation: 'correct' })
+    const activity = this.ctx.get('memoryActivity')
+    if (activity === undefined) throw new RemoteError('memory/unsupported', 'Memory activity is unavailable', { operation: 'correct' })
+    const version = randomUUID()
+    const id = randomUUID() as MemoryActivityId
+    await activity.record({ id, scope, sessionId: request.sessionId ?? '', time: Date.now(), operation: 'correct', origin: 'manual', status: 'unknown', contents: [request.content.trim()], version, supersedes: request.entryId })
+    try {
+      const result = await this.engineFor(request.sessionId, 'correct').remember({ scope, sessionId: `correction-${version}`, turn: 0, messages: [{ role: 'user', content: request.content.trim() }] })
+      if (!result.queued) throw new RemoteError('memory/unavailable', 'Correction was not accepted', { operation: 'correct' })
+      await activity.record({ id, scope, sessionId: request.sessionId ?? '', time: Date.now(), operation: 'correct', origin: 'manual', status: 'accepted', contents: [request.content.trim()], version, supersedes: request.entryId, ...(result.batchId === undefined ? {} : { batchId: result.batchId }) })
+      return { version }
+    } catch (error) {
+      if (error instanceof RemoteError) throw error
+      if (error instanceof MemoryError && error.code === 'MEMORY_UNSUPPORTED') {
+        throw new RemoteError('memory/unsupported', error.message, { operation: 'correct' })
+      }
+      await activity.record({ id, scope, sessionId: request.sessionId ?? '', time: Date.now(), operation: 'correct', origin: 'manual', status: 'unknown', contents: [request.content.trim()], version, supersedes: request.entryId, error: error instanceof Error ? error.message : String(error) })
+      throw new RemoteError('memory/unavailable', error instanceof Error ? error.message : String(error), { operation: 'correct' })
+    }
+  }
+
+  /** Read the durable activity history, with optional time window and cursor.
+   * @param request - Owner-authorized request with explicit resource identities and operation fields.
+   * @returns Available activity entries for the explicit scope.
+   */
+  @Remote('timeline')
+  async timeline(request: MemoryTimelineRequest): Promise<MemoryTimelineValue> {
+    const reader = this.ctx.get('memoryActivity')
+    if (reader === undefined) throw new RemoteError('memory/unsupported', 'Memory activity is unavailable', { operation: 'timeline' })
+    const limit = request.limit ?? 50
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new RemoteError('memory/unsupported', 'Timeline limit must be between 1 and 100', { operation: 'timeline' })
+    const offset = request.cursor === undefined ? 0 : decodeOffsetCursor(request.cursor)
+    const entries = await reader.list(request.scope, 10_000)
+    const from = request.window?.from
+    const to = request.window?.to
+    const filtered = entries.filter(entry => (from === undefined || entry.time >= from) && (to === undefined || entry.time <= to))
+    const page = filtered.slice(offset, offset + limit)
+    return { entries: page.map(entry => ({
+      id: entry.id,
+      time: entry.time,
+      operation: entry.operation,
+      status: entry.status,
+      sessionId: entry.sessionId,
+      contents: entry.contents,
+      ...(entry.origin === undefined ? {} : { origin: entry.origin }),
+      ...(entry.version === undefined ? {} : { version: entry.version }),
+      ...(entry.supersedes === undefined ? {} : { supersedes: entry.supersedes }),
+      ...(entry.batchId === undefined ? {} : { batchId: entry.batchId }),
+    })), ...(offset + page.length < filtered.length ? { nextCursor: encodeOffsetCursor(offset + page.length) } : {}) }
+  }
+
+  /** Engine reachability for the panel header.
+   * @param request - Owner-authorized request with explicit resource identities and operation fields.
+   * @returns Provider availability and tier-scoped governance counters.
    */
   @Remote('health')
   async health(request: MemoryHealthRequest): Promise<MemoryHealthValue> {
     const result = await this.engineFor(request.sessionId, 'health').health()
-    return { reachable: result.reachable }
+    if (!result.reachable) return { reachable: false, ...(result.configured === undefined ? {} : { configured: result.configured }) }
+    let count: number | undefined
+    try { count = (await this.engineFor(request.sessionId, 'health').list({ ...this.scopeFor(request), limit: 1, page: 1 })).total }
+    catch (error) { if (!(error instanceof MemoryError)) throw error }
+    return { reachable: true, ...(result.configured === undefined ? {} : { configured: result.configured }), ...(count === undefined ? {} : { count }) }
+  }
+
+  /** Read the account-owned retention policy for one explicit collection.
+   * @param request - Collection to inspect.
+   * @returns Current policy, or null before the owner chooses one.
+   */
+  @Remote('retention')
+  async retention(request: MemoryRetentionRequest): Promise<MemoryRetentionValue> {
+    const reader = this.ctx.get('memoryRetention')
+    if (reader === undefined) throw new RemoteError('memory/unsupported', 'Memory retention is unavailable', { operation: 'retention' })
+    const scope = this.scopeFor(request).scope
+    if (scope === undefined) throw new RemoteError('memory/unsupported', 'A memory scope is required', { operation: 'retention' })
+    return { policy: await reader.get(scope) }
+  }
+
+  /** Set or clear the account-owned retention policy for one collection.
+   * @param request - Collection and number of days, or null for indefinite retention.
+   * @returns Persisted policy.
+   */
+  @Remote('setRetention')
+  async setRetention(request: MemoryRetentionSetRequest): Promise<MemoryRetentionValue> {
+    const reader = this.ctx.get('memoryRetention')
+    if (reader === undefined) throw new RemoteError('memory/unsupported', 'Memory retention is unavailable', { operation: 'setRetention' })
+    const scope = this.scopeFor(request).scope
+    if (scope === undefined) throw new RemoteError('memory/unsupported', 'A memory scope is required', { operation: 'setRetention' })
+    try { return { policy: await reader.set(scope, request.retainDays) } }
+    catch (error) { throw new RemoteError('memory/unsupported', error instanceof Error ? error.message : String(error), { operation: 'setRetention' }) }
   }
 
   /**
@@ -245,6 +418,19 @@ export class MemoryController extends TypertRemoteService {
     }
     return engine
   }
+}
+
+function encodePageCursor(page: number): string { return `page:${String(page)}` }
+function decodePageCursor(cursor: string): number {
+  const match = /^page:([1-9][0-9]*)$/.exec(cursor)
+  if (match === null) throw new RemoteError('memory/unsupported', 'Invalid memory list cursor', { operation: 'list' })
+  return Number(match[1])
+}
+function encodeOffsetCursor(offset: number): string { return `offset:${String(offset)}` }
+function decodeOffsetCursor(cursor: string): number {
+  const match = /^offset:([0-9]+)$/.exec(cursor)
+  if (match === null) throw new RemoteError('memory/unsupported', 'Invalid memory timeline cursor', { operation: 'timeline' })
+  return Number(match[1])
 }
 
 /**

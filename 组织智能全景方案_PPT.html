@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>组织智能全景方案 · Organizational Intelligence</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #f4f2f8; overflow: hidden;
+    font-family: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif; color: #1d1d2b; }
+  #stage { position: absolute; top: 50%; left: 50%; width: 1280px; height: 720px; transform-origin: center center; }
+  .slide { position: absolute; inset: 0; background: #fff; border-radius: 6px; box-shadow: 0 10px 40px rgba(60,40,110,.10);
+    overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .slide .dg { position: absolute; left: 0; }
+  .kicker { position: absolute; top: 40px; left: 56px; font-size: 13px; letter-spacing: .18em; color: #8a72d0; font-weight: 600; }
+  .title { position: absolute; top: 62px; left: 56px; }
+  .title h2 { font-size: 34px; font-weight: 700; letter-spacing: .02em; }
+  .title p { font-size: 16px; color: #555566; margin-top: 4px; }
+  .tagline { position: absolute; left: 0; right: 0; text-align: center; bottom: 46px; }
+  .tagline h3 { font-size: 28px; font-weight: 600; letter-spacing: .04em; }
+  .tagline p { font-size: 16px; color: #333344; margin-top: 6px; }
+  .card { position: absolute; background: #fbf9ff; border: 1px solid #ebe3fa; border-radius: 18px; padding: 20px 22px; }
+  .card h4 { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .card h4 small { font-size: 13px; color: #6b6b7b; font-weight: 400; }
+  .card .bub { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #f4eefe, #cdb5f5); flex: none; }
+  .card ul { list-style: none; margin-top: 12px; }
+  .card li { font-size: 15px; line-height: 1.55; color: #33334a; padding-left: 16px; position: relative; margin-bottom: 5px; }
+  .card li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: #1d1d2b; }
+  .card .k { color: #7b5fd0; font-weight: 600; }
+  .card.white { background: #fff; border-color: #dcdce4; }
+  .card.dark { background: #1d1d2b; border: none; color: #fff; }
+  .card.dark li { color: #e9e5f5; } .card.dark li::before { background: #c9b3f5; }
+  .chip { display: inline-block; font-size: 14px; padding: 6px 13px; border-radius: 999px; background: #fff; border: 1px solid #ddd2f6; margin: 4px 6px 4px 0; color: #2b2b3e; }
+  .chip.l { background: radial-gradient(circle at 50% 20%, #f5effe, #e2d3fa); border-color: transparent; }
+  .band { position: absolute; left: 56px; width: 1168px; height: 88px; border-radius: 44px; display: flex; align-items: center; padding: 0 28px; gap: 24px; }
+  .band .lab { width: 190px; flex: none; }
+  .band .lab b { font-size: 18px; display: block; } .band .lab span { font-size: 13px; color: #555566; }
+  .band .grp { font-size: 13px; color: #7b5fd0; font-weight: 700; margin-right: 4px; }
+  .note { position: absolute; font-size: 14px; color: #555566; }
+  .hl { background: linear-gradient(transparent 60%, #e6d9fb 60%); padding: 0 2px; }
+  table.t { border-collapse: collapse; width: 100%; margin-top: 10px; }
+  table.t td { font-size: 14.5px; padding: 7px 4px; border-bottom: 1px solid #eee8f8; vertical-align: top; color: #33334a; }
+  table.t td:first-child { color: #7b5fd0; font-weight: 600; width: 76px; }
+  /* UI */
+  #ui { position: fixed; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center; font-size: 13px; color: #6b6b7b; z-index: 9; }
+  #ui button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #d9cff3; background: #fff; cursor: pointer; font-size: 15px; color: #4a3a86; }
+  #ui button:hover { background: #f1eafd; }
+  #bar { position: fixed; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #cdb5f5, #8a72d0); transition: width .35s; z-index: 9; }
+  #hint { position: fixed; left: 18px; bottom: 16px; font-size: 12px; color: #9a9aaa; z-index: 9; }
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    html, body { overflow: visible; height: auto; background: #fff; }
+    #stage { position: static; transform: none !important; width: 1280px; height: auto; }
+    .slide { position: relative; opacity: 1; height: 720px; width: 1280px; page-break-after: always; box-shadow: none; border-radius: 0; }
+    #ui, #bar, #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 封面 -->
+<section class="slide">
+  <div class="kicker">ORGANIZATIONAL INTELLIGENCE · BLUEPRINT V2 · 2026.11</div>
+  <div class="title" style="top:96px;left:0;right:0;text-align:center">
+    <h2 style="font-size:46px">组织智能全景方案</h2>
+    <p style="font-size:18px">Making organizations AI-native — built by non-technical people</p>
+  </div>
+  <div class="dg" id="d1" style="top:200px"></div>
+  <div class="tagline"><h3>让每一个不懂技术的人，都能把自己的组织智能化</h3><p>From personal AI, to human + agent collaboration, to a digital workforce</p></div>
+</section>
+
+<!-- 2 为什么 -->
+<section class="slide">
+  <div class="kicker">01 · 为什么是现在 WHY NOW</div>
+  <div class="dg" id="d2" style="top:120px"></div>
+  <div class="tagline"><h3>人工智能是新电能，智能组织是新厂房</h3><p>Swapping the motor is a start — redesigning the factory is the turning point</p></div>
+</section>
+
+<!-- 3 四个转变 -->
+<section class="slide">
+  <div class="kicker">02 · AGENT 行业的四个转变 FOUR SHIFTS</div>
+  <div class="dg" id="d3" style="top:96px"></div>
+  <div class="tagline" style="bottom:36px"><h3>通用能力会免费，价值在“最后一公里”</h3><p>Industry know-how + tacit experience + real workflows, usable by non-technical people</p></div>
+</section>
+
+<!-- 4 定位 -->
+<section class="slide">
+  <div class="kicker">03 · 我们的定位 POSITIONING</div>
+  <div class="dg" id="d4" style="top:0"></div>
+  <div class="card white" style="left:900px;top:200px;width:330px">
+    <h4><span class="bub"></span>为谁而做</h4>
+    <ul><li>业务负责人、HR、行政、运营</li><li>中小企业老板</li><li>懂业务、不懂代码、不会写提示词的人</li></ul>
+  </div>
+  <div class="card white" style="left:900px;top:400px;width:330px">
+    <h4><span class="bub"></span>交付什么</h4>
+    <ul><li>对话即构建的数字同事</li><li>结果可视化，不埋在对话里</li><li>AI 主动找人，人做裁判</li></ul>
+  </div>
+  <div class="tagline" style="bottom:30px;left:-360px"><h3 style="font-size:24px">五个“零”，把门槛降到地板</h3><p>Zero code · zero prompts · zero blank page · zero config · zero chasing</p></div>
+</section>
+
+<!-- 5 五年路线 -->
+<section class="slide">
+  <div class="kicker">04 · 五年过渡路线 THE TRANSITION</div>
+  <div class="dg" id="d5" style="top:110px"></div>
+  <div class="tagline"><h3>三个阶段不是替换，而是叠加</h3><p>Personal data feeds collaboration; collaboration becomes the job description of digital workers</p></div>
+</section>
+
+<!-- 6 沉淀物 -->
+<section class="slide">
+  <div class="kicker">05 · 沉淀物到底是什么 WHAT WE ACCUMULATE</div>
+  <div class="dg" id="d6" style="top:110px"></div>
+  <div class="tagline"><h3>Wiki、Skill、Agent 不是三选一——是同一份资产的四个成熟度</h3><p>The Capability Pack: one organizational asset, four levels of maturity</p></div>
+</section>
+
+<!-- 7 能力包结构 -->
+<section class="slide">
+  <div class="kicker">06 · 组织能力包的标准结构 CAPABILITY PACK</div>
+  <div class="dg" id="d7" style="top:0"></div>
+  <div class="card" style="left:760px;top:110px;width:470px">
+    <h4><span class="bub"></span>示例：人事 · 招聘初筛 <small>L3</small></h4>
+    <table class="t">
+      <tr><td>背景</td><td>50–300 人企业，HR 专员</td></tr>
+      <tr><td>知识</td><td>招聘制度、岗位 JD 库（经记忆引用）</td></tr>
+      <tr><td>方法</td><td>简历评分规则、邀约话术 Skill</td></tr>
+      <tr><td>执行者</td><td>简历解析 Agent + 邀约 Agent</td></tr>
+      <tr><td>表现</td><td>候选人看板 + 钉钉提醒</td></tr>
+      <tr><td>权限</td><td>仅 HR 组可见候选人详情</td></tr>
+      <tr><td>度量</td><td>初筛准确率、邀约到面率</td></tr>
+      <tr><td>成熟度</td><td>L3 → 有进化回路后升 L4</td></tr>
+    </table>
+  </div>
+  <div class="note" style="left:760px;top:600px;width:470px">冷启动三路来源：<b>开源采集 ~1000</b> · <b>内部试点生产</b> · <b>客户共创（约定归属与脱敏）</b></div>
+</section>
+
+<!-- 8 总体架构 -->
+<section class="slide">
+  <div class="kicker">07 · 总体架构 ARCHITECTURE</div>
+  <div class="title"><h2>五层架构</h2><p>Touchpoints → Workspace → Intelligence → Memory & Knowledge → Infrastructure</p></div>
+  <div class="band" style="top:150px;background:#fff;border:1px solid #e3dcf3">
+    <div class="lab"><b>① 触点层</b><span>Touchpoints · 只采集不加工</span></div>
+    <div><span class="chip">对话 / 客户端</span><span class="chip">本地网关</span><span class="chip">钉钉 · 飞书 · 企微</span><span class="chip">录音卡 · 工牌</span><span class="chip">文档 · 搜索</span></div>
+  </div>
+  <div class="band" style="top:250px;background:#faf7ff">
+    <div class="lab"><b>② 工作台层</b><span>Workspace · 结果看得见</span></div>
+    <div><span class="chip">记忆工作台</span><span class="chip">应用推荐页 / 我的 Agent</span><span class="chip">IM 插件 · API · MCP</span></div>
+  </div>
+  <div class="band" style="top:350px;background:linear-gradient(90deg,#efe6fd,#e2d3fa)">
+    <div class="lab"><b>③ 智能层</b><span>Intelligence</span></div>
+    <div><span class="grp">个人智能</span><span class="chip">个人助理</span><span class="chip">主动提醒 · 时间线</span>
+      <span class="grp" style="margin-left:14px">组织智能</span><span class="chip">数字岗位工厂</span><span class="chip">能力包库 L1–L4</span><span class="chip">进化回路</span></div>
+  </div>
+  <div class="band" style="top:450px;background:#faf7ff">
+    <div class="lab"><b>④ 记忆与知识</b><span>Memory & Knowledge</span></div>
+    <div><span class="chip l">Memory Note · 记忆（地图）</span><span class="chip l">Memory Wiki · 知识（领土）</span><span class="chip">统一原始沉淀层 + 审计日志</span></div>
+  </div>
+  <div class="band" style="top:550px;background:#fff;border:1px solid #e3dcf3">
+    <div class="lab"><b>⑤ 基础设施</b><span>Infrastructure · 已跑通 MVP</span></div>
+    <div><span class="chip">Harness 编排</span><span class="chip">沙箱 · 权限隔离</span><span class="chip">中间产物存储</span><span class="chip">模型路由 · Token 计量</span></div>
+  </div>
+  <div class="note" style="left:56px;top:660px">个人经验 <b>经本人授权</b> 才能上升为组织资产 · 编排与执行分离，沙箱可无感切换</div>
+</section>
+
+<!-- 9 数据流 -->
+<section class="slide">
+  <div class="kicker">08 · 数据如何流动 DATA FLOW</div>
+  <div class="dg" id="d9" style="top:90px"></div>
+  <div class="tagline"><h3>入口只采集不加工，先存原始，再提取</h3><p>Capture everything raw first — extract memory and knowledge later, never lose the source</p></div>
+</section>
+
+<!-- 10 记忆 -->
+<section class="slide">
+  <div class="kicker">09 · 记忆系统放什么 MEMORY</div>
+  <div class="title"><h2>记忆是组织的“地图”</h2><p>Memory is the map — it remembers who, when, what about, and where to find it</p></div>
+  <div class="dg" id="d10" style="top:150px;left:20px"></div>
+  <div class="card dark" style="left:830px;top:150px;width:400px;height:160px">
+    <h4 style="color:#fff"><span class="bub"></span>记忆里不放</h4>
+    <ul><li>文档全文、会议全文、大表数据</li><li>互联网原文、实时易变数据</li><li>→ 放知识库，记忆只存 <b>指针（文档 ID）</b></li></ul>
+  </div>
+  <div class="card" style="left:56px;top:340px;width:375px;height:300px">
+    <h4><span class="bub"></span>个人记忆 <small>Personal</small></h4>
+    <ul><li><span class="k">存</span> 角色背景、偏好习惯、承诺与待办、关注主题时间线</li>
+      <li><span class="k">归属</span> 本人私有，授权后才上升</li>
+      <li><span class="k">价值</span> 不用重复交代；主动提醒“你还有什么没干”</li></ul>
+  </div>
+  <div class="card" style="left:453px;top:340px;width:375px;height:300px">
+    <h4><span class="bub"></span>部门记忆 <small>Department</small></h4>
+    <ul><li><span class="k">存</span> 业务处理经验、流程与例外处理、Agent 运行经验（来自进化回路）</li>
+      <li><span class="k">归属</span> 部门成员 + 部门 Agent</li>
+      <li><span class="k">价值</span> 新人、新 Agent 带着经验开工</li></ul>
+  </div>
+  <div class="card" style="left:850px;top:340px;width:380px;height:300px">
+    <h4><span class="bub"></span>企业记忆 <small>Enterprise</small></h4>
+    <ul><li><span class="k">存</span> 组织关系图谱：人 · 岗位 · 任务 · 系统；跨部门协作；关键事件时间线</li>
+      <li><span class="k">归属</span> 管理者 / 全局 Agent</li>
+      <li><span class="k">价值</span> 全局视角，先定位片区再检索</li></ul>
+  </div>
+</section>
+
+<!-- 11 知识库 -->
+<section class="slide">
+  <div class="kicker">10 · 知识库放什么、怎么放 KNOWLEDGE</div>
+  <div class="title"><h2>知识是组织的“领土”</h2><p>Knowledge is the territory — stable, complete, citable, permissioned</p></div>
+  <div class="card" style="left:56px;top:150px;width:275px;height:200px">
+    <h4><span class="bub"></span>非结构化</h4>
+    <ul><li>制度、文档、纪要全文、PDF、图片</li><li>解析 → 切分 → <b>带出处引用</b></li></ul>
+  </div>
+  <div class="card" style="left:353px;top:150px;width:275px;height:200px">
+    <h4><span class="bub"></span>结构化</h4>
+    <ul><li>业务库、表格</li><li><b>不搬运</b>，ChatBI / MCP 式接入，Agent 读语义层</li></ul>
+  </div>
+  <div class="card" style="left:650px;top:150px;width:275px;height:200px">
+    <h4><span class="bub"></span>外部信息</h4>
+    <ul><li>搜索结果存 <b>摘要 + 来源 + 时效</b></li><li>与内部冲突时内部优先并标注</li></ul>
+  </div>
+  <div class="card" style="left:947px;top:150px;width:283px;height:200px">
+    <h4><span class="bub"></span>组织单元</h4>
+    <ul><li>按部门 / 项目 / 目录切分，可关联</li><li><b>权限挂在单元上</b></li></ul>
+  </div>
+  <div class="dg" id="d11" style="top:370px"></div>
+  <div class="note" style="left:56px;top:668px">当前短板：PDF / 图片解析后的 <span class="hl">检索与引用效果</span> → P1/P2 设专项 + 建评测集　·　本体：只做单行业最小试点</div>
+</section>
+
+<!-- 12 分流 -->
+<section class="slide">
+  <div class="kicker">11 · 一条信息进来，放哪里 ROUTING</div>
+  <div class="dg" id="d12" style="top:70px"></div>
+  <div class="card white" style="left:880px;top:130px;width:350px;height:118px">
+    <h4><span class="bub"></span>→ 记忆</h4>
+    <ul><li>关于人、关系、时间；会变化；需要背景</li></ul>
+  </div>
+  <div class="card white" style="left:880px;top:290px;width:350px;height:118px">
+    <h4><span class="bub"></span>→ 知识</h4>
+    <ul><li>稳定、篇幅长、需要原文；挂组织单元与权限</li></ul>
+  </div>
+  <div class="card white" style="left:880px;top:450px;width:350px;height:118px">
+    <h4><span class="bub"></span>→ 两者</h4>
+    <ul><li>知识存原文，记忆存 <b>摘要 + 指针</b></li></ul>
+  </div>
+  <div class="card" style="left:56px;top:600px;width:1174px;padding:14px 22px">
+    <div style="font-size:15px;line-height:1.7;color:#33334a"><b style="color:#7b5fd0">例：一场 2 小时会议</b>　原始层：录音 + 转写　｜　知识库：纪要全文（项目目录，参会人可见）　｜　部门记忆：“11/16 架构会，结论：试点人事行政 → doc#123”　｜　个人记忆：我的 3 条待办</div>
+  </div>
+</section>
+
+<!-- 13 检索路径 -->
+<section class="slide">
+  <div class="kicker">12 · 记忆与知识如何协同 RETRIEVAL</div>
+  <div class="dg" id="d13" style="top:100px"></div>
+  <div class="tagline"><h3>像人一样：先想起在哪，再去翻</h3><p>Recall where, then retrieve what — so retrieval still works when the knowledge base grows to terabytes</p></div>
+</section>
+
+<!-- 14 进化 -->
+<section class="slide">
+  <div class="kicker">13 · AGENT 如何进化 EVOLUTION</div>
+  <div class="dg" id="d14" style="top:100px"></div>
+  <div class="tagline"><h3>进化，来自一次次真实运行</h3><p>Agents evolve through repeated real runs</p></div>
+</section>
+
+<!-- 15 进化回路 -->
+<section class="slide">
+  <div class="kicker">14 · 进化回路 THE LOOP</div>
+  <div class="dg" id="d15" style="top:0"></div>
+  <div class="card" style="left:800px;top:120px;width:430px">
+    <h4><span class="bub"></span>每一步做什么</h4>
+    <table class="t">
+      <tr><td>运行</td><td>数字岗位执行，全量记录轨迹</td></tr>
+      <tr><td>度量</td><td>次数、成功率、负反馈、纠偏、耗时</td></tr>
+      <tr><td>报告</td><td>每日 / 每周进化报告，附改进建议</td></tr>
+      <tr><td>裁决</td><td>业务负责人一键采纳 / 驳回</td></tr>
+      <tr><td>更新</td><td>Builder 执行改动，版本可回滚</td></tr>
+    </table>
+  </div>
+  <div class="card dark" style="left:800px;top:460px;width:430px">
+    <h4 style="color:#fff"><span class="bub"></span>一条铁律</h4>
+    <ul><li>每个数字岗位上线前必须定义 1–3 个指标</li><li><b>没有指标，不许上线</b>——否则无法判断好坏</li></ul>
+  </div>
+</section>
+
+<!-- 16 进化三阶段 -->
+<section class="slide">
+  <div class="kicker">15 · 进化分三步走 STAGED AUTONOMY</div>
+  <div class="dg" id="d16" style="top:80px"></div>
+  <div class="card" style="left:56px;top:470px;width:640px;height:190px">
+    <h4><span class="bub"></span>Builder 能改什么</h4>
+    <div style="margin-top:12px"><span class="chip">引导问题集</span><span class="chip">能力包模板</span><span class="chip">Prompt / Skill</span><span class="chip">工具与 MCP 配置</span><span class="chip l">部门记忆（经验）</span><span class="chip l">知识库 FAQ 补充</span></div>
+  </div>
+  <div class="card white" style="left:720px;top:470px;width:510px;height:190px">
+    <h4><span class="bub"></span>进化 ≠ 反思</h4>
+    <ul><li><span class="k">进化</span> Agent 维度 → 交给 Builder 改能力包</li>
+      <li><span class="k">反思</span> 个人维度 → 输出给本人，如“你这三个月在这个议题上的变化”</li></ul>
+  </div>
+</section>
+
+<!-- 17 用户旅程 -->
+<section class="slide">
+  <div class="kicker">16 · 一个 HR 的 30 分钟 USER JOURNEY</div>
+  <div class="title"><h2>小王，200 人制造企业 HR，不懂代码</h2><p>From one sentence to a digital colleague on duty</p></div>
+  <div class="dg" id="d17" style="top:170px"></div>
+  <div class="tagline"><h3>她从没面对过空白对话框</h3><p>Guided, template-first, proactive — that is what “zero threshold” means</p></div>
+</section>
+
+<!-- 18 试点 -->
+<section class="slide">
+  <div class="kicker">17 · 试点 PILOTS</div>
+  <div class="dg" id="d18" style="top:90px"></div>
+  <div class="note" style="left:0;right:0;text-align:center;top:560px;font-size:15px">财务不碰 · 商务（缺标准流程）暂缓</div>
+  <div class="tagline" style="bottom:40px"><h3 style="font-size:22px">验证四件事：非技术人员能否独立构建 · 能力包能否复用 · 记忆是否有感 · 检索是否达标</h3></div>
+</section>
+
+<!-- 19 路线图 -->
+<section class="slide">
+  <div class="kicker">18 · 路线图 ROADMAP</div>
+  <div class="dg" id="d19" style="top:90px"></div>
+  <div class="tagline" style="bottom:40px"><h3>窗口期：记忆在明年上半年变成基础设施</h3><p>We must package memory into scenarios before it becomes a free commodity</p></div>
+</section>
+
+<!-- 20 商业 -->
+<section class="slide">
+  <div class="kicker">19 · 商业模式 BUSINESS MODEL</div>
+  <div class="dg" id="d20" style="top:90px"></div>
+  <div class="band" style="top:520px;background:linear-gradient(90deg,#efe6fd,#e2d3fa);justify-content:center">
+    <div style="font-size:18px"><b>Token 底座</b>　·　所有层按量计量　·　Pay per task done, not per license</div>
+  </div>
+  <div class="note" style="left:0;right:0;text-align:center;top:636px;font-size:15px">硬件外设（录音卡 / 工牌）随方案赠送或销售，作为物理世界的数据入口</div>
+</section>
+
+<!-- 21 风险与决策 -->
+<section class="slide">
+  <div class="kicker">20 · 底线与决策 GUARDRAILS & DECISIONS</div>
+  <div class="title"><h2>先守住底线，再拍板前进</h2><p>Compliance is the foundation of B2B trust</p></div>
+  <div class="card dark" style="left:56px;top:160px;width:560px;height:480px">
+    <h4 style="color:#fff"><span class="bub"></span>合规底线</h4>
+    <ul>
+      <li><b>放弃</b>“以第三方名义拉取 IM 聊天记录”——个保法风险，且会摧毁企业信任</li>
+      <li>企微 / 钉钉 / 飞书只走 <b>官方开放接口</b>（企业开通 + 员工知情）</li>
+      <li>个人数据：<b>用户主动导出 + 明确授权导入</b></li>
+      <li>本地网关只采集本人设备、本人授权，可见开关 + 可删除</li>
+      <li>个人记忆默认私有，上升到组织须本人授权</li>
+      <li>硬件录音明确告知被录方</li>
+    </ul>
+  </div>
+  <div class="card" style="left:640px;top:160px;width:590px;height:480px">
+    <h4><span class="bub"></span>需要拍板的 6 件事</h4>
+    <ul>
+      <li>是否认可“组织能力包 L1–L4”为统一沉淀物</li>
+      <li>个人智能 / 组织智能两条线的 Owner</li>
+      <li>试点：人事 + 行政 + 商城；行政首个场景 = 会议秘书？</li>
+      <li>开源能力包目标：P1 ≥ 300，P3 ≥ 1000，谁牵头</li>
+      <li>IM 数据只走官方接口 + 用户授权</li>
+      <li>记忆工作台 v1 首要用户：员工 还是 管理者</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 22 结尾 -->
+<section class="slide">
+  <div class="kicker">THANK YOU</div>
+  <div class="dg" id="d22" style="top:110px"></div>
+  <div class="tagline"><h3>组织智能，来自一次次真实协作</h3><p>Organizational intelligence grows through repeated real collaboration</p></div>
+</section>
+
+</div>
+
+<div id="hint">← → 翻页 · F 全屏 · Ctrl/Cmd+P 导出 PDF</div>
+<div id="ui"><button id="prev">‹</button><span id="pg">1 / 22</span><button id="next">›</button><button id="fs" title="全屏">⤢</button></div>
+<div id="bar"></div>
+
+<script>
+/* ---------- 图形引擎：参照“身份 → 真实协作 → 信誉”风格 ---------- */
+let GID = 0;
+const INK = '#1d1d2b';
+function esc(s){return String(s);}
+function txt(x,y,s,o){o=o||{};const lines=String(s).split('\n');const fs=o.size||16,lh=o.lh||fs*1.3;
+  const y0=y-(lines.length-1)*lh/2;
+  return lines.map((l,i)=>`<text x="${x}" y="${y0+i*lh}" text-anchor="${o.anchor||'middle'}" dominant-baseline="middle" font-size="${fs}" font-weight="${o.weight||400}" fill="${o.color||INK}">${esc(l)}</text>`).join('');}
+function dot(x,y){return `<circle cx="${x}" cy="${y}" r="7" fill="${INK}"/>`;}
+function beamIn(dx,B,id){const L=B.x-dx,t=B.y-B.r*.78,b=B.y+B.r*.78;
+  return `<path d="M${dx},${B.y} C${dx+L*.55},${B.y} ${B.x-B.r},${t} ${B.x},${t} L${B.x},${b} C${B.x-B.r},${b} ${dx+L*.55},${B.y} ${dx},${B.y}Z" fill="url(#${id}bi)"/>`;}
+function beamOut(A,dx,id){const L=dx-A.x,t=A.y-A.r*.78,b=A.y+A.r*.78;
+  return `<path d="M${A.x},${t} C${A.x+A.r},${t} ${dx-L*.55+A.r*.2},${A.y} ${dx},${A.y} C${dx-L*.55+A.r*.2},${A.y} ${A.x+A.r},${b} ${A.x},${b}Z" fill="url(#${id}bo)"/>`;}
+function unit(x,y){const d=Math.hypot(x,y)||1;return [x/d,y/d];}
+
+function diagram(host, spec){
+  const W=spec.w||1280, H=spec.h||420, id='g'+(GID++);
+  const N=spec.nodes.slice();
+  // orbit satellites
+  if(spec.orbit){const o=spec.orbit;const C=N[o.center];const n=o.items.length;
+    o.items.forEach((it,i)=>{const a=((o.start??-90)+i*360/n)*Math.PI/180;
+      N.push({x:C.x+Math.cos(a)*(o.rx||o.R),y:C.y+Math.sin(a)*(o.ry||o.R),r:o.r,zh:it.zh,en:it.en,style:'white'});
+      (spec.links=spec.links||[]).push({from:o.center,to:N.length-1,type:'thin'});});}
+  let back='', mid='', fore='', text='';
+  (spec.links||[]).forEach(l=>{const A=N[l.from],B=N[l.to];const aE=A.x+A.r,bE=B.x-B.r;
+    if(l.type==='line'){const dx=bE-Math.min(90,(bE-aE)*.45);back+=beamIn(dx,B,id);
+      fore+=`<line x1="${aE}" y1="${A.y}" x2="${dx}" y2="${B.y}" stroke="${INK}" stroke-width="1.3"/>`+dot(dx,B.y);}
+    else if(l.type==='beam'){const dx=(aE+bE)/2;back+=beamOut(A,dx,id)+beamIn(dx,B,id);fore+=dot(dx,A.y);}
+    else if(l.type==='thin'){const [ux,uy]=unit(B.x-A.x,B.y-A.y);
+      mid+=`<line x1="${A.x+ux*A.r}" y1="${A.y+uy*A.r}" x2="${B.x-ux*B.r}" y2="${B.y-uy*B.r}" stroke="#55556a" stroke-width="1"/>`;}
+    else if(l.type==='arrow'){const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;const [nx,ny]=unit(-(B.y-A.y),B.x-A.x);const b=l.bend||0;
+      const cx=mx+nx*b,cy=my+ny*b;const [u1x,u1y]=unit(cx-A.x,cy-A.y),[u2x,u2y]=unit(cx-B.x,cy-B.y);
+      mid+=`<path d="M${A.x+u1x*(A.r+4)},${A.y+u1y*(A.r+4)} Q${cx},${cy} ${B.x+u2x*(B.r+10)},${B.y+u2y*(B.r+10)}" fill="none" stroke="${INK}" stroke-width="1.3" marker-end="url(#${id}ar)"/>`;}
+  });
+  // subs (small white circles hanging below a parent)
+  (spec.subs||[]).forEach(s=>{const P=N[s.parent];const n=s.items.length,sp=s.spacing||122,r=s.r||52;
+    s.items.forEach((it,i)=>{const sx=P.x+(i-(n-1)/2)*sp,sy=s.y;
+      const [ux,uy]=unit(sx-P.x,sy-P.y);const st=[P.x+ux*P.r,P.y+uy*P.r];
+      mid+=`<path d="M${st[0]},${st[1]} C${st[0]},${st[1]+34} ${sx},${sy-r-34} ${sx},${sy-r}" fill="none" stroke="#3a3a4a" stroke-width="1"/>`;
+      N.push({x:sx,y:sy,r:r,zh:it.zh,en:it.en,style:'white'});});});
+  N.forEach(n=>{
+    const white=n.style==='white';
+    mid+=`<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${white?'#fff':`url(#${id}f)`}" ${white?'stroke="#55556a" stroke-width="1"':(n.ring?`stroke="${INK}" stroke-opacity=".55" stroke-width="1"`:'')}/>`;
+    const fs=n.fs||(white?(n.r>=58?18:16):(n.r>=95?28:n.r>=75?24:n.r>=60?20:17));
+    const efs=Math.max(12,Math.round(fs*(white?.75:.62)));
+    const enL=n.en?String(n.en).split('\n').length:0;const gap=fs*.62+ (enL-1)*efs*.6;
+    text+=txt(n.x,n.y-(n.en?gap*.55:0),n.zh,{size:fs,weight:600});
+    if(n.en)text+=txt(n.x,n.y+fs*.5+ (enL-1)*efs*.3+2,n.en,{size:efs,color:'#2b2b38',lh:efs*1.25});
+    if(n.top)text+=txt(n.x,n.y-n.r-22,n.top,{size:14,weight:700,color:'#8a72d0'});
+    if(n.below)text+=txt(n.x,n.y+n.r+(n.belowGap||40)+ (String(n.below).split('\n').length-1)*10,n.below,{size:n.belowSize||15,color:'#444455',lh:22});
+  });
+  (spec.labels||[]).forEach(l=>{text+=txt(l.x,l.y,l.t,l);});
+  host.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, PingFang SC, Helvetica Neue, Microsoft YaHei, sans-serif">
+  <defs>
+    <radialGradient id="${id}f" cx="50%" cy="28%" r="78%"><stop offset="0" stop-color="#f6f1fe"/><stop offset="1" stop-color="#d3bdf6"/></radialGradient>
+    <linearGradient id="${id}bi" x1="0" x2="1"><stop offset="0" stop-color="#e9defc" stop-opacity=".2"/><stop offset="1" stop-color="#d8c5f8" stop-opacity=".95"/></linearGradient>
+    <linearGradient id="${id}bo" x1="0" x2="1"><stop offset="0" stop-color="#d8c5f8" stop-opacity=".95"/><stop offset="1" stop-color="#e9defc" stop-opacity=".2"/></linearGradient>
+    <marker id="${id}ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9" fill="none" stroke="${INK}" stroke-width="1.3"/></marker>
+  </defs>${back}${mid}${fore}${text}</svg>`;
+}
+
+/* ---------- 各页图形 ---------- */
+const D = {
+  d1:{h:300,nodes:[{x:260,y:150,r:95,zh:'个人智能',en:'Personal AI'},{x:640,y:150,r:108,zh:'组织协作',en:'Human + Agent'},{x:1020,y:150,r:122,zh:'数字员工',en:'Digital workforce',ring:1}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'}]},
+  d2:{h:430,nodes:[{x:230,y:150,r:95,zh:'新电能',en:'Models · Tokens'},{x:640,y:150,r:108,zh:'新厂房',en:'Intelligent org'},{x:1050,y:150,r:115,zh:'新生产力',en:'New productivity',ring:1}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'}],
+      subs:[{parent:1,y:345,r:54,spacing:126,items:[{zh:'打破岗位',en:'Task-\ncentric'},{zh:'沉淀知识',en:'Tacit\nknowledge'},{zh:'流程闭环',en:'Closed\nloop'}]}]},
+  d3:{h:520,nodes:[
+      {x:330,y:60,r:50,zh:'AI 是工具',en:'Tool',style:'white'},{x:720,y:60,r:58,zh:'AI 是同事',en:'Colleague'},
+      {x:330,y:185,r:50,zh:'单轮对话',en:'Chat',style:'white'},{x:720,y:185,r:58,zh:'长时任务',en:'Long tasks'},
+      {x:330,y:310,r:50,zh:'写提示词',en:'Prompts',style:'white'},{x:720,y:310,r:58,zh:'能力生态',en:'Skills · MCP'},
+      {x:330,y:435,r:50,zh:'开发者',en:'Developers',style:'white'},{x:720,y:435,r:58,zh:'业务人员',en:'Business people'}],
+      links:[{from:0,to:1,type:'line'},{from:2,to:3,type:'line'},{from:4,to:5,type:'line'},{from:6,to:7,type:'line'}],
+      labels:[{x:90,y:60,t:'角色\nRole',anchor:'start',size:17,weight:600},{x:90,y:185,t:'形态\nForm',anchor:'start',size:17,weight:600},
+        {x:90,y:310,t:'供给\nSupply',anchor:'start',size:17,weight:600},{x:90,y:435,t:'用户\nUsers',anchor:'start',size:17,weight:600},
+        {x:830,y:60,t:'AI 主动找人，人做裁判',anchor:'start',size:17,color:'#444455'},
+        {x:830,y:185,t:'编排 + 沙箱 + 产物持久化成为刚需',anchor:'start',size:17,color:'#444455'},
+        {x:830,y:310,t:'护城河 = 行业能力包的数量与质量',anchor:'start',size:17,color:'#444455'},
+        {x:830,y:435,t:'引导式构建取代空白对话框',anchor:'start',size:17,color:'#444455'}]},
+  d4:{w:880,h:640,nodes:[{x:440,y:345,r:118,zh:'组织智能平台',en:'for non-technical\npeople',ring:1,fs:26}],
+      orbit:{center:0,rx:320,ry:215,r:58,items:[{zh:'零代码',en:'No code'},{zh:'零提示词',en:'No prompts'},{zh:'零空白页',en:'No blank page'},{zh:'零配置',en:'No config'},{zh:'零追问',en:'No chasing'}]}},
+  d5:{h:420,nodes:[
+      {x:250,y:150,r:95,zh:'个人智能',en:'Personal AI',top:'2026Q4 – 2027Q2',below:'一个人 + 若干懂他的助理\n卖：提效'},
+      {x:640,y:150,r:108,zh:'组织协作',en:'Human + Agent',top:'2027Q3 – 2028',below:'岗位拆成任务，AI 做、人审核\n卖：流程与能力包'},
+      {x:1030,y:150,r:120,zh:'数字员工',en:'Digital workforce',ring:1,top:'2029 – 2031',below:'补齐中小企业缺失的能力\n卖：结果与席位'}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'}]},
+  d6:{h:420,nodes:[
+      {x:170,y:200,r:62,zh:'知识',en:'Wiki',top:'L1',below:'知道是什么'},
+      {x:470,y:200,r:76,zh:'方法',en:'Skill · SOP',top:'L2',below:'知道怎么做'},
+      {x:790,y:200,r:90,zh:'执行者',en:'Agent',top:'L3',below:'能替人做'},
+      {x:1105,y:200,r:106,zh:'自进化',en:'Evolving agent',ring:1,top:'L4',below:'越做越好'}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'},{from:2,to:3,type:'beam'}]},
+  d7:{w:760,h:720,nodes:[{x:380,y:380,r:112,zh:'组织能力包',en:'Capability pack',ring:1,fs:26}],
+      orbit:{center:0,R:222,r:48,items:[{zh:'背景',en:'Context'},{zh:'知识',en:'Knowledge'},{zh:'方法',en:'Method'},{zh:'执行者',en:'Executor'},{zh:'表现',en:'Interface'},{zh:'权限',en:'Access'},{zh:'度量',en:'Metrics'},{zh:'成熟度',en:'Level'}]}},
+  d9:{h:500,nodes:[
+      {x:170,y:180,r:80,zh:'触点',en:'Touchpoints',top:'对话 · 网关 · IM · 硬件 · 文档'},
+      {x:520,y:180,r:100,zh:'原始沉淀',en:'Raw layer'},
+      {x:880,y:180,r:95,zh:'能力包',en:'Agents'},
+      {x:1150,y:180,r:82,zh:'工作台',en:'Workspace',ring:1}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'},{from:2,to:3,type:'beam'}],
+      subs:[{parent:1,y:385,r:54,spacing:126,items:[{zh:'记忆层',en:'Memory\nNote'},{zh:'知识层',en:'Memory\nWiki'},{zh:'审计日志',en:'Audit\nlog'}]}],
+      labels:[{x:880,y:315,t:'Agent 读记忆、取知识\n产出写回',size:14,color:'#555566'},{x:1150,y:300,t:'人看结果、做裁决',size:14,color:'#555566'}]},
+  d10:{w:800,h:170,nodes:[
+      {x:90,y:85,r:62,zh:'背景',en:'Context'},{x:270,y:85,r:62,zh:'摘要',en:'Summary'},
+      {x:450,y:85,r:62,zh:'时间',en:'Time'},{x:640,y:85,r:70,zh:'引用',en:'Doc pointer',ring:1}],
+      labels:[{x:180,y:85,t:'+',size:28},{x:360,y:85,t:'+',size:28},{x:540,y:85,t:'+',size:28}]},
+  d11:{h:290,nodes:[
+      {x:250,y:120,r:82,zh:'检索层',en:'Discoverable',below:'看得到：存在 + 摘要\n“张三有这方面经验”',belowGap:36},
+      {x:640,y:120,r:56,zh:'授权',en:'Authorize',style:'white',below:'按角色 / 目录 / 项目\n可扩展积分兑换',belowGap:36},
+      {x:1030,y:120,r:92,zh:'详情层',en:'Accessible',ring:1,below:'看得到：原文 + 数据',belowGap:30}],
+      links:[{from:0,to:1,type:'thin'},{from:1,to:2,type:'line'}],
+      labels:[{x:56,y:30,t:'两段式权限 Two-stage access',anchor:'start',size:17,weight:700}]},
+  d12:{w:880,h:520,nodes:[
+      {x:150,y:290,r:85,zh:'新信息',en:'Incoming'},
+      {x:420,y:290,r:72,zh:'前置判断',en:'Router agent',ring:1},
+      {x:740,y:130,r:66,zh:'记忆',en:'Memory'},{x:740,y:290,r:66,zh:'知识',en:'Knowledge'},{x:740,y:450,r:66,zh:'两者',en:'Both'}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'arrow',bend:-30},{from:1,to:3,type:'arrow'},{from:1,to:4,type:'arrow',bend:30}],
+      labels:[{x:56,y:50,t:'一条信息进来，放哪里？',anchor:'start',size:30,weight:700},{x:56,y:88,t:'Routing: memory, knowledge, or both',anchor:'start',size:16,color:'#555566'}]},
+  d13:{h:460,nodes:[
+      {x:120,y:170,r:64,zh:'问题',en:'Question',below:'任务 / 提问'},
+      {x:370,y:170,r:82,zh:'查记忆',en:'Recall',below:'定位片区：相关的\n人、项目、文档指针'},
+      {x:640,y:170,r:88,zh:'取知识',en:'Retrieve',below:'按指针精确取原文\n带出处'},
+      {x:905,y:170,r:72,zh:'外部搜索',en:'Search',below:'内部不足时补充\n摘要缓存'},
+      {x:1150,y:170,r:82,zh:'回写',en:'Write back',ring:1,below:'新结论写回记忆\n原文入知识库'}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'},{from:2,to:3,type:'beam'},{from:3,to:4,type:'beam'}]},
+  d14:{h:470,nodes:[
+      {x:190,y:150,r:95,zh:'能力包',en:'Capability pack'},
+      {x:640,y:150,r:105,zh:'真实运行',en:'Real runs'},
+      {x:1070,y:150,r:112,zh:'进化',en:'Evolution',ring:1}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'}],
+      subs:[{parent:1,y:345,r:56,spacing:128,items:[{zh:'构建沉淀',en:'Build\ntraces'},{zh:'反馈沉淀',en:'User\nfeedback'},{zh:'应用沉淀',en:'Outcome\ndata'}]}],
+      labels:[{x:190,y:285,t:'L3 数字岗位上线\n带 1–3 个指标',size:14,color:'#555566'},{x:1070,y:300,t:'报告 / 可执行任务\n交给 Builder',size:14,color:'#555566'}]},
+  d15:{w:800,h:720,nodes:[
+      {x:440,y:170,r:62,zh:'运行',en:'Run'},{x:630,y:308,r:62,zh:'度量',en:'Measure'},
+      {x:558,y:532,r:62,zh:'报告',en:'Report'},{x:322,y:532,r:66,zh:'人裁决',en:'Judge',ring:1},
+      {x:250,y:308,r:62,zh:'更新',en:'Update'}],
+      links:[{from:0,to:1,type:'arrow',bend:-28},{from:1,to:2,type:'arrow',bend:-28},{from:2,to:3,type:'arrow',bend:-28},{from:3,to:4,type:'arrow',bend:-28},{from:4,to:0,type:'arrow',bend:-28}],
+      labels:[{x:440,y:360,t:'进化回路',size:24,weight:700},{x:440,y:392,t:'Evolution loop',size:15,color:'#555566'},
+        {x:56,y:88,t:'人当裁判，AI 出报告',anchor:'start',size:30,weight:700}]},
+  d16:{h:380,nodes:[
+      {x:230,y:200,r:85,zh:'只记录',en:'Record',top:'现在',below:'审计日志 + 运行轨迹\n先定义指标'},
+      {x:640,y:200,r:95,zh:'人当裁判',en:'Human in loop',top:'基建完成后',below:'AI 出报告，人一键采纳'},
+      {x:1050,y:200,r:105,zh:'白名单自动',en:'Auto-apply',ring:1,top:'成熟后',below:'连续被采纳的改动类型自动生效'}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'}]},
+  d17:{h:340,nodes:[0,1,2,3,4,5,6].map(i=>({x:110+i*177,y:110,r:i==6?60:52,ring:i==6,
+      zh:['定位','推荐','追问','补料','构建','主动','进化'][i],en:['Onboard','Recommend','Interview','Provide','Build','Proactive','Evolve'][i],
+      top:'0'+(i+1),
+      below:['3–5 道定位题','匹配能力包\n+ 案例演示','FDE 助手问\n业务流与数据','上传 JD、\n制度、表格','元构建 Agent\n生成并发布','每日推送结果\n与待确认事项','每周报告\n一键采纳'][i]})),
+      links:[0,1,2,3,4,5].map(i=>({from:i,to:i+1,type:'thin'}))},
+  d18:{h:470,nodes:[
+      {x:300,y:150,r:100,zh:'人事',en:'HR',below:'招聘初筛 · 面试安排\n入职引导 · 制度问答\n指标：初筛耗时、HR 周活',belowGap:56},
+      {x:640,y:150,r:100,zh:'行政',en:'Admin',below:'会议秘书 · 物资申领\n差旅助手\n指标：待办跟进率、工单时长',belowGap:56},
+      {x:980,y:150,r:100,zh:'商城',en:'Mall project',ring:1,below:'商品问答 · 智能客服\n知识库两段式权限\n指标：问答准确率',belowGap:56}],
+      links:[{from:0,to:1,type:'thin'},{from:1,to:2,type:'thin'}]},
+  d19:{h:440,nodes:[
+      {x:130,y:150,r:56,zh:'P0',en:'对齐',top:'11/16–11/29',below:'方案定稿\n能力包标准\n任务盘点 ≥ 50'},
+      {x:380,y:150,r:66,zh:'P1',en:'基建 + 构建层',top:'11/30–1/10',below:'Harness 服务化\n单窗口构建\n开源能力包 ≥ 300\n30 分钟构建 Agent'},
+      {x:645,y:150,r:76,zh:'P2',en:'内部试点',top:'1/11–2/28',below:'人事行政能力包 ≥ 10\n记忆工作台 v1\n首个进化闭环'},
+      {x:915,y:150,r:84,zh:'P3',en:'行业复制',top:'3/1–5/31',below:'2–3 个行业\n能力包 ≥ 1000\n付费试点 ≥ 3'},
+      {x:1160,y:150,r:92,zh:'P4',en:'组织协作',ring:1,top:'6 月起',below:'跨岗位协作\n管理者 AI 地图\n进化白名单'}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'},{from:2,to:3,type:'beam'},{from:3,to:4,type:'beam'}]},
+  d20:{h:420,nodes:[
+      {x:150,y:180,r:66,zh:'交付服务',en:'Services',top:'敲门砖',below:'任务盘点咨询\nFDE 驻场构建'},
+      {x:440,y:180,r:78,zh:'个人订阅',en:'Personal',top:'阶段一',below:'以 Token 包形式'},
+      {x:770,y:180,r:90,zh:'能力包',en:'Capability packs',top:'阶段二',below:'行业订阅\n能力包市场分成'},
+      {x:1110,y:180,r:104,zh:'数字员工',en:'Digital workers',ring:1,top:'阶段三',below:'按席位 / 按完成任务'}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'},{from:2,to:3,type:'beam'}]},
+  d22:{h:470,nodes:[
+      {x:190,y:150,r:95,zh:'个人',en:'Individuals'},
+      {x:640,y:150,r:105,zh:'真实协作',en:'Real collaboration'},
+      {x:1070,y:150,r:112,zh:'组织智能',en:'Org intelligence',ring:1}],
+      links:[{from:0,to:1,type:'line'},{from:1,to:2,type:'beam'}],
+      subs:[{parent:1,y:345,r:56,spacing:128,items:[{zh:'能力包',en:'Capability\npacks'},{zh:'记忆',en:'Organizational\nmemory'},{zh:'进化',en:'Evolution\nloop'}]}]}
+};
+Object.keys(D).forEach(k=>{const el=document.getElementById(k);if(el)diagram(el,D[k]);});
+
+/* ---------- 翻页 ---------- */
+const slides=[...document.querySelectorAll('.slide')], stage=document.getElementById('stage');
+let cur=Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1))||1)-1));
+function fit(){const s=Math.min(innerWidth/1300,innerHeight/740);stage.style.transform=`translate(-50%,-50%) scale(${s})`;}
+function show(i){cur=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,j)=>s.classList.toggle('active',j===cur));
+  document.getElementById('pg').textContent=(cur+1)+' / '+slides.length;
+  document.getElementById('bar').style.width=((cur+1)/slides.length*100)+'%';history.replaceState(null,'','#'+(cur+1));}
+addEventListener('resize',fit);
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(cur+1);}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(cur-1);}
+  else if(e.key==='Home')show(0); else if(e.key==='End')show(slides.length-1);
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+});
+document.getElementById('prev').onclick=()=>show(cur-1);
+document.getElementById('next').onclick=()=>show(cur+1);
+document.getElementById('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();};
+let tx=null;addEventListener('touchstart',e=>tx=e.touches[0].clientX);
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)show(cur+(d<0?1:-1));tx=null;});
+fit();show(cur);
+</script>
+</body>
+</html>

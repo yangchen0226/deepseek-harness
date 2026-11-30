@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry, { agentEvents } from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -46,6 +46,11 @@ class ScriptedEngine extends MemoryEngine {
   recallGate: Promise<void> | undefined
   writeFails = false
   rememberGate: Promise<void> | undefined
+  retentionCanForget = false
+  readonly forgotten: string[] = []
+  retentionItems: MemoryListResult['items'] = []
+
+  override canForget(): boolean { return this.retentionCanForget }
 
   async recall(request: MemoryRecallRequest): Promise<MemoryRecallResult> {
     this.recalls.push(request)
@@ -62,8 +67,9 @@ class ScriptedEngine extends MemoryEngine {
     return { queued: true, batchId: 'batch-1' }
   }
 
-  forget(_request: MemoryForgetRequest): Promise<MemoryForgetResult> {
-    return Promise.reject(new Error('not scripted'))
+  forget(request: MemoryForgetRequest): Promise<MemoryForgetResult> {
+    this.forgotten.push(request.target)
+    return Promise.resolve({ removed: 1 })
   }
 
   profile(_request: MemoryProfileRequest): Promise<MemoryProfileResult> {
@@ -71,7 +77,7 @@ class ScriptedEngine extends MemoryEngine {
   }
 
   list(_request: MemoryListRequest): Promise<MemoryListResult> {
-    return Promise.reject(new Error('not scripted'))
+    return Promise.resolve({ items: this.retentionItems, total: this.retentionItems.length })
   }
 
   health(): Promise<MemoryHealth> {
@@ -142,6 +148,37 @@ function preStep(ctx: Context, agent: Agent, messages: readonly unknown[]) {
 }
 
 describe('dsh-memory-autosave', () => {
+  it('replaces only the recalled context after exclusion and replays the same model input', async () => {
+    const { ctx, engine } = await setup()
+    engine.recallResult = { items: [
+      { id: 'one', content: 'use pnpm', kind: 'fact', score: 1, query: 'q', source: 'fact' },
+      { id: 'two', content: 'use yarn', kind: 'fact', score: 1, query: 'q', source: 'fact' },
+    ], trace: [], degraded: false, latencyMs: 0 }
+    const agent = agentWithSession(ctx, 'exclude-replay')
+    attach(ctx, agent)
+    userTurn(agent, 'which package manager should I use')
+    const first = await preStep(ctx, agent, agent.session.deriveMessages())
+    if (first.kind === 'reject') throw new Error('Unexpected rejected step')
+    const recalled = first.messages.at(-1)!
+    agent.session.append('user/message', recalled, { surfaceOp: 'append' })
+    agent.session.append('memory/exclusion', { turnId: '1', entryId: 'two' })
+    const step = () => agentEvents(ctx, agent).waterfall('agent/pre-step', {
+      modelSelection: { provider: 'mock', model: 'mock' }, messages: [], turn: 1, step: 2, signal: SIGNAL,
+    }, async () => ({ kind: 'enter' as const, messages: [] }))
+    await step()
+    const input = JSON.stringify(agent.session.deriveMessages())
+    expect(input).toContain('use pnpm')
+    expect(input).not.toContain('use yarn')
+    expect(input).toContain('which package manager should I use')
+    expect(engine.recalls).toHaveLength(1)
+    const count = agent.session.snapshotEvents().length
+    await step()
+    expect(agent.session.snapshotEvents()).toHaveLength(count)
+    const replay = Session.create(agent.session.id, agent.session.snapshotEvents())
+    expect(replay.deriveMessages()).toEqual(agent.session.deriveMessages())
+    await ctx.fiber.dispose()
+  })
+
   it('recalls on step 1 and appends both the event and one snapshot message', async () => {
     const { ctx, engine } = await setup()
     engine.recallResult = {
@@ -228,6 +265,29 @@ describe('dsh-memory-autosave', () => {
     expect(engine.writes).toHaveLength(1)
     expect(engine.writes[0]?.turn).toBe(1)
     expect(engine.writes[0]?.messages.map(message => message.content)).toEqual(['remember this message from turn one'])
+  })
+
+  it('labels a delayed write with its originating turn after another turn starts', async () => {
+    const { ctx, engine } = await setup()
+    const gate = deferred<void>()
+    engine.rememberGate = gate.promise
+    const agent = agentWithSession(ctx, 'late-write-owner')
+    attach(ctx, agent)
+    const recorded = deferred<void>()
+    const off = ctx.on('session/event', (session, event) => { if (session === agent.session && event.type === 'memory/write') recorded.resolve(undefined) })
+    try {
+      userTurn(agent, 'remember this message from the first turn')
+      agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+      await engine.rememberStarted.promise
+      agent.session.append('turn/start', { turn: 2 })
+      gate.resolve(undefined)
+      await recorded.promise
+      expect(agent.session.snapshotEvents().findLast(event => event.type === 'memory/write')?.data).toMatchObject({ turn: 1, queued: true })
+    } finally {
+      gate.resolve(undefined)
+      off()
+      await ctx.fiber.dispose()
+    }
   })
 
   it('records a refused write instead of failing the turn', async () => {
@@ -456,6 +516,31 @@ describe('durable memory activity', () => {
     expect(reopened.table('entries').get(id)).toEqual(entry)
     await reopened.close()
   })
+
+  it('enforces retention only when the provider advertises forget support', async () => {
+    const ctx = new Context()
+    const memoryFiber = await ctx.plugin(ScriptedEngine)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(AgentRegistry)
+    await ctx.plugin(Storage)
+    ctx.storage.backend.register('memory', new MemoryStorageBackend(new MemoryMediaPool()))
+    ctx.provide('storageDomain', new DomainFacility(ctx, { backend: 'memory' }))
+    const engine = ctx.memory as ScriptedEngine
+    engine.retentionItems = [
+      { id: 'expired', content: 'old', kind: 'fact', createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString() },
+      { id: 'fresh', content: 'new', kind: 'fact', createdAt: new Date().toISOString() },
+    ]
+    await ctx.plugin(autosave)
+    await vi.waitFor(() => expect(ctx.get('memoryRetention')).toBeDefined())
+    await ctx.memoryRetention!.set({ kind: 'global' }, 1)
+    expect(engine.forgotten).toEqual([])
+    engine.retentionCanForget = true
+    await ctx.memoryRetention!.set({ kind: 'global' }, 1)
+    expect(engine.forgotten).toEqual(['expired'])
+    await ctx.fiber.dispose()
+    await memoryFiber.dispose()
+  })
 })
 
 describe('native memory execution', () => {
@@ -519,4 +604,99 @@ describe('native memory execution', () => {
       else expect(contexts).toHaveLength(0)
     }
   })
+})
+
+it('records an uncertain native write on its originating turn without resubmitting', async () => {
+  const { ctx, engine } = await setup()
+  ctx.provide('llm', { resolveModelInfo: async () => ({ nativeMemory: true }) } as never)
+  const agent = agentWithSession(ctx, 'native-unknown-write')
+  attach(ctx, agent)
+  engine.writeFails = true
+  const scope = { kind: 'workspace' as const, workspaceId: 'workspace-a' as WorkspaceId }
+  installNativeMemory(ctx, () => true, () => scope, () => false)
+  try {
+    const message = createAssistantMessage({ source: { provider: 'mock', model: 'native' }, content: [{ type: 'memory-call', id: 'uncertain-write' as MemoryCallId, scope, operation: 'write', content: 'retain this preference' }] })
+    await agentEvents(ctx, agent).waterfall('agent/assistant-operations', { message, turn: 2, step: 1, signal: SIGNAL }, async () => [])
+    expect(engine.writes).toHaveLength(1)
+    expect(agent.session.snapshotEvents().find(event => event.type === 'memory/write')?.data).toMatchObject({ turn: 2, scope, queued: false, outcome: 'unknown' })
+    expect(agent.session.snapshotEvents().find(event => event.type === 'memory/result')?.data).toMatchObject({ status: 'unknown' })
+  } finally { await ctx.fiber.dispose() }
+})
+
+it('excludes only the selected collection when providers reuse item ids', async () => {
+  const { ctx } = await setup({ recallOnTurnStart: false })
+  const agent = agentWithSession(ctx, 'scoped-exclusion')
+  attach(ctx, agent)
+  try {
+    userTurn(agent, 'which preference applies')
+    for (const [scope, content] of [[{ kind: 'global' as const }, 'global preference'], [{ kind: 'workspace' as const, workspaceId: 'workspace-a' as WorkspaceId }, 'workspace preference']] as const) {
+      agent.session.append('memory/recall', { turn: 1, scope, question: 'q', mode: 'quick', origin: 'pre-step', degraded: false, latencyMs: 0, trace: [], items: [{ id: 'same-id', content, kind: 'fact', score: 1 }] })
+    }
+    agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'global preference\nworkspace preference' }], source: { kind: 'memory-recall', form: 'snapshot', sections: [{ name: 'memory-recall', text: 'global preference\nworkspace preference' }] } }), { surfaceOp: 'append' })
+    agent.session.append('memory/exclusion', { turnId: '1', entryId: 'same-id', scope: { kind: 'global' } })
+    await agentEvents(ctx, agent).waterfall('agent/pre-step', { modelSelection: { provider: 'mock', model: 'mock' }, messages: [], turn: 1, step: 2, signal: SIGNAL }, async () => ({ kind: 'enter' as const, messages: [] }))
+    const messages = JSON.stringify(agent.session.deriveMessages())
+    expect(messages).not.toContain('global preference')
+    expect(messages).toContain('workspace preference')
+  } finally { await ctx.fiber.dispose() }
+})
+
+it('enforces installed preset scopes for automatic recall, native writes and automatic writes independently', async () => {
+  const { ctx, engine } = await setup({ scopeMode: 'workspace', recallOnTurnStart: true, writeOnTurnEnd: true })
+  try {
+    const agent = agentWithSession(ctx, 'installed-scopes'); attach(ctx, agent)
+    const scope = { kind: 'workspace' as const, workspaceId: 'installed-workspace' as WorkspaceId }
+    let automaticWrite = false
+    ctx.provide('agentPresets', { composedPreset: () => 'installed', presetForSession: () => 'installed', memoryGrants: () => ({ read: ['workspace'], write: ['workspace'], automaticWrite }) } as never)
+    ctx.provide('workspaceRegistry', { list: () => [{ id: scope.workspaceId, sessionIds: [agent.id] }] } as never)
+    await ctx.plugin(Storage)
+    ctx.storage.backend.register('memory', new MemoryStorageBackend(new MemoryMediaPool()))
+    ctx.provide('storageDomain', new DomainFacility(ctx, { backend: 'memory' }))
+    await vi.waitFor(() => expect(ctx.get('memoryActivity')).toBeDefined())
+    ctx.provide('llm', { resolveModelInfo: async () => ({ nativeMemory: true }) } as never)
+    userTurn(agent, 'Remember the installed workspace convention')
+    await preStep(ctx, agent, [createUserMessage({ content: [{ type: 'text', text: 'Remember the installed workspace convention' }], source: { kind: 'user' } })])
+    expect(engine.recalls.map(row => row.scope)).toEqual([scope])
+    const message = createAssistantMessage({ source: { provider: 'mock', model: 'native' }, content: [
+      { type: 'memory-call', id: 'global-denied' as MemoryCallId, scope: { kind: 'global' }, operation: 'recall', question: 'private preferences' },
+      { type: 'memory-call', id: 'workspace-write' as MemoryCallId, scope, operation: 'write', content: 'Use the documented workspace convention' },
+    ] })
+    const result = await agentEvents(ctx, agent).waterfall('agent/assistant-operations', { message, turn: 1, step: 1, signal: SIGNAL }, async () => [])
+    expect(result[0]?.content[0]).toMatchObject({ status: 'disabled', id: 'global-denied' })
+    expect(engine.recalls).toHaveLength(1)
+    expect(engine.writes.map(row => row.scope)).toEqual([scope])
+    agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    await new Promise(resolve => setImmediate(resolve))
+    expect(engine.writes).toHaveLength(1)
+    automaticWrite = true
+    agent.session.append('turn/start', { turn: 2 })
+    agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'A second workspace convention to retain' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+    agent.session.append('turn/end', { turn: 2, reason: { kind: 'completed' } })
+    await new Promise(resolve => setImmediate(resolve))
+    expect(engine.writes.map(row => row.scope)).toEqual([scope, scope])
+  } finally { await ctx.fiber.dispose() }
+})
+
+it('does not fall back to legacy memory for an installed copy with no grants', async () => {
+  const { ctx, engine } = await setup()
+  try {
+    const agent = agentWithSession(ctx, 'installed-no-access'); attach(ctx, agent)
+    ctx.provide('agentPresets', { composedPreset: () => 'installed', presetForSession: () => 'installed', memoryGrants: () => ({ read: [], write: [], automaticWrite: false }) } as never)
+    userTurn(agent, 'Do not access publisher memory')
+    await preStep(ctx, agent, agent.session.deriveMessages())
+    agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    await new Promise(resolve => setImmediate(resolve))
+    expect(engine.recalls).toEqual([]); expect(engine.writes).toEqual([])
+  } finally { await ctx.fiber.dispose() }
+})
+
+it('describes only granted scopes to native models and keeps deployment instructions stable without installed grants', async () => {
+  const { nativeMemoryInstructions } = await import('../src/native.ts')
+  const scope = { kind: 'workspace' as const, workspaceId: 'workspace-a' as WorkspaceId }
+  expect(nativeMemoryInstructions(scope, true, { read: [], write: [], automaticWrite: false })).toContain('no memory access')
+  const prompt = nativeMemoryInstructions(scope, true, { read: ['workspace'], write: [], automaticWrite: false })
+  expect(prompt).toContain('Allowed write scope: null')
+  expect(prompt).not.toContain('"kind":"global"')
+  expect(nativeMemoryInstructions(scope, true)).toContain('"scope":{"kind":"global"}')
+  expect(nativeMemoryInstructions(scope, false, { read: ['global'], write: [], automaticWrite: false })).toContain('Memory is disabled')
 })

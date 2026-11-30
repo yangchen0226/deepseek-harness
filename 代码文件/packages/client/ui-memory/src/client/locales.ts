@@ -2,6 +2,11 @@
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
+  correctionSource: '纠正来源', correctMemory: '追加纠正', closeCorrection: '收起纠正', correctionContent: '纠正后的内容', submitCorrection: '提交纠正', correctionHint: '追加带原条目引用的纠正记录，保留原文。服务受理不等于已入库，也不保证旧条目已停止召回', correctionUnsupported: '当前服务无法受理纠正',
+  exclude: '后续步骤不使用此条',
+  excluded: '后续步骤已排除此条',
+  excludeFailed: '未能排除；回合可能已结束，请核对后重试',
+  scopeUnknown: '范围未记录',
   workspaceProfileBasic: '工作区摘要',
   workspaceProfileInterests: '项目主题',
   workspaceProfileHabits: '工作方式',
@@ -16,7 +21,7 @@ export const zh = {
   memoryContent: '输入需要长期记住的事实或偏好',
   saveMemory: '保存记忆',
   saving: '正在提交…',
-  refresh: '刷新',
+  refresh: '刷新', export: '导出记忆',
   previousPage: '上一页',
   nextPage: '下一页',
   pageNumber: '第 {page} 页',
@@ -29,7 +34,7 @@ export const zh = {
   recallEmpty: '记忆已开启，本轮没有可用的相关内容',
   recallNone: '本轮尚未召回记忆',
   recallOff: '本轮记忆已关闭',
-  recallTurnOn: '开启记忆',
+  recallTurnOn: '为后续操作开启记忆',
   recallDegraded: '记忆服务未能完成召回，本轮未使用记忆内容',
   recallInspect: '查看记忆',
   writeAccepted: '本轮内容已提交给记忆服务',
@@ -88,6 +93,8 @@ export const zh = {
   hits: '被召回 {count} 次',
   forget: '删除这条记忆',
   forgetConfirm: '确认删除',
+  forgetConfirmImpact: '确认删除并使提案失效',
+  forgetImpact: '删除将使 {count} 个进化提案失去证据',
   forgetFailed: '删除失败，记忆仍在',
   profileEmpty: '还没有足够的记忆形成画像',
   profileUnsupported: '当前记忆后端不支持画像',
@@ -99,6 +106,7 @@ export const zh = {
   dockSwitchLabel: '此会话使用记忆',
   dockActiveHint: '已开启，切换模式后仍有效',
   dockMutedHint: '已关闭，直到你重新开启',
+  retentionTitle: '记忆留存', retentionHint: '设置这个集合保留记忆的天数；留空表示由你手动删除。', retentionDays: '保留天数', retentionIndefinite: '手动删除', saveRetention: '保存留存设置', retentionSaved: '留存设置已保存', retentionFailed: '留存设置未保存',
 } satisfies Record<string, string>
 
 /** The memory namespace key union. */
@@ -108,6 +116,11 @@ export type MemoryKey = keyof typeof zh
 export const NS = 'memory'
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
+  correctionSource: 'Correction source', correctMemory: 'Append correction', closeCorrection: 'Close correction', correctionContent: 'Corrected content', submitCorrection: 'Submit correction', correctionHint: 'Append a correction referencing this entry and retain the original. Acceptance does not confirm storage or guarantee the old entry is excluded from recall.', correctionUnsupported: 'This service cannot accept corrections',
+  exclude: 'Exclude from subsequent steps',
+  excluded: 'Excluded from subsequent steps',
+  excludeFailed: 'Could not exclude; the turn may have ended. Check before retrying.',
+  scopeUnknown: 'Scope not recorded',
   workspaceProfileBasic: 'Workspace summary',
   workspaceProfileInterests: 'Project topics',
   workspaceProfileHabits: 'Working practices',
@@ -122,7 +135,7 @@ export const en = {
   memoryContent: 'Enter a fact or preference to remember',
   saveMemory: 'Save memory',
   saving: 'Submitting…',
-  refresh: 'Refresh',
+  refresh: 'Refresh', export: 'Export memories',
   previousPage: 'Previous',
   nextPage: 'Next',
   pageNumber: 'Page {page}',
@@ -194,6 +207,8 @@ export const en = {
   hits: 'Recalled {count} times',
   forget: 'Delete this memory',
   forgetConfirm: 'Confirm delete',
+  forgetConfirmImpact: 'Confirm delete and invalidate proposals',
+  forgetImpact: 'Deleting this will remove evidence from {count} evolution proposals',
   forgetFailed: 'Delete failed; the memory is still stored',
   profileEmpty: 'Not enough memories to form a profile yet',
   profileUnsupported: 'This memory backend does not support profiles',
@@ -205,4 +220,5 @@ export const en = {
   dockSwitchLabel: 'Use memory in this session',
   dockActiveHint: 'Enabled across mode changes',
   dockMutedHint: 'Off until you enable it again',
+  retentionTitle: 'Memory retention', retentionHint: 'Choose how many days this collection keeps memories; leave it empty to delete them manually.', retentionDays: 'Retention days', retentionIndefinite: 'Manual deletion', saveRetention: 'Save retention', retentionSaved: 'Retention settings saved', retentionFailed: 'Retention settings were not saved',
 } satisfies Record<MemoryKey, string>

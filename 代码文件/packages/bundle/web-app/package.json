@@ -211,7 +211,16 @@
     "@deepseek-ai/dsh-workspace-changes": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "commander": "^15.0.0",
-    "open": "^11.0.2"
+    "open": "^11.0.2",
+    "@deepseek-ai/dsh-api-agent-center-controller": "workspace:*",
+    "@deepseek-ai/dsh-execution-records": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-agent-center": "workspace:*",
+    "@deepseek-ai/dsh-knowledge": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-knowledge": "workspace:*",
+    "@deepseek-ai/dsh-agent-evolution": "workspace:*",
+    "@deepseek-ai/dsh-agent-plaza": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-agent-plaza": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-home": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

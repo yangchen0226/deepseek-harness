@@ -105,6 +105,9 @@
     "@deepseek-ai/dsh-user-approval": "workspace:*",
     "@deepseek-ai/dsh-user-questions": "workspace:*",
     "@deepseek-ai/dsh-web": "workspace:*",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@deepseek-ai/dsh-api-agent-center-controller": "workspace:*",
+    "@deepseek-ai/dsh-agent-evolution": "workspace:*",
+    "@deepseek-ai/dsh-knowledge": "workspace:*"
   }
 }

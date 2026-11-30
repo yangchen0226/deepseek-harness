@@ -269,7 +269,7 @@ describe.each(MODE === 'record' ? ['deepseek-official'] : ['deepseek-official', 
       switch (event.type) {
         case 'feedback/record': return [{ type: event.type, text: event.data.text }]
         case 'feedback/message-put': return [{
-          type: event.type, rating: event.data.item.rating, note: event.data.item.note, category: event.data.item.category,
+          type: event.type, rating: event.data.item.rating, note: (event.data.item as { note?: string }).note, category: event.data.item.category,
         }]
         case 'feedback/message-delete': return [{ type: event.type }]
         default: return []

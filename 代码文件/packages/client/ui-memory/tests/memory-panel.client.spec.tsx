@@ -24,6 +24,7 @@ function idleActions(overrides: Partial<MemoryPanelActions> = {}): MemoryPanelAc
     profile: () => Promise.resolve({ kind: 'ok', value: { sections: {}, degraded: false } }),
     forget: () => Promise.resolve({ kind: 'ok', value: { removed: 1 } }),
     mute: () => Promise.resolve({ kind: 'ok', value: { muted: true } }),
+    health: () => Promise.resolve({ kind: 'ok', value: { reachable: true } }),
     ...overrides,
   }
 }
@@ -231,4 +232,21 @@ describe('MemoryPanel profile', () => {
     openView(en.viewProfile)
     expect(await screen.findByText(en.degraded)).toBeDefined()
   })
+})
+
+it('retains correction text and prevents a second submission after an unknown result', async () => {
+  const correct = vi.fn<NonNullable<MemoryPanelActions['correct']>>().mockResolvedValue({ kind: 'failed', message: 'connection lost' })
+  renderPanel(undefined, idleActions({ correct, list: async () => ({ kind: 'ok', value: { items: [ENTRY], total: 1, degraded: false, canForget: false } }) }))
+  openView(en.viewLibrary)
+  fireEvent.click(await screen.findByRole('button', { name: en.correctMemory }))
+  fireEvent.change(screen.getByLabelText(en.correctionContent), { target: { value: 'Use npm for this project' } })
+  fireEvent.click(screen.getByRole('button', { name: en.submitCorrection }))
+  await screen.findByText(en.writeUnknown)
+  expect(correct).toHaveBeenCalledWith(ENTRY.id, 'Use npm for this project')
+  expect(screen.getByRole('button', { name: en.submitCorrection })).toHaveProperty('disabled', true)
+  expect(screen.getByLabelText(en.correctionContent)).toHaveProperty('value', 'Use npm for this project')
+  fireEvent.click(screen.getByRole('button', { name: en.closeCorrection }))
+  fireEvent.click(screen.getByRole('button', { name: en.correctMemory }))
+  expect(screen.getByRole('button', { name: en.submitCorrection })).toHaveProperty('disabled', true)
+  expect(correct).toHaveBeenCalledTimes(1)
 })

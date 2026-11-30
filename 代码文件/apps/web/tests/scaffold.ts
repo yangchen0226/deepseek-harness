@@ -591,6 +591,8 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     ...mode === 'record' || options.deepSeekMissingCredential === true
       ? []
       : [{ id: 'agent-default-model', config: { provider: 'deepseek-official', model: 'deepseek-v4-flash' } }],
+    // Keyless replay must not resolve local MemoryBear credentials or sample network latency.
+    ...mode === 'record' ? [] : [{ id: 'memory-bear', disabled: true }, { insert: [{ id: 'replay-memory', name: new URL('./fixtures/memory-unavailable.mjs', import.meta.url).href }] }],
     ...extraOverlayPatches,
     { id: 'agent-preset-registry', config: { default: 'standard' } },
     { id: 'session-persistence-jsonl', config: { root: persistenceRoot } },

@@ -3,6 +3,8 @@ import type { EntryOptions, JsExpr } from '@deepseek-ai/cordis-plugin-loader'
 
 /** Identity, display fields and child Cordis plugins of one preset. */
 export interface PresetDefinition {
+  /** Durable version identity supplied by an installed-version owner. */
+  readonly versionId?: string
   readonly id: string
   readonly name?: string
   readonly description?: string

@@ -1,0 +1,3457 @@
+(function () {
+  'use strict';
+
+  var D = window.DSH;
+  if (!D) return;
+  var E = D.esc;
+  var I = D.icon;
+
+  var MOTION_KEY = 'dsh-replica.setting.reduce-motion';
+  var PENDING_CONTEXT_KEY = 'dsh-replica-pending-sb-context';
+  var SB_SESSIONS_KEY = 'dsh-replica.sb-sessions.v1';
+  var SB_ACTIVE_ID_KEY = 'dsh-replica.sb-active-id';
+  var GLOBAL_MEMORY_KEY = 'dsh-replica.global-memory.v2';
+
+  var CAPABILITY_TABS = [
+    {
+      id: 'organize-docs',
+      title: '处理文件与纪要',
+      desc: '初筛候选人简历、整理会议待办或草拟客服回复',
+      bubble: '把文件交给我，先整理出一版供你核对 ✨',
+      materialShift: -0.22,
+      glowPrimary: [14, 148, 242],
+      glowSecondary: [79, 82, 245],
+      placeholder: '拖入简历、会议记录或业务资料，说明你想整理的内容…',
+      starter: '帮我按产品经理岗位要求初筛这批候选人简历，附上原文依据并标出待核实问题',
+      starters: [
+        { id: 'hr-instant', label: '初筛产品经理候选人简历', tag: '附示例简历', prompt: '请对照《产品经理岗位说明书 v3》初筛这批候选人简历，列出推荐理由对应的简历原文，信息不全处标为待面试核实', files: ['产品经理候选人简历包_12份.pdf'] },
+        { id: 'admin-instant', label: '整理周会记录与待办清单', tag: '会议录音转写', prompt: '请整理这份周会录音转写稿，提取会议决议、待办事项、负责人与截止日期，未明确负责人的事项请单独标出', files: ['人事行政周会记录_1127.md'] },
+        { id: 'mall-instant', label: '草拟包装破损售后回复', tag: '售后工单', prompt: '买家反馈收到的保温杯礼盒外箱挤压变形并询问现金赔偿，请结合商品服务说明与内部补偿标准拟定客服回复草稿', files: ['商品服务说明.md', '售后补偿标准（内部参考）.xlsx'] },
+        { id: 'scan-edge', label: '核对含扫描件的会议资料', tag: '异常文件识别', prompt: '请汇总周会记录与附件中的执行要求，无法识别文字的附件请如实说明', files: ['人事行政周会记录_1127.md', '扫描件附件_无文本层.pdf'] }
+      ],
+      svg: '<svg class="icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.8 5.6A1.8 1.8 0 0 1 4.6 3.8h3.5l1.6 1.8h5.7a1.8 1.8 0 0 1 1.8 1.8v7.2a1.8 1.8 0 0 1-1.8 1.8H4.6a1.8 1.8 0 0 1-1.8-1.8V5.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.4 10.2h7.2M6.4 13.1h4.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>'
+    },
+    {
+      id: 'build-partner',
+      title: '配置数字同事',
+      desc: '按部门规范分担招聘初筛、会议跟进与客户咨询',
+      bubble: '为你配置熟悉团队规则的日常助手 🤝',
+      materialShift: 0.45,
+      glowPrimary: [88, 76, 248],
+      glowSecondary: [139, 62, 246],
+      placeholder: '描述希望数字同事协助的日常工作、参考制度与需要你把关的环节…',
+      starter: '帮我配置一位产品岗招聘初筛助手，按岗位说明书整理推荐名单记入评估表，发送面试邀请前交我确认',
+      starters: [
+        { id: 'recruit-partner', label: '招聘简历初筛助手', tag: '人事', prompt: '帮我配置一位负责产品经理岗位的招聘初筛助手，每条推荐附上简历原文依据并记入《招聘评估系统》，对外发送面试通知前由我确认' },
+        { id: 'meeting-partner', label: '部门例会跟进秘书', tag: '行政', prompt: '帮我配置一位例会跟进秘书，自动整理会议决议与待办事项记入《会议待办与行政事务》，群内提醒前由我确认' },
+        { id: 'mall-partner', label: '商品咨询与售后客服助手', tag: '商城', prompt: '帮我配置一位商城客服助手，常规商品参数直接引用说明回复，售后补偿参照内部标准拟定草稿并交值班主管确认' }
+      ],
+      svg: '<svg class="icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="6.8" r="2.9" stroke="currentColor" stroke-width="1.5"/><path d="M3.6 16.2c.55-2.6 2.5-4.1 4.9-4.1s4.35 1.5 4.9 4.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15.2 4.2v3.2M13.6 5.8h3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+    },
+    {
+      id: 'build-app',
+      title: '新建业务应用',
+      desc: '创建候选人评估、会议待办或售后工单管理页面',
+      bubble: '快速搭建团队共享的业务记录与审批页面 📊',
+      materialShift: -0.38,
+      glowPrimary: [24, 98, 248],
+      glowSecondary: [92, 72, 246],
+      placeholder: '描述你想搭建的业务管理页面、主要字段与流转状态…',
+      starter: '帮我搭建一个商城售后工单与商品问答页面，支持客服回复核对、工单状态跟踪与补偿审批',
+      starters: [
+        { id: 'recruit-app', label: '招聘候选人评估系统', tag: '人事', prompt: '帮我构建一个招聘评估系统，供人事与用人部门使用，支持候选人档案、岗位评分规则与复核状态流转' },
+        { id: 'admin-app', label: '会议待办与物资领用表', tag: '行政', prompt: '帮我构建一个部门会议待办与办公物资领用应用，支持待办事项负责人跟进与日常物资申领登记' },
+        { id: 'mall-app', label: '商品咨询与售后工单系统', tag: '商城', prompt: '帮我构建一个商城商品咨询与售后工单系统，支持公开知识引用、内部补偿标准参考与工单审批' }
+      ],
+      svg: '<svg class="icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.8" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.8" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.8" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.8" stroke="currentColor" stroke-width="1.5"/></svg>'
+    }
+  ];
+
+  var DEFAULT_GLOW_PRIMARY = [36, 99, 245];
+  var DEFAULT_GLOW_SECONDARY = [118, 68, 246];
+  var DEFAULT_PLACEHOLDER = '描述你想完成的目标，可拖入文档、表格或输入 @ 引用知识…';
+
+  var GREETING_LINES = [
+    '嗨！有什么想落地的想法？',
+    '一句话或拖入资料都能直接开始 ✨',
+    '简单问题直接答，复杂目标我会在会话里协同推进'
+  ];
+
+  var SAMPLE_FILES_META = [
+    { name: '产品经理候选人简历包_12份.pdf', detail: 'PDF · 12 份候选人简历', unreadable: false },
+    { name: '人事行政周会记录_1127.md', detail: '会议记录 · 2,860 字', unreadable: false },
+    { name: '商品服务说明.md', detail: '公开文档 · 可直接引用', unreadable: false },
+    { name: '售后补偿标准（内部参考）.xlsx', detail: '内部文档 · 不对外展示原文', unreadable: false },
+    { name: '扫描件附件_无文本层.pdf', detail: '扫描件 · 无可提取文字', unreadable: true }
+  ];
+
+  var KNOWLEDGE_DOCS = [
+    { id: 'doc-jd', kind: '企业知识', label: '产品经理岗位说明书 v3', docKey: 'jd' },
+    { id: 'doc-minutes', kind: '企业知识', label: '人事行政周会纪要', docKey: 'minutes' },
+    { id: 'doc-leave', kind: '企业知识', label: '员工休假管理办法', docKey: 'leave' },
+    { id: 'doc-appspec', kind: '企业知识', label: '企业应用发布与权限规范 v2.1', docKey: 'appspec' }
+  ];
+
+  var DEFAULT_MEMORY_SEEDS = [
+    { id: 'gm-1', kind: '长期记忆', status: 'confirmed', label: '汇报先给结论，再列风险与行动', allowed: true },
+    { id: 'gm-2', kind: '长期记忆', status: 'confirmed', label: '我负责产品设计与跨部门协作', allowed: true },
+    { id: 'gm-3', kind: '长期记忆', status: 'confirmed', label: '招聘初筛要保留原文依据', allowed: true },
+    { id: 'gm-4', kind: '长期记忆', status: 'pending', label: '会议行动项写明负责人和期限', allowed: false, lockReason: '待确认' },
+    { id: 'gm-5', kind: '长期记忆', status: 'conflict', label: '周报使用简版还是详细版', allowed: false, lockReason: '冲突待核对' }
+  ];
+
+  function isUnreadableFile(name) {
+    return /无文本层|扫描件|损坏/.test(String(name || ''));
+  }
+
+  function getReferenceCatalog() {
+    var selectable = [];
+    var locked = [];
+    var loadedFromStore = false;
+    try {
+      var raw = JSON.parse(D.read(GLOBAL_MEMORY_KEY, '{}') || '{}');
+      if (raw && Array.isArray(raw.added) && raw.added.length) {
+        loadedFromStore = true;
+        raw.added.slice(0, 5).forEach(function (m) {
+          var ok = m.status === 'confirmed' && (!Array.isArray(m.allowedAgents) || m.allowedAgents.indexOf('Super Bear') >= 0);
+          if (ok) selectable.push({ id: m.id, kind: '长期记忆', label: m.title });
+          else locked.push({ id: m.id, label: m.title, reason: m.status === 'conflict' ? '冲突待核对' : '待确认' });
+        });
+      }
+    } catch (err) { /* fallback to seed memories */ }
+
+    DEFAULT_MEMORY_SEEDS.forEach(function (seed) {
+      if (selectable.some(function (s) { return s.label === seed.label; }) || locked.some(function (l) { return l.label === seed.label; })) return;
+      if (seed.allowed && seed.status === 'confirmed') selectable.push({ id: seed.id, kind: '长期记忆', label: seed.label });
+      else locked.push({ id: seed.id, label: seed.label, reason: seed.lockReason || '待确认' });
+    });
+
+    KNOWLEDGE_DOCS.forEach(function (doc) { selectable.push(doc); });
+    return { selectable: selectable, locked: locked, loadedFromStore: loadedFromStore };
+  }
+
+  var state = {
+    activeTab: '',
+    hoveredTab: '',
+    attachments: [],
+    references: [],
+    lastStarterFilled: '',
+    slotGuardText: '',
+    focused: false,
+    submitting: false,
+    greetingIndex: 0,
+    bubbleText: '',
+    pointerX: 0,
+    pointerY: 0,
+    typingCaretX: 0
+  };
+
+  var stageController = null;
+  var blinkTimer = 0;
+  var waveTimer = 0;
+  var happyTimer = 0;
+  var bubbleTimer = 0;
+  var listenersBound = false;
+
+  function isReducedMotion() {
+    var stored = D.read(MOTION_KEY, '');
+    if (stored === '1') return true;
+    if (stored === '0') return false;
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function currentWorkspace() {
+    return D.read('dsh-replica-workspace', '默认工作区');
+  }
+
+  function tabById(id) {
+    for (var i = 0; i < CAPABILITY_TABS.length; i++) {
+      if (CAPABILITY_TABS[i].id === id) return CAPABILITY_TABS[i];
+    }
+    return null;
+  }
+
+  function boltSvg() {
+    return '<svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8.8 1.8 3.6 8.6h4.1l-.5 5.6 5.2-6.8H8.3l.5-5.6Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>';
+  }
+
+  function atSvg() {
+    return '<svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.4" stroke="currentColor" stroke-width="1.35"/><path d="M10.4 8v1.1a1.6 1.6 0 0 0 3.2 0V8a5.6 5.6 0 1 0-2.2 4.45" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>';
+  }
+
+  function upArrowSvg() {
+    return '<svg class="icon" width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 14.2V4.2M4.6 8.4 9 4l4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  /* ---- Studio 2.5D Soft-3D Shaded Interactive Zaizai Bear SVG Rig ---- */
+  function renderInteractiveBearSvg() {
+    return (
+      '<svg class="sb-bear-svg" id="sb-bear-svg" viewBox="0 0 244 232" fill="none" aria-hidden="true">' +
+        '<defs>' +
+          '<radialGradient id="sbBearHeadGrad" cx="35%" cy="23%" r="74%">' +
+            '<stop offset="0%" stop-color="#3868B6"/>' +
+            '<stop offset="42%" stop-color="#1C3D7A"/>' +
+            '<stop offset="82%" stop-color="#112754"/>' +
+            '<stop offset="100%" stop-color="#0B1938"/>' +
+          '</radialGradient>' +
+          '<linearGradient id="sbBearLeftWaveRim" x1="40" y1="54" x2="114" y2="128" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#60A5FA" stop-opacity="0.50"/>' +
+            '<stop offset="38%" stop-color="#3B82F6" stop-opacity="0.09"/>' +
+            '<stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="sbBearRightWaveRim" x1="204" y1="62" x2="130" y2="132" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#A78BFA" stop-opacity="0.48"/>' +
+            '<stop offset="40%" stop-color="#818CF8" stop-opacity="0.09"/>' +
+            '<stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="sbBearEarGrad" cx="34%" cy="28%" r="70%">' +
+            '<stop offset="0%" stop-color="#335FA9"/>' +
+            '<stop offset="65%" stop-color="#18356B"/>' +
+            '<stop offset="100%" stop-color="#0D1E42"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="sbBearInnerEar" cx="44%" cy="34%" r="68%">' +
+            '<stop offset="0%" stop-color="#F64842"/>' +
+            '<stop offset="74%" stop-color="#DA2924"/>' +
+            '<stop offset="100%" stop-color="#AA1915"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="sbBearPawGrad" cx="34%" cy="26%" r="74%">' +
+            '<stop offset="0%" stop-color="#3562AE"/>' +
+            '<stop offset="58%" stop-color="#193870"/>' +
+            '<stop offset="100%" stop-color="#0D2045"/>' +
+          '</radialGradient>' +
+          '<linearGradient id="sbBearShirtGrad" x1="122" y1="142" x2="122" y2="222" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#FFFFFF"/>' +
+            '<stop offset="58%" stop-color="#F4F7FE"/>' +
+            '<stop offset="100%" stop-color="#DDE6FA"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="sbBearSleeveLeftGrad" x1="38" y1="134" x2="86" y2="176" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#FFFFFF"/>' +
+            '<stop offset="100%" stop-color="#E1ECFC"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="sbBearSleeveRightGrad" x1="158" y1="148" x2="196" y2="190" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#FBFDFF"/>' +
+            '<stop offset="100%" stop-color="#DCE4FA"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="sbBearMuzzleGrad" cx="45%" cy="30%" r="68%">' +
+            '<stop offset="0%" stop-color="#FFDCBE"/>' +
+            '<stop offset="66%" stop-color="#FFC199"/>' +
+            '<stop offset="100%" stop-color="#EDA479"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="sbBearNoseGrad" cx="38%" cy="28%" r="68%">' +
+            '<stop offset="0%" stop-color="#4A3E3D"/>' +
+            '<stop offset="56%" stop-color="#1D1717"/>' +
+            '<stop offset="100%" stop-color="#0D0A0A"/>' +
+          '</radialGradient>' +
+          '<linearGradient id="sbBearGlassesGrad" x1="78" y1="46" x2="166" y2="124" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#FF5E57"/>' +
+            '<stop offset="46%" stop-color="#E62E29"/>' +
+            '<stop offset="100%" stop-color="#B91B17"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="sbLensSheen" x1="0%" y1="0%" x2="100%" y2="100%">' +
+            '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>' +
+            '<stop offset="46%" stop-color="#FFFFFF" stop-opacity="0.03"/>' +
+            '<stop offset="100%" stop-color="#93C5FD" stop-opacity="0.09"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="sbTorsoFadeMaskGrad" x1="0" y1="148" x2="0" y2="223" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>' +
+            '<stop offset="56%" stop-color="#FFFFFF" stop-opacity="1"/>' +
+            '<stop offset="84%" stop-color="#FFFFFF" stop-opacity="0.48"/>' +
+            '<stop offset="99%" stop-color="#FFFFFF" stop-opacity="0"/>' +
+          '</linearGradient>' +
+          '<mask id="sbTorsoFadeMask">' +
+            '<rect x="0" y="0" width="244" height="226" fill="url(#sbTorsoFadeMaskGrad)"/>' +
+          '</mask>' +
+          '<filter id="sbGlassesShadow" x="-14%" y="-12%" width="128%" height="130%">' +
+            '<feDropShadow dx="0" dy="3.4" stdDeviation="2.5" flood-color="#061028" flood-opacity="0.32"/>' +
+          '</filter>' +
+          '<filter id="sbPawShadow" x="-16%" y="-16%" width="132%" height="136%">' +
+            '<feDropShadow dx="-2" dy="4" stdDeviation="3.2" flood-color="#0B1D48" flood-opacity="0.18"/>' +
+          '</filter>' +
+        '</defs>' +
+
+        '<g mask="url(#sbTorsoFadeMask)">' +
+          '<path d="M 73,147 C 88,141 160,141 175,147 C 185,163 189,191 188,222 L 60,222 C 59,191 63,163 73,147 Z" fill="url(#sbBearShirtGrad)" stroke="#DAE5F6" stroke-width="0.9"/>' +
+          '<ellipse cx="124" cy="154" rx="43" ry="9.5" fill="#102552" opacity="0.13"/>' +
+          '<path d="M 96,147 Q 124,160 152,147" stroke="#D2DFF3" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
+
+          /* Articulated Waving Right Arm (viewer-left, clearly unobstructed) */
+          '<g class="sb-bear-wave-arm" id="sb-bear-wave-arm">' +
+            '<path d="M 18,130 C 11,118 14,104 23,102 C 27.2,101 30.5,104.2 32,108 C 32.2,99.5 37.8,95.5 43.2,97 C 47,98 49.2,102.2 49.5,106.2 C 52.5,101 58.5,100.8 61.8,105.5 C 64.2,109.2 63.5,114.5 61.2,119 C 65.2,117.5 69.2,120.2 69.5,125 C 69.8,132 64,140.5 56.5,147.5 L 36.5,151.5 C 27.2,145.5 21.5,137.8 18,130 Z" fill="url(#sbBearPawGrad)"/>' +
+            '<path d="M 32,108 L 34,118 M 49.3,106.2 L 48.6,116.5 M 61,118.5 L 58.2,125.5" stroke="#0B1C3F" stroke-width="1.4" stroke-linecap="round" opacity="0.45"/>' +
+            '<ellipse cx="43.5" cy="127" rx="9" ry="7.2" transform="rotate(-20 43.5 127)" fill="#2E59A3" opacity="0.40"/>' +
+            '<path d="M 35,144 C 45,135 60,133 72,139 L 85,168 C 69,175 50,171 40,157 Z" fill="url(#sbBearSleeveLeftGrad)" stroke="#D8E4F6" stroke-width="0.9"/>' +
+          '</g>' +
+
+          /* Tucked 3D Left Arm (viewer-right) */
+          '<g id="sb-bear-rest-arm" filter="url(#sbPawShadow)">' +
+            '<path d="M 165,148 C 180,151 192,163 197,179 C 187,185 174,185 164,179 Z" fill="url(#sbBearSleeveRightGrad)" stroke="#D8E3F6" stroke-width="0.9"/>' +
+            '<ellipse cx="172" cy="188" rx="20" ry="15.5" transform="rotate(-10 172 188)" fill="url(#sbBearPawGrad)"/>' +
+            '<ellipse cx="168" cy="183" rx="11" ry="6" transform="rotate(-10 168 183)" fill="#3B69B8" opacity="0.32"/>' +
+          '</g>' +
+        '</g>' +
+
+        '<g id="sb-bear-head-group">' +
+          '<g transform="translate(4 0) rotate(-2.4 120 96)">' +
+            '<g id="sb-bear-ears">' +
+              '<circle cx="72" cy="44" r="23.8" fill="url(#sbBearEarGrad)"/>' +
+              '<circle cx="73.5" cy="46" r="13.2" fill="url(#sbBearInnerEar)"/>' +
+              '<circle cx="168" cy="44" r="23.8" fill="url(#sbBearEarGrad)"/>' +
+              '<circle cx="166.5" cy="46" r="13.2" fill="url(#sbBearInnerEar)"/>' +
+            '</g>' +
+
+            '<path d="M 120,32 C 166,32 196.5,57.5 198.5,98 C 200.5,133.5 171.5,155.5 120,155.5 C 68.5,155.5 39.5,133.5 41.5,98 C 43.5,57.5 74,32 120,32 Z" fill="url(#sbBearHeadGrad)"/>' +
+            '<path d="M 120,32 C 166,32 196.5,57.5 198.5,98 C 200.5,133.5 171.5,155.5 120,155.5 C 68.5,155.5 39.5,133.5 41.5,98 C 43.5,57.5 74,32 120,32 Z" fill="url(#sbBearLeftWaveRim)"/>' +
+            '<path d="M 120,32 C 166,32 196.5,57.5 198.5,98 C 200.5,133.5 171.5,155.5 120,155.5 C 68.5,155.5 39.5,133.5 41.5,98 C 43.5,57.5 74,32 120,32 Z" fill="url(#sbBearRightWaveRim)"/>' +
+
+            '<g id="sb-bear-face">' +
+              '<g class="sb-bear-eyes-open">' +
+                '<ellipse cx="93.5" cy="88" rx="16.8" ry="18.6" fill="#FFFFFF"/>' +
+                '<ellipse cx="146.5" cy="88" rx="16.8" ry="18.6" fill="#FFFFFF"/>' +
+                '<g id="sb-bear-pupils">' +
+                  '<circle cx="97.2" cy="89.5" r="6.4" fill="#131722"/>' +
+                  '<circle cx="95.0" cy="87.0" r="2.15" fill="#FFFFFF"/>' +
+                  '<circle cx="99.4" cy="91.8" r="0.95" fill="#FFFFFF" opacity="0.86"/>' +
+                  '<circle cx="142.8" cy="89.5" r="6.4" fill="#131722"/>' +
+                  '<circle cx="140.6" cy="87.0" r="2.15" fill="#FFFFFF"/>' +
+                  '<circle cx="145.0" cy="91.8" r="0.95" fill="#FFFFFF" opacity="0.86"/>' +
+                '</g>' +
+                '<g class="sb-bear-eyelids">' +
+                  '<ellipse cx="93.5" cy="88" rx="17.3" ry="19.1" fill="#193873"/>' +
+                  '<ellipse cx="146.5" cy="88" rx="17.3" ry="19.1" fill="#193873"/>' +
+                '</g>' +
+              '</g>' +
+
+              '<g class="sb-bear-eyes-happy">' +
+                '<path d="M 82.5,90 Q 93.5,77.5 104.5,90" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" fill="none"/>' +
+                '<path d="M 135.5,90 Q 146.5,77.5 157.5,90" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" fill="none"/>' +
+              '</g>' +
+
+              '<ellipse cx="120" cy="115.5" rx="26.8" ry="20.6" fill="url(#sbBearMuzzleGrad)"/>' +
+              '<path class="sb-bear-mouth-calm" d="M 114.5,113.5 Q 120.8,119.4 126.8,111" stroke="#221817" stroke-width="2.65" stroke-linecap="round" fill="none"/>' +
+              '<g class="sb-bear-mouth-happy">' +
+                '<path d="M 110,111.5 Q 120,126 130,111.5 Z" fill="#8F1D1D"/>' +
+                '<path d="M 114,117.5 Q 120,123 126,117.5" fill="#FF7B74"/>' +
+              '</g>' +
+
+              '<ellipse cx="120" cy="100" rx="10.4" ry="7.3" fill="url(#sbBearNoseGrad)"/>' +
+              '<ellipse cx="117.2" cy="97.8" rx="3.2" ry="1.65" transform="rotate(-12 117.2 97.8)" fill="#FFFFFF" opacity="0.68"/>' +
+            '</g>' +
+
+            '<g id="sb-bear-glasses" filter="url(#sbGlassesShadow)">' +
+              '<circle cx="82" cy="85" r="29.5" fill="url(#sbLensSheen)"/>' +
+              '<circle cx="158" cy="85" r="29.5" fill="url(#sbLensSheen)"/>' +
+              '<path d="M 42.5,83 L 50,84 M 190,84 L 197.5,83" stroke="#C8221D" stroke-width="6.2" stroke-linecap="round"/>' +
+              '<path d="M 111.5,85 Q 120,81.8 128.5,85" stroke="url(#sbBearGlassesGrad)" stroke-width="8.8" stroke-linecap="round" fill="none"/>' +
+              '<circle cx="82" cy="85" r="32.4" stroke="url(#sbBearGlassesGrad)" stroke-width="9.0" fill="none"/>' +
+              '<circle cx="158" cy="85" r="32.4" stroke="url(#sbBearGlassesGrad)" stroke-width="9.0" fill="none"/>' +
+              '<path d="M 60.5,62.5 A 30.5,30.5 0 0 1 101.5,60.5" stroke="#FF948E" stroke-width="1.7" stroke-linecap="round" opacity="0.62" fill="none"/>' +
+              '<path d="M 136.5,62.5 A 30.5,30.5 0 0 1 177.5,60.5" stroke="#FF948E" stroke-width="1.7" stroke-linecap="round" opacity="0.62" fill="none"/>' +
+            '</g>' +
+          '</g>' +
+        '</g>' +
+      '</svg>'
+    );
+  }
+
+  function renderContextChips() {
+    var chips = [];
+    var tab = tabById(state.activeTab);
+    if (tab) {
+      chips.push(
+        '<span class="sb-context-chip sb-context-chip-intent">' +
+          '<span>方向：' + E(tab.title) + '</span>' +
+          '<button type="button" aria-label="取消能力方向" data-sb-action="clear-tab">' + I('x', 10) + '</button>' +
+        '</span>'
+      );
+    }
+    state.attachments.forEach(function (name, idx) {
+      var bad = isUnreadableFile(name);
+      chips.push(
+        '<span class="sb-context-chip' + (bad ? ' sb-context-chip-warn' : '') + '" title="' + E(bad ? '预检提示：该文件无可提取文本层，发送后将诚实提示降级处理' : name) + '">' +
+          I('paperclip-outline', 12) +
+          '<span>' + E(name) + (bad ? ' · 待识别文本' : '') + '</span>' +
+          '<button type="button" aria-label="移除资料 ' + E(name) + '" data-sb-action="remove-file" data-index="' + idx + '">' + I('x', 10) + '</button>' +
+        '</span>'
+      );
+    });
+    state.references.forEach(function (ref, idx) {
+      chips.push(
+        '<span class="sb-context-chip">' +
+          atSvg() +
+          '<span>' + E(ref.label) + '</span>' +
+          '<button type="button" aria-label="移除引用 ' + E(ref.label) + '" data-sb-action="remove-ref" data-index="' + idx + '">' + I('x', 10) + '</button>' +
+        '</span>'
+      );
+    });
+    return chips.join('');
+  }
+
+  function renderStarterBar() {
+    var tab = tabById(state.activeTab);
+    if (!tab || !Array.isArray(tab.starters) || !tab.starters.length) return '';
+    return (
+      '<span class="sb-starter-label">场景起手式：</span>' +
+      tab.starters.map(function (st) {
+        return (
+          '<button type="button" class="sb-starter-chip" data-sb-action="fill-starter" data-tab-id="' + tab.id + '" data-starter-id="' + st.id + '">' +
+            '<span>' + E(st.label) + '</span>' +
+            (st.tag ? '<span class="sb-starter-tag">' + E(st.tag) + '</span>' : '') +
+          '</button>'
+        );
+      }).join('')
+    );
+  }
+
+  function syncContextBar() {
+    var bar = document.getElementById('sb-context-bar');
+    if (bar) {
+      var html = renderContextChips();
+      bar.innerHTML = html;
+      bar.hidden = !html;
+    }
+    var starterEl = document.getElementById('sb-starter-bar');
+    if (starterEl) {
+      var stHtml = renderStarterBar();
+      starterEl.innerHTML = stHtml;
+      starterEl.hidden = !stHtml;
+    }
+    syncSlotGuard();
+  }
+
+  function findUnfilledSlot(value) {
+    var m = /【([^】]{1,24})】/.exec(String(value || ''));
+    return m ? { full: m[0], name: m[1], index: m.index, length: m[0].length } : null;
+  }
+
+  function syncSlotGuard() {
+    var guard = document.getElementById('sb-slot-guard');
+    if (!guard) return;
+    if (!state.slotGuardText) {
+      guard.hidden = true;
+      guard.innerHTML = '';
+      return;
+    }
+    guard.hidden = false;
+    guard.innerHTML =
+      '<span>' + E(state.slotGuardText) + '</span>' +
+      '<span class="sb-slot-guard-actions">' +
+        '<button type="button" class="sb-slot-guard-btn" data-sb-action="focus-slot">填写该项</button>' +
+        '<button type="button" class="sb-slot-guard-btn" data-sb-action="submit-assumed">按默认假设直接发送</button>' +
+      '</span>';
+  }
+
+  function showBearBubble(text, durationMs) {
+    state.bubbleText = text || '';
+    var el = document.getElementById('sb-bear-bubble');
+    if (!el) return;
+    clearTimeout(bubbleTimer);
+    if (!text) {
+      el.hidden = true;
+      return;
+    }
+    el.querySelector('span:last-child').textContent = text;
+    el.hidden = false;
+    if (durationMs) {
+      bubbleTimer = window.setTimeout(function () {
+        if (el.isConnected) el.hidden = true;
+        state.bubbleText = '';
+      }, durationMs);
+    }
+  }
+
+  function triggerBearWave(happyDurationMs) {
+    if (isReducedMotion()) return;
+    var page = document.getElementById('sb-entry-page');
+    if (!page) return;
+    page.classList.remove('is-Waving');
+    void page.offsetWidth;
+    page.classList.add('is-Waving');
+    clearTimeout(waveTimer);
+    waveTimer = window.setTimeout(function () {
+      if (page.isConnected) page.classList.remove('is-Waving');
+    }, 1100);
+
+    if (happyDurationMs) {
+      page.classList.add('is-Happy');
+      clearTimeout(happyTimer);
+      happyTimer = window.setTimeout(function () {
+        if (page.isConnected) page.classList.remove('is-Happy');
+      }, happyDurationMs);
+    }
+  }
+
+  function scheduleNextBlink() {
+    clearTimeout(blinkTimer);
+    if (isReducedMotion()) return;
+    blinkTimer = window.setTimeout(function () {
+      var page = document.getElementById('sb-entry-page');
+      if (page && !document.hidden && !page.classList.contains('is-Happy')) {
+        page.classList.add('is-Blinking');
+        window.setTimeout(function () {
+          if (page.isConnected) page.classList.remove('is-Blinking');
+        }, 135);
+      }
+      if (document.getElementById('sb-entry-page')) scheduleNextBlink();
+    }, 3200 + Math.random() * 2600);
+  }
+
+  function syncSendButton() {
+    var input = document.getElementById('composer-input');
+    var btn = document.querySelector('.sb-send-btn');
+    if (!input || !btn) return;
+    var hasPayload = Boolean(input.value.trim()) || state.attachments.length > 0;
+    btn.disabled = Boolean(state.submitting);
+    btn.classList.toggle('is-empty', !hasPayload && !state.submitting);
+    btn.classList.toggle('is-sending', Boolean(state.submitting));
+    input.style.height = 'auto';
+    input.style.height = Math.min(200, Math.max(68, input.scrollHeight)) + 'px';
+  }
+
+  function renderEntry() {
+    var reduced = isReducedMotion();
+    var ws = currentWorkspace();
+    var activeTabObj = tabById(state.activeTab);
+    var placeholder = activeTabObj ? activeTabObj.placeholder : DEFAULT_PLACEHOLDER;
+    var chipsHtml = renderContextChips();
+    var starterHtml = renderStarterBar();
+
+    return (
+      '<section class="sb-entry-page' + (reduced ? ' sb-reduced-motion' : '') + '" id="sb-entry-page">' +
+        '<header class="sb-topbar">' +
+          '<button type="button" class="sb-top-action" data-sb-action="toggle-motion" aria-pressed="' + String(reduced) + '" title="切换界面动态效果">' +
+            boltSvg() +
+            '<span data-sb-motion-label>' + (reduced ? '已减少动效' : '减少动效') + '</span>' +
+          '</button>' +
+          '<span class="sb-top-divider" aria-hidden="true"></span>' +
+          '<button type="button" class="sb-top-action" data-action="right-toggle" aria-label="打开右侧边栏">' +
+            I('panel-right', 15) +
+            '<span>打开右侧边栏</span>' +
+          '</button>' +
+        '</header>' +
+        '<div class="sb-stage">' +
+          '<div class="sb-hero-visual" id="sb-hero-visual">' +
+            '<canvas class="sb-stage-canvas-back" id="sb-stage-canvas-back" aria-hidden="true"></canvas>' +
+            '<div class="sb-bear-bubble" id="sb-bear-bubble" hidden aria-live="polite">' +
+              '<span class="sb-bear-bubble-dot"></span><span></span>' +
+            '</div>' +
+            '<button type="button" class="sb-mascot-actor" data-sb-action="greet-bear" aria-label="与 Super Bear 仔仔熊互动">' +
+              '<span class="sb-mascot-float">' + renderInteractiveBearSvg() + '</span>' +
+            '</button>' +
+            '<canvas class="sb-stage-canvas-front" id="sb-stage-canvas-front" aria-hidden="true"></canvas>' +
+          '</div>' +
+          '<div class="sb-copy">' +
+            '<h1 class="sb-title">有什么工作想交给我？</h1>' +
+            '<p class="sb-subtitle">一句话描述目标或附上资料即可开始，常用流程可随时保存供团队复用</p>' +
+          '</div>' +
+          '<div class="sb-main-dock">' +
+            '<form class="sb-composer" id="sb-composer" data-sb-composer>' +
+              '<div class="sb-context-bar" id="sb-context-bar"' + (chipsHtml ? '' : ' hidden') + '>' + chipsHtml + '</div>' +
+              '<div class="sb-starter-bar" id="sb-starter-bar"' + (starterHtml ? '' : ' hidden') + '>' + starterHtml + '</div>' +
+              '<textarea id="composer-input" class="sb-composer-input" rows="2" aria-label="描述你想完成的目标" placeholder="' + E(placeholder) + '"></textarea>' +
+              '<div class="sb-slot-guard" id="sb-slot-guard" hidden></div>' +
+              '<div class="sb-composer-toolbar">' +
+                '<div class="sb-composer-tools">' +
+                  '<button type="button" class="sb-tool-pill" data-sb-action="add-material" aria-haspopup="menu">' +
+                    I('plus', 13) +
+                    '<span>添加资料</span>' +
+                  '</button>' +
+                  '<button type="button" class="sb-tool-pill product-workspace-selector" data-action="workspace-menu" title="' + E(ws) + '">' +
+                    I('folder', 14) +
+                    '<span class="selector-label">' + E(ws) + '</span>' +
+                    I('chevron-down', 11) +
+                  '</button>' +
+                  '<button type="button" class="sb-tool-pill" data-sb-action="cite-knowledge" aria-haspopup="menu">' +
+                    atSvg() +
+                    '<span>引用知识与记忆</span>' +
+                  '</button>' +
+                '</div>' +
+                '<div class="sb-composer-submit-area">' +
+                  '<span class="sb-enter-hint">Enter 发送</span>' +
+                  '<button type="submit" class="sb-send-btn is-empty" data-sb-action="send-entry" title="发送目标" aria-label="发送目标">' +
+                    upArrowSvg() +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+            '</form>' +
+            '<div class="sb-capability-tabs" role="tablist" aria-label="三大能力方向">' +
+              CAPABILITY_TABS.map(function (tab) {
+                var selected = state.activeTab === tab.id;
+                return (
+                  '<button type="button" role="tab" class="sb-cap-tab" data-sb-action="select-tab" data-tab-id="' + tab.id + '" aria-selected="' + String(selected) + '">' +
+                    '<span class="sb-cap-icon">' + tab.svg + '</span>' +
+                    '<span class="sb-cap-copy">' +
+                      '<span class="sb-cap-title">' + E(tab.title) + '</span>' +
+                      '<span class="sb-cap-desc">' + E(tab.desc) + '</span>' +
+                    '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<input type="file" id="sb-file-input" multiple hidden>' +
+      '</section>'
+    );
+  }
+
+  /* ==========================================================================
+   * Cinema4D-Style Ray-Shaded 3D Sphere Atlas + Z-Sorted 4-Layer Wave Engine
+   *   Layer 1: Far-Background Blurred Secondary Wave Arch & Distant Bokeh
+   *   Layer 2: Underside Perspective Matrix Curtain (clean spaced 3D ribs)
+   *   Layer 3: Hero Rolled 3D Tubular Sphere Crest (overlapping Z-sorted spheres!)
+   *   Layer 4: Beaded 3D Pearl-Necklace Starlight Orbits & Foreground Optical Bokeh
+   * ========================================================================== */
+
+  var SPHERE_ATLAS_CACHE = null;
+
+  function build3DSphereAtlas() {
+    if (SPHERE_ATLAS_CACHE) return SPHERE_ATLAS_CACHE;
+
+    // 8 studio-lit 3D clay/pearl sphere materials matching 1:1 reference crops
+    var MATERIALS = [
+      // 0: Ice-Sky Cyan (upper wave crest highlight spheres)
+      { name: 'iceCyan',      hi: [208, 250, 255], mid: [18, 184, 255],  sh: [6, 62, 178],   rim: [155, 236, 255], spec: 0.62 },
+      // 1: Cerulean Azure (main bright blue wave dome spheres)
+      { name: 'cerulean',     hi: [164, 224, 255], mid: [16, 122, 252],  sh: [6, 36, 142],   rim: [118, 198, 255], spec: 0.56 },
+      // 2: Royal Cobalt (deep saturated electric blue core spheres)
+      { name: 'royalCobalt',  hi: [132, 184, 255], mid: [28, 72, 240],   sh: [7, 19, 104],   rim: [96, 152, 255],  spec: 0.52 },
+      // 3: Iris Indigo (blue-to-purple transition spheres)
+      { name: 'irisIndigo',   hi: [168, 176, 255], mid: [78, 56, 242],   sh: [22, 11, 108],  rim: [142, 148, 255], spec: 0.50 },
+      // 4: Vivid Violet (rich purple braided-rope & inner fold spheres)
+      { name: 'vividViolet',  hi: [216, 180, 255], mid: [126, 56, 242],  sh: [42, 12, 118],  rim: [192, 145, 255], spec: 0.50 },
+      // 5: Soft Lavender (pearlescent lavender-periwinkle stream spheres)
+      { name: 'softLavender', hi: [250, 244, 255], mid: [182, 162, 252], sh: [92, 74, 206],  rim: [235, 228, 255], spec: 0.58 },
+      // 6: Coral Crimson (signature brand red/coral 3D spheres)
+      { name: 'coralCrimson', hi: [255, 206, 212], mid: [246, 62, 78],   sh: [128, 14, 32],  rim: [255, 156, 168], spec: 0.58 },
+      // 7: Pearl White (glowing orbital & crest-rim micro-pearls)
+      { name: 'pearlWhite',   hi: [255, 255, 255], mid: [228, 244, 255], sh: [148, 186, 248], rim: [255, 255, 255], spec: 0.75 }
+    ];
+
+    var SIZE = 64;
+    var HALF = SIZE * 0.5;
+    var R_SHARP = 20; // leaves 12px padding around sphere for lossless Gaussian DoF blur!
+
+    // Normalized top-left studio key light L = (-0.46, -0.54, 0.704)
+    var lx = -0.46, ly = -0.54, lz = 0.704;
+    // Halfway vector H between L and View (0, 0, 1)
+    var hx = -0.258, hy = -0.303, hz = 0.917;
+
+    function renderSharpSphere(mat) {
+      var c = document.createElement('canvas');
+      c.width = SIZE;
+      c.height = SIZE;
+      var ctx = c.getContext('2d');
+      var img = ctx.createImageData(SIZE, SIZE);
+      var data = img.data;
+
+      for (var py = 0; py < SIZE; py++) {
+        var dy = py + 0.5 - HALF;
+        for (var px = 0; px < SIZE; px++) {
+          var dx = px + 0.5 - HALF;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist > R_SHARP + 0.85) continue;
+
+          // Smooth sub-pixel anti-aliased silhouette edge
+          var edgeAlpha = Math.max(0, Math.min(1, (R_SHARP + 0.65 - dist) / 1.15));
+          var nx = dx / R_SHARP;
+          var ny = dy / R_SHARP;
+          var nz2 = 1 - nx * nx - ny * ny;
+          var nz = nz2 > 0 ? Math.sqrt(nz2) : 0;
+
+          // Half-Lambert wrap diffuse for plush 3D clay-sphere volume
+          var ndotl = nx * lx + ny * ly + nz * lz;
+          var wrap = Math.max(0, Math.min(1, ndotl * 0.56 + 0.44));
+          var smoothWrap = wrap * wrap * (3 - 2 * wrap);
+
+          var r, g, b;
+          if (smoothWrap < 0.52) {
+            var tDark = smoothWrap / 0.52;
+            r = mat.sh[0] + (mat.mid[0] - mat.sh[0]) * tDark;
+            g = mat.sh[1] + (mat.mid[1] - mat.sh[1]) * tDark;
+            b = mat.sh[2] + (mat.mid[2] - mat.sh[2]) * tDark;
+          } else {
+            var tLit = (smoothWrap - 0.52) / 0.48;
+            r = mat.mid[0] + (mat.hi[0] - mat.mid[0]) * tLit * 0.78;
+            g = mat.mid[1] + (mat.hi[1] - mat.mid[1]) * tLit * 0.78;
+            b = mat.mid[2] + (mat.hi[2] - mat.mid[2]) * tLit * 0.78;
+          }
+
+          // Crisp-soft top-left 3D specular highlight
+          var ndoth = Math.max(0, nx * hx + ny * hy + nz * hz);
+          var spec = Math.pow(ndoth, 20) * mat.spec;
+          r += (255 - r) * spec;
+          g += (255 - g) * spec;
+          b += (255 - b) * spec;
+
+          // Subtle upper-rim Fresnel bounce so overlapping spheres separate cleanly
+          var fresnel = Math.pow(1 - nz, 2.6) * Math.max(0, -ny * 0.6 + 0.4) * 0.34;
+          r += (mat.rim[0] - r) * fresnel;
+          g += (mat.rim[1] - g) * fresnel;
+          b += (mat.rim[2] - b) * fresnel;
+
+          // Bottom-right self-occlusion crescent for tactile 3D overlap contrast
+          var ao = Math.max(0, (nx * 0.55 + ny * 0.65) * (1 - nz * 0.55));
+          var aoMul = 1 - ao * 0.32;
+
+          var idx = (py * SIZE + px) * 4;
+          data[idx]     = Math.max(0, Math.min(255, Math.round(r * aoMul)));
+          data[idx + 1] = Math.max(0, Math.min(255, Math.round(g * aoMul)));
+          data[idx + 2] = Math.max(0, Math.min(255, Math.round(b * aoMul)));
+          data[idx + 3] = Math.round(edgeAlpha * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return c;
+    }
+
+    function makeBlurredVariant(sourceCanvas, blurPx) {
+      var c = document.createElement('canvas');
+      c.width = SIZE;
+      c.height = SIZE;
+      var ctx = c.getContext('2d');
+      if ('filter' in ctx) {
+        ctx.filter = 'blur(' + blurPx + 'px)';
+        ctx.drawImage(sourceCanvas, 0, 0);
+        ctx.filter = 'none';
+      } else {
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(sourceCanvas, 0, 0);
+      }
+      return c;
+    }
+
+    var atlas = {
+      unitRadius: R_SHARP,
+      size: SIZE,
+      tiers: [[], [], []] // 0: sharp, 1: midBlur (DoF), 2: deepBlur (Far/Near Bokeh)
+    };
+
+    for (var m = 0; m < MATERIALS.length; m++) {
+      var sharp = renderSharpSphere(MATERIALS[m]);
+      atlas.tiers[0].push(sharp);
+      atlas.tiers[1].push(makeBlurredVariant(sharp, 2.3));
+      atlas.tiers[2].push(makeBlurredVariant(sharp, 5.2));
+    }
+
+    SPHERE_ATLAS_CACHE = atlas;
+    return atlas;
+  }
+
+  function createUnifiedStageEngine(backCanvas, frontCanvas) {
+    var backCtx = backCanvas.getContext('2d');
+    var frontCtx = frontCanvas.getContext('2d');
+    if (!backCtx || !frontCtx) return null;
+
+    var atlas = build3DSphereAtlas();
+    var SPRITE_SCALE = atlas.size / (atlas.unitRadius * 2); // 64 / 40 = 1.6x draw quad per diameter
+
+    var rafId = 0;
+    var width = 0;
+    var height = 0;
+    var dpr = 1;
+    var phase = 0.55;
+    var focusAmt = 0;
+    var submitAmt = 0;
+    var lookX = 0;
+    var lookY = 0;
+    var matShift = 0;
+    var glowPri = DEFAULT_GLOW_PRIMARY.slice();
+    var glowSec = DEFAULT_GLOW_SECONDARY.slice();
+    var pulses = [];
+    var lastTime = 0;
+    var destroyed = false;
+
+    function hash01(seed) {
+      var x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    // Catmull-Rom spline helper
+    function catmullRom(p0, p1, p2, p3, t) {
+      var t2 = t * t;
+      var t3 = t2 * t;
+      return 0.5 * (
+        (2 * p1) +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+      );
+    }
+
+    function evalSpline(nodes, u) {
+      var clamped = Math.max(nodes[0].u, Math.min(nodes[nodes.length - 1].u, u));
+      var idx = 0;
+      while (idx < nodes.length - 2 && clamped > nodes[idx + 1].u) idx++;
+      var n1 = nodes[idx];
+      var n2 = nodes[idx + 1];
+      var n0 = nodes[Math.max(0, idx - 1)];
+      var n3 = nodes[Math.min(nodes.length - 1, idx + 2)];
+      var span = (n2.u - n1.u) || 0.001;
+      var t = Math.max(0, Math.min(1, (clamped - n1.u) / span));
+      return {
+        y: catmullRom(n0.y, n1.y, n2.y, n3.y, t),
+        rTube: catmullRom(n0.rTube, n1.rTube, n2.rTube, n3.rTube, t),
+        twist: catmullRom(n0.twist, n1.twist, n2.twist, n3.twist, t),
+        spread: catmullRom(n0.spread, n1.spread, n2.spread, n3.spread, t)
+      };
+    }
+
+    // Hero 3D Tubular Wave Spine matching 1:1 reference crops:
+    // Left: rolled blue-violet crest at u=-0.60, tapering gracefully into fine lavender stardust behind bear's waving arm
+    // Right: braided violet-blue wave rising into a wide, graceful S-cascade well below topbar controls
+    var HERO_SPINE = [
+      { u: -1.00, y:  34, rTube: 26, twist: -0.35, spread: 1.95 },
+      { u: -0.76, y: -12, rTube: 23, twist:  0.05, spread: 1.15 },
+      { u: -0.58, y: -38, rTube: 22, twist:  0.42, spread: 0.94 },
+      { u: -0.34, y: -10, rTube: 13, twist:  0.98, spread: 0.92 },
+      { u: -0.08, y:  22, rTube:  6, twist:  1.45, spread: 0.80 },
+      { u:  0.12, y:  38, rTube:  8, twist:  1.88, spread: 0.82 },
+      { u:  0.34, y:  40, rTube: 15, twist:  2.35, spread: 0.92 },
+      { u:  0.58, y:   8, rTube: 23, twist:  2.85, spread: 1.08 },
+      { u:  0.82, y: -34, rTube: 34, twist:  3.15, spread: 1.68 },
+      { u:  1.00, y: -54, rTube: 44, twist:  3.32, spread: 2.35 }
+    ];
+
+    // Layer 1: Far-Background Blurred Secondary Wave Arch (kept strictly on outer wings |u| > 0.42 so sky above Bear stays 100% pure!)
+    var FAR_WAVE_PARTICLES = [];
+    for (var fc = 0; fc < 46; fc++) {
+      var fu = -0.92 + (fc / 45) * 1.84;
+      if (Math.abs(fu) < 0.42) continue;
+      for (var fr = 0; fr < 5; fr++) {
+        var fv = -1 + (fr / 4) * 2;
+        var fseed = fc * 29 + fr * 13 + 101;
+        var fh1 = hash01(fseed);
+        var fh2 = hash01(fseed + 41);
+        FAR_WAVE_PARTICLES.push({
+          u: fu + (fh1 - 0.5) * 0.03,
+          v: fv + (fh2 - 0.5) * 0.25,
+          radius: 1.6 + fh1 * 1.9,
+          matIdx: fv < -0.2 ? 1 : (fv < 0.4 ? 2 : 4),
+          alpha: 0.12 + fh2 * 0.18,
+          phase: fh1 * Math.PI * 2
+        });
+      }
+    }
+
+    // Layer 2: Underside Receding Perspective Matrix Curtain (neat hanging curved ribs under left arch & right flank!)
+    var CURTAIN_PARTICLES = [];
+    for (var lc = 0; lc < 24; lc++) {
+      var lu = -0.70 + (lc / 23) * 0.50;
+      var ribDepth = Math.sin(((lu + 0.70) / 0.50) * Math.PI);
+      var rowsInRib = 6;
+      for (var lr = 1; lr <= rowsInRib; lr++) {
+        var lseed = lc * 53 + lr * 19 + 307;
+        var lh1 = hash01(lseed);
+        var lh2 = hash01(lseed + 67);
+        var tRib = lr / rowsInRib;
+        var isRed = tRib > 0.34 && lh2 > 0.82;
+        CURTAIN_PARTICLES.push({
+          side: -1,
+          u: lu + (lh1 - 0.5) * 0.003,
+          drop: (9 + tRib * 42 * ribDepth) + (lh2 - 0.5) * 2.0,
+          curveX: -tRib * tRib * 10,
+          z: -24 - tRib * 28,
+          radius: (2.35 - tRib * 1.05) * (0.88 + lh1 * 0.24),
+          matIdx: isRed ? 6 : (tRib < 0.45 ? 2 : (tRib < 0.75 ? 3 : 4)),
+          dof: tRib > 0.70 ? 1 : 0,
+          alpha: (0.86 - tRib * 0.44) * (0.8 + 0.2 * ribDepth)
+        });
+      }
+    }
+    for (var rc = 0; rc < 26; rc++) {
+      var ru = 0.34 + (rc / 25) * 0.60;
+      var rEnv = Math.sin(((ru - 0.34) / 0.60) * Math.PI);
+      for (var rr = 1; rr <= 6; rr++) {
+        var rseed = rc * 61 + rr * 23 + 709;
+        var rh1 = hash01(rseed);
+        var rh2 = hash01(rseed + 89);
+        var rt = rr / 6;
+        var rRed = rt > 0.24 && rh2 > 0.78;
+        CURTAIN_PARTICLES.push({
+          side: 1,
+          u: ru + (rh1 - 0.5) * 0.007,
+          drop: (10 + rt * 46 * (0.55 + 0.55 * rEnv)) + (rh2 - 0.5) * 3.5,
+          curveX: rt * 14,
+          z: -18 - rt * 30,
+          radius: (2.8 - rt * 1.0 + (rRed ? 0.55 : 0)) * (0.86 + rh1 * 0.28),
+          matIdx: rRed ? 6 : (rt < 0.4 ? 2 : (rt < 0.75 ? 4 : 3)),
+          dof: (ru > 0.80 || rt > 0.72) ? 1 : 0,
+          alpha: 0.86 - rt * 0.45
+        });
+      }
+    }
+
+    // Layer 3: Hero Rolled 3D Tubular Sphere Crest (~1,540 jewel-fine overlapping 3D spheres!)
+    var TUBE_PARTICLES = [];
+    var TUBE_COLS = 134;
+    var TUBE_ROWS = 13;
+    for (var tc = 0; tc < TUBE_COLS; tc++) {
+      var tu = -0.96 + (tc / (TUBE_COLS - 1)) * 1.92;
+      if (Math.abs(tu) < 0.065) continue;
+
+      for (var tr = 0; tr < TUBE_ROWS; tr++) {
+        var phiNorm = (tr / (TUBE_ROWS - 1)) * 2 - 1;
+        var tseed = tc * 41 + tr * 17 + 13;
+        var th1 = hash01(tseed);
+        var th2 = hash01(tseed + 59);
+        var th3 = hash01(tseed + 137);
+
+        var hexOffset = (tr % 2 === 1) ? (0.96 / TUBE_COLS) : 0;
+        var tipLoose = Math.pow(Math.max(0, (Math.abs(tu) - 0.68) / 0.30), 1.45);
+
+        var uFinal = tu + hexOffset + (th1 - 0.5) * (0.004 + tipLoose * 0.026);
+        var phiFinal = phiNorm + (th2 - 0.5) * (0.055 + tipLoose * 0.30);
+
+        // Jewel-like sphere sizing: ~2.4..3.9px at main rolled crests, tapering gracefully to fine 1.0..1.7px stardust near Bear!
+        var centerTaper = Math.pow(Math.min(1, Math.max(0.28, (Math.abs(uFinal) - 0.05) / 0.40)), 1.25);
+        var crestSwelling = (uFinal > -0.74 && uFinal < -0.40) ? 1.18
+          : (uFinal > 0.42 && uFinal < 0.76) ? 1.18
+          : 0.94;
+        var baseR = (2.25 + th3 * 1.25) * centerTaper * crestSwelling;
+
+        var tubeCrimson = ((uFinal > 0.42 && phiFinal > 0.58 && th3 > 0.82) || (uFinal < -0.66 && phiFinal > 0.48 && th3 > 0.86));
+
+        TUBE_PARTICLES.push({
+          u: uFinal,
+          phi: phiFinal,
+          baseR: baseR,
+          crimson: tubeCrimson,
+          seed: th1
+        });
+      }
+    }
+
+    // Glowing White-Lavender Pearl Strand hugging under the Right Braided Rope
+    var ROPE_PEARLS = [];
+    for (var rp = 0; rp < 48; rp++) {
+      var rpu = 0.08 + (rp / 47) * 0.40;
+      ROPE_PEARLS.push({
+        u: rpu,
+        radius: 1.15 + Math.sin((rp / 47) * Math.PI) * 1.15
+      });
+    }
+
+    // Shimmering Micro-Pearl Glints sprinkled in front of the inward slopes
+    var SURFACE_GLINTS = [];
+    for (var sg = 0; sg < 92; sg++) {
+      var gseed = sg * 37 + 911;
+      var gh1 = hash01(gseed);
+      var gh2 = hash01(gseed + 31);
+      var gSide = sg % 2 === 0 ? -1 : 1;
+      var gu = gSide < 0 ? (-0.64 + gh1 * 0.52) : (0.12 + gh1 * 0.54);
+      SURFACE_GLINTS.push({
+        u: gu,
+        phi: (gh2 - 0.5) * 1.4,
+        radius: 0.9 + hash01(gseed + 73) * 0.95,
+        matIdx: sg % 4 === 0 ? 0 : 7,
+        phase: gh1 * Math.PI * 2
+      });
+    }
+
+    // Layer 4A: Delicate Fiber-Optic 3D Pearl-Necklace Orbits
+    var ORBIT_CURVES = [
+      { rxRatio: 0.44, ry: 54, tilt: -0.19, yOff: -2, count: 148, speed:  0.16, alpha: 0.90, coralEvery: 47 },
+      { rxRatio: 0.36, ry: 42, tilt:  0.16, yOff:  5, count: 124, speed: -0.13, alpha: 0.80, coralEvery: 53 },
+      { rxRatio: 0.51, ry: 66, tilt: -0.09, yOff: -8, count: 132, speed:  0.10, alpha: 0.52, coralEvery: 59 }
+    ];
+
+    // Layer 4B: Optical Depth-of-Field Floating 3D Bokeh Spheres
+    var BOKEH_SPHERES = [];
+    for (var b = 0; b < 80; b++) {
+      var bseed = b * 47 + 503;
+      var bh1 = hash01(bseed);
+      var bh2 = hash01(bseed + 29);
+      var bh3 = hash01(bseed + 83);
+      var bh4 = hash01(bseed + 151);
+
+      var bSide = b % 2 === 0 ? -1 : 1;
+      var bDist = bSide < 0 ? (0.42 + bh1 * 0.56) : (0.38 + bh1 * 0.60);
+      var bu = bSide * bDist;
+      var isLargeForeground = bh4 > 0.75 && bDist > 0.58;
+      var isMidSoft = !isLargeForeground && bh4 > 0.38;
+      var isCoral = (bSide < 0 && bh2 > 0.35 && bh3 > 0.68) || (bSide > 0 && bh3 > 0.66);
+
+      var bMat = isCoral ? 6
+        : bh2 < 0.22 ? 0
+        : bh2 < 0.52 ? 1
+        : bh2 < 0.74 ? 2
+        : bh2 < 0.90 ? 4 : 5;
+
+      BOKEH_SPHERES.push({
+        u: bu,
+        offY: (bh2 - 0.36) * (isLargeForeground ? 105 : 80),
+        offX: (bh3 - 0.5) * 32,
+        radius: isLargeForeground ? (4.6 + bh4 * 3.6) : (1.8 + bh4 * 2.5),
+        dof: isLargeForeground ? 2 : (isMidSoft ? 1 : 0),
+        front: isLargeForeground && bDist > 0.60,
+        z: isLargeForeground ? 65 : (isMidSoft ? -35 : 28),
+        matIdx: bMat,
+        alpha: isLargeForeground ? (0.42 + bh1 * 0.26) : (0.72 + bh1 * 0.24),
+        speed: 0.30 + bh1 * 0.42,
+        phase: bh3 * Math.PI * 2
+      });
+    }
+
+    // Offscreen low-res buffer for silky-soft Gaussian Volumetric Veil (zero sharp polygon edges!)
+    var veilCanvas = document.createElement('canvas');
+    veilCanvas.width = 320;
+    veilCanvas.height = 120;
+    var veilCtx = veilCanvas.getContext('2d');
+
+    // Pre-allocated Z-buffer render pool (zero per-frame GC allocations!)
+    var MAX_POOL = 3000;
+    var backPool = new Array(MAX_POOL);
+    var activeBack = [];
+    for (var pi = 0; pi < MAX_POOL; pi++) {
+      backPool[pi] = { x: 0, y: 0, z: 0, r: 1, alpha: 1, tier: 0, mat: 0 };
+    }
+    var poolCursor = 0;
+
+    function pushSphere(x, y, z, r, alpha, tier, matIdx) {
+      if (poolCursor >= MAX_POOL || alpha <= 0.02 || r <= 0.35) return;
+      var item = backPool[poolCursor++];
+      item.x = x;
+      item.y = y;
+      item.z = z;
+      item.r = r;
+      item.alpha = alpha > 1 ? 1 : alpha;
+      item.tier = tier;
+      item.mat = matIdx;
+      activeBack.push(item);
+    }
+
+    function sortByZ(a, b) {
+      return a.z - b.z;
+    }
+
+    function rgba(rgb, a) {
+      return 'rgba(' + Math.round(rgb[0]) + ',' + Math.round(rgb[1]) + ',' + Math.round(rgb[2]) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+    }
+
+    function pickTubeMaterial(u, phiNorm, isCrimson) {
+      if (isCrimson) return 6;
+      // Continuous color flow matching 1:1 reference crops:
+      // Left crest: top ridge (-1..-0.35) = IceCyan/Cerulean, middle = RoyalCobalt, inner/right slope = IrisIndigo -> VividViolet -> SoftLavender
+      // Right wave: braided base (0.08..0.38) = SoftLavender -> VividViolet, rising ridge (0.40..0.75) = Cerulean/RoyalCobalt front + Violet upper-back
+      var val;
+      if (u < 0) {
+        var inwardPurple = Math.max(0, (u + 0.56) / 0.48); // 0 at left crest -> 1 near bear
+        val = (phiNorm + 1) * 1.75 + inwardPurple * 2.1 + matShift;
+      } else {
+        var ropeBase = Math.max(0, 1 - (u - 0.10) / 0.34); // 1 near bear waist -> 0 at right ridge
+        val = (1 - (phiNorm + 1) * 0.5) * 3.1 + ropeBase * 2.2 + 0.45 + matShift;
+      }
+      var idx = Math.round(Math.max(0, Math.min(5, val)));
+      return idx;
+    }
+
+    function resize() {
+      if (!backCanvas.isConnected) return;
+      var rect = backCanvas.getBoundingClientRect();
+      width = Math.max(320, rect.width || 1140);
+      height = Math.max(220, rect.height || 376);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      [backCanvas, frontCanvas].forEach(function (c) {
+        c.width = Math.round(width * dpr);
+        c.height = Math.round(height * dpr);
+      });
+      backCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function updateBearRigParallax() {
+      var headGroup = document.getElementById('sb-bear-head-group');
+      var ears = document.getElementById('sb-bear-ears');
+      var pupils = document.getElementById('sb-bear-pupils');
+      var glasses = document.getElementById('sb-bear-glasses');
+      var face = document.getElementById('sb-bear-face');
+      var restArm = document.getElementById('sb-bear-rest-arm');
+      if (!headGroup || !pupils || !glasses) return;
+
+      var headTx = lookX * 4.4;
+      var headTy = lookY * 3.0;
+      var headRot = lookX * 3.2;
+
+      headGroup.setAttribute('transform', 'translate(' + headTx.toFixed(2) + ' ' + headTy.toFixed(2) + ') rotate(' + headRot.toFixed(2) + ' 124 112)');
+      if (ears) {
+        ears.setAttribute('transform', 'translate(' + (-lookX * 1.9).toFixed(2) + ' ' + (-lookY * 1.1).toFixed(2) + ')');
+      }
+      if (face) {
+        face.setAttribute('transform', 'translate(' + (lookX * 1.6).toFixed(2) + ' ' + (lookY * 1.4).toFixed(2) + ')');
+      }
+      pupils.setAttribute('transform', 'translate(' + (lookX * 4.7).toFixed(2) + ' ' + (lookY * 4.1).toFixed(2) + ')');
+      glasses.setAttribute('transform', 'translate(' + (lookX * 2.9).toFixed(2) + ' ' + (lookY * 2.1).toFixed(2) + ')');
+      if (restArm) {
+        restArm.setAttribute('transform', 'translate(' + (lookX * 1.2).toFixed(2) + ' ' + (lookY * 0.8).toFixed(2) + ')');
+      }
+    }
+
+    function evaluatePulseBoost(absU) {
+      var boost = 0;
+      for (var i = 0; i < pulses.length; i++) {
+        var dist = Math.abs(absU - pulses[i].pos);
+        if (dist < 0.22) boost += (1 - dist / 0.22) * pulses[i].alpha;
+      }
+      return Math.min(1.2, boost);
+    }
+
+    function drawSprite(ctx, tierIdx, matIdx, x, y, radius, alpha) {
+      var sprite = atlas.tiers[tierIdx][matIdx];
+      if (!sprite) return;
+      var drawSize = radius * 2 * SPRITE_SCALE;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(sprite, x - drawSize * 0.5, y - drawSize * 0.5, drawSize, drawSize);
+    }
+
+    function drawAmbientNebulaAndSilk(ctx, cx, cy, spanX, scaleY, isDark, pull) {
+      // Soft atmospheric cloud glows behind center bear, left crest, and right rising cascade
+      var centerR = 152 * scaleY * (1 + focusAmt * 0.08);
+      var cHalo = ctx.createRadialGradient(cx + lookX * 8, cy - 4 * scaleY + lookY * 5, 10, cx, cy - 4 * scaleY, centerR);
+      cHalo.addColorStop(0, rgba(glowPri, isDark ? 0.34 : 0.20));
+      cHalo.addColorStop(0.52, rgba(glowSec, isDark ? 0.19 : 0.12));
+      cHalo.addColorStop(1, rgba(glowPri, 0));
+      ctx.fillStyle = cHalo;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 4 * scaleY, centerR, 0, Math.PI * 2);
+      ctx.fill();
+
+      var lx = cx - spanX * 0.56 * pull;
+      var ly = cy - 22 * scaleY;
+      var lR = 148 * scaleY;
+      var lHalo = ctx.createRadialGradient(lx, ly, 8, lx, ly, lR);
+      lHalo.addColorStop(0, rgba(glowPri, isDark ? 0.26 : 0.16));
+      lHalo.addColorStop(0.56, rgba(glowSec, isDark ? 0.12 : 0.08));
+      lHalo.addColorStop(1, rgba(glowPri, 0));
+      ctx.fillStyle = lHalo;
+      ctx.beginPath();
+      ctx.arc(lx, ly, lR, 0, Math.PI * 2);
+      ctx.fill();
+
+      var rx = cx + spanX * 0.62 * pull;
+      var ry = cy - 12 * scaleY;
+      var rR = 162 * scaleY;
+      var rHalo = ctx.createRadialGradient(rx, ry, 10, rx, ry, rR);
+      rHalo.addColorStop(0, rgba(glowSec, isDark ? 0.28 : 0.18));
+      rHalo.addColorStop(0.56, rgba(glowPri, isDark ? 0.14 : 0.09));
+      rHalo.addColorStop(1, rgba(glowSec, 0));
+      ctx.fillStyle = rHalo;
+      ctx.beginPath();
+      ctx.arc(rx, ry, rR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft Gaussian Volumetric Silk Veil (rendered on low-res veilCanvas with blur so ZERO sharp polygon edge!)
+      if (veilCtx) {
+        var vw = veilCanvas.width;
+        var vh = veilCanvas.height;
+        var sxScale = vw / width;
+        var syScale = vh / height;
+        veilCtx.clearRect(0, 0, vw, vh);
+        veilCtx.save();
+        if ('filter' in veilCtx) veilCtx.filter = 'blur(7px)';
+
+        var steps = 44;
+        var topPts = [];
+        var botPts = [];
+        for (var s = 0; s <= steps; s++) {
+          var u = -0.96 + (s / steps) * 1.92;
+          var sp = evalSpline(HERO_SPINE, u);
+          var waveY = Math.sin(u * 4.2 - phase * 1.05) * 5.5 * scaleY;
+          var sx = (cx + u * spanX * pull) * sxScale;
+          var sy = (cy + sp.y * scaleY * pull + waveY) * syScale;
+          var hw = (sp.rTube * 1.55 * scaleY * pull) * syScale;
+          topPts.push([sx, sy - hw]);
+          botPts.push([sx, sy + hw * 1.45]);
+        }
+
+        var veilGrad = veilCtx.createLinearGradient((cx - spanX) * sxScale, 0, (cx + spanX) * sxScale, 0);
+        var va = isDark ? 0.34 : 0.25;
+        veilGrad.addColorStop(0.00, rgba([24, 182, 255], 0));
+        veilGrad.addColorStop(0.20, rgba([24, 152, 255], va));
+        veilGrad.addColorStop(0.38, rgba(glowSec, va));
+        veilGrad.addColorStop(0.50, rgba([185, 168, 255], va * 0.6));
+        veilGrad.addColorStop(0.66, rgba(glowSec, va * 1.12));
+        veilGrad.addColorStop(0.84, rgba(glowPri, va));
+        veilGrad.addColorStop(1.00, rgba([24, 182, 255], 0));
+
+        veilCtx.beginPath();
+        veilCtx.moveTo(topPts[0][0], topPts[0][1]);
+        for (var i = 1; i < topPts.length; i++) veilCtx.lineTo(topPts[i][0], topPts[i][1]);
+        for (var j = botPts.length - 1; j >= 0; j--) veilCtx.lineTo(botPts[j][0], botPts[j][1]);
+        veilCtx.closePath();
+        veilCtx.fillStyle = veilGrad;
+        veilCtx.fill();
+        veilCtx.restore();
+
+        ctx.drawImage(veilCanvas, 0, 0, width, height);
+      }
+
+      // Whisper-soft orbital glow sheen behind the beaded 3D pearl necklaces
+      for (var r = 0; r < ORBIT_CURVES.length; r++) {
+        var oc = ORBIT_CURVES[r];
+        var orx = Math.min(spanX * oc.rxRatio, 305) * pull;
+        var ory = oc.ry * scaleY * pull;
+        ctx.save();
+        ctx.translate(cx + lookX * 5, cy + oc.yOff * scaleY + lookY * 4);
+        ctx.rotate(oc.tilt + lookX * 0.02);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, orx, ory, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = isDark ? 'rgba(186, 224, 255, 0.11)' : 'rgba(255, 255, 255, 0.36)';
+        ctx.lineWidth = 2.2 * scaleY;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawSeamlessPedestalCloud(frontContext, cx, heightVal, scaleY, isDark) {
+      var mistY = heightVal - 30 * scaleY;
+      var mistRx = 148 * scaleY;
+      var mistRy = 34 * scaleY;
+
+      frontContext.save();
+      frontContext.globalAlpha = 1;
+      frontContext.translate(cx, mistY);
+      frontContext.scale(mistRx / mistRy, 1);
+      var cloud = frontContext.createRadialGradient(0, 4, 2, 0, 4, mistRy);
+      if (isDark) {
+        cloud.addColorStop(0, 'rgba(19, 23, 36, 0.92)');
+        cloud.addColorStop(0.52, 'rgba(24, 29, 46, 0.56)');
+        cloud.addColorStop(1, 'rgba(19, 23, 36, 0)');
+      } else {
+        cloud.addColorStop(0, 'rgba(248, 251, 255, 0.94)');
+        cloud.addColorStop(0.54, 'rgba(242, 247, 255, 0.58)');
+        cloud.addColorStop(1, 'rgba(248, 251, 255, 0)');
+      }
+      frontContext.fillStyle = cloud;
+      frontContext.beginPath();
+      frontContext.arc(0, 4, mistRy, 0, Math.PI * 2);
+      frontContext.fill();
+      frontContext.restore();
+    }
+
+    function drawFrame() {
+      if (!width || !height) resize();
+      backCtx.clearRect(0, 0, width, height);
+      frontCtx.clearRect(0, 0, width, height);
+
+      var isDark = document.body.hasAttribute('data-ds-dark-theme');
+      var scaleY = height / 376;
+      var cx = width * 0.5;
+      var cy = height * 0.59;
+      var spanX = Math.min(width * 0.485, 680);
+      var pull = 1 - focusAmt * 0.07 - submitAmt * 0.46;
+
+      // Base Nebula + Silk Sheen
+      drawAmbientNebulaAndSilk(backCtx, cx, cy, spanX, scaleY, isDark, pull);
+
+      // Reset Z-buffer pool
+      poolCursor = 0;
+      activeBack.length = 0;
+
+      // ---- LAYER 1: Far-Background Blurred Secondary Wave Arch (Z = -85 .. -60) ----
+      for (var f = 0; f < FAR_WAVE_PARTICLES.length; f++) {
+        var fp = FAR_WAVE_PARTICLES[f];
+        // Secondary arch rises gracefully behind & above both main wings (matching ref-zoom-right upper dome!)
+        var farArchY = fp.u < 0
+          ? (-54 * Math.sin(((fp.u + 0.95) / 0.80) * Math.PI) - 10)
+          : (-76 * Math.sin(((fp.u - 0.15) / 0.82) * Math.PI) - 8);
+        var fx = cx + fp.u * spanX * 0.96 * pull - lookX * 4;
+        var fy = cy + (farArchY + fp.v * 26) * scaleY * pull + Math.sin(phase * 0.5 + fp.phase) * 4 * scaleY - lookY * 3;
+        var fEdge = Math.min(1, (0.98 - Math.abs(fp.u)) * 4.5);
+        pushSphere(fx, fy, -75 + fp.v * 8, fp.radius * scaleY, fp.alpha * fEdge * (isDark ? 1.05 : 0.88), 2, fp.matIdx);
+      }
+
+      // ---- LAYER 2: Underside Receding Perspective Matrix Curtain (Z = -52 .. -18) ----
+      for (var c = 0; c < CURTAIN_PARTICLES.length; c++) {
+        var cp = CURTAIN_PARTICLES[c];
+        var csp = evalSpline(HERO_SPINE, cp.u);
+        var cWave = Math.sin(cp.u * 4.2 - phase * 1.05) * 5.5 * scaleY;
+        var cxPos = cx + cp.u * spanX * pull + cp.curveX * scaleY + lookX * 5;
+        var cyPos = cy + (csp.y + cp.drop) * scaleY * pull + cWave + lookY * 4;
+        pushSphere(cxPos, cyPos, cp.z, cp.radius * scaleY, cp.alpha * (isDark ? 0.96 : 0.90), cp.dof, cp.matIdx);
+      }
+
+      // ---- LAYER 3: Hero Rolled 3D Tubular Sphere Crest (Z = -26 .. +38, overlapping 3D spheres!) ----
+      for (var t = 0; t < TUBE_PARTICLES.length; t++) {
+        var tp = TUBE_PARTICLES[t];
+        var uAnim = isReducedMotion() ? tp.u : (tp.u + Math.sin(phase * 0.55 + tp.seed * 6.28) * 0.004);
+        var sp = evalSpline(HERO_SPINE, uAnim);
+        var pulse = evaluatePulseBoost(Math.abs(uAnim));
+        var liveY = Math.sin(uAnim * 4.2 - phase * 1.05) * 5.5 * scaleY - pulse * 9 * scaleY;
+
+        var spineX = cx + uAnim * spanX * pull + lookX * 7 * (1 - Math.abs(uAnim) * 0.45);
+        var spineY = cy + sp.y * scaleY * pull + liveY + lookY * 5;
+
+        // Cylindrical 3D surface angle: wraps spheres over a rounded 3D wave ridge facing viewer!
+        var cylAngle = tp.phi * 1.32 + Math.sin(uAnim * 2.4 + phase * 0.6) * 0.16;
+        var rTube = sp.rTube * sp.spread * scaleY * pull;
+
+        // On right wing (u > 0.35), fan rows diagonally as spread increases toward upper-right!
+        var diagShearX = uAnim > 0.25 ? (-tp.phi * 14 * sp.spread * scaleY) : (-tp.phi * 7 * scaleY);
+        var localY = Math.sin(cylAngle) * rTube;
+        var localZ = Math.cos(cylAngle) * (sp.rTube * scaleY); // front crest has highest +Z!
+
+        var px = spineX + diagShearX;
+        var py = spineY + localY;
+
+        var edgeFade = Math.min(1, (1.01 - Math.abs(uAnim)) * 5.5);
+        var centerClear = Math.min(1, (Math.abs(uAnim) - 0.055) * 6.0);
+        if (edgeFade <= 0.02 || centerClear <= 0.02) continue;
+
+        // Perspective size scaling + optical Depth-of-Field at far wing tips & back cylinder side
+        var zFactor = 0.84 + 0.30 * ((localZ / (34 * scaleY + 1)) * 0.5 + 0.5);
+        var rad = tp.baseR * scaleY * zFactor * (1 + pulse * 0.22);
+
+        var absU = Math.abs(uAnim);
+        var dofTier = absU > 0.87 ? 2 : (absU > 0.76 || localZ < -12 * scaleY ? 1 : 0);
+        var matIdx = pickTubeMaterial(uAnim, tp.phi, tp.crimson);
+        var pAlpha = edgeFade * centerClear * (0.82 + 0.18 * zFactor);
+
+        pushSphere(px, py, localZ, rad, pAlpha, dofTier, matIdx);
+      }
+
+      // Glowing Pearl Strand hugging under the Right Braided Violet Rope (ref-zoom-right.jpg signature detail!)
+      for (var rp = 0; rp < ROPE_PEARLS.length; rp++) {
+        var rpp = ROPE_PEARLS[rp];
+        var rsp = evalSpline(HERO_SPINE, rpp.u);
+        var rWave = Math.sin(rpp.u * 4.2 - phase * 1.05) * 5.5 * scaleY;
+        var rpx = cx + rpp.u * spanX * pull + lookX * 6;
+        var rpy = cy + (rsp.y + rsp.rTube * 0.92 + 3.5) * scaleY * pull + rWave + lookY * 5;
+        pushSphere(rpx, rpy, 34, rpp.radius * scaleY, 0.95, 0, 7);
+      }
+
+      // Shimmering Micro-Pearl Glints in front of inward wave slopes
+      for (var sg = 0; sg < SURFACE_GLINTS.length; sg++) {
+        var gl = SURFACE_GLINTS[sg];
+        var gsp = evalSpline(HERO_SPINE, gl.u);
+        var gWave = Math.sin(gl.u * 4.2 - phase * 1.05) * 5.5 * scaleY;
+        var gx = cx + gl.u * spanX * pull + lookX * 7;
+        var gy = cy + (gsp.y + gl.phi * gsp.rTube * 0.75) * scaleY * pull + gWave + lookY * 5;
+        var twinkle = isReducedMotion() ? 0.88 : (0.62 + 0.38 * Math.sin(phase * 1.8 + gl.phase));
+        pushSphere(gx, gy, 39, gl.radius * scaleY, twinkle, 0, gl.matIdx);
+      }
+
+      // ---- LAYER 4A: Beaded 3D Pearl-Necklace Starlight Orbits ----
+      for (var ocIdx = 0; ocIdx < ORBIT_CURVES.length; ocIdx++) {
+        var oc = ORBIT_CURVES[ocIdx];
+        var orx = Math.min(spanX * oc.rxRatio, 305) * pull;
+        var ory = oc.ry * scaleY * pull;
+        var ox = cx + lookX * 5;
+        var oy = cy + oc.yOff * scaleY + lookY * 4;
+        var rot = oc.tilt + lookX * 0.02;
+        var cosR = Math.cos(rot);
+        var sinR = Math.sin(rot);
+
+        for (var ob = 0; ob < oc.count; ob++) {
+          var ang = (ob / oc.count) * Math.PI * 2 + phase * oc.speed;
+          var ex = Math.cos(ang) * orx;
+          var ey = Math.sin(ang) * ory;
+          var bpx = ox + ex * cosR - ey * sinR;
+          var bpy = oy + ex * sinR + ey * cosR;
+          var bz = Math.sin(ang) * 42;
+
+          // Fade top-center so sky above Bear's ears stays serene & clean, shining brightly on the left/right side wings!
+          var wingWeight = Math.pow(Math.abs(Math.cos(ang)), 1.35);
+          if (wingWeight < 0.08 && bz < 0) continue;
+
+          var beadR = (0.78 + wingWeight * 0.85 + (ob % 11 === 0 ? 0.35 : 0)) * scaleY;
+          var beadAlpha = oc.alpha * (0.20 + 0.80 * wingWeight);
+          var beadMat = (ob % oc.coralEvery === 0) ? 6 : (ob % 3 === 0 ? 0 : (ob % 6 === 0 ? 5 : 7));
+
+          if (bz > 12 && Math.abs(bpx - cx) > 108 * scaleY && ocIdx === 0) {
+            drawSprite(frontCtx, 0, beadMat, bpx, bpy, beadR, Math.min(0.92, beadAlpha));
+          } else if (bz <= 12 || Math.abs(bpx - cx) > 96 * scaleY) {
+            pushSphere(bpx, bpy, bz, beadR, beadAlpha, 0, beadMat);
+          }
+        }
+      }
+
+      // ---- LAYER 4B: Optical Depth-of-Field Floating 3D Bokeh Spheres ----
+      for (var bkIdx = 0; bkIdx < BOKEH_SPHERES.length; bkIdx++) {
+        var bk = BOKEH_SPHERES[bkIdx];
+        var bsp = evalSpline(HERO_SPINE, bk.u);
+        var bBobY = isReducedMotion() ? 0 : Math.sin(phase * bk.speed + bk.phase) * 6.5 * scaleY;
+        var bBobX = isReducedMotion() ? 0 : Math.cos(phase * bk.speed * 0.8 + bk.phase) * 4 * scaleY;
+        var bkx = cx + bk.u * spanX * pull + bk.offX * scaleY + bBobX + lookX * (bk.front ? 11 : 5);
+        var bky = cy + (bsp.y + bk.offY) * scaleY * pull + bBobY + lookY * (bk.front ? 7 : 4);
+        var bEdge = Math.min(1, (1.03 - Math.abs(bk.u)) * 4.2);
+        if (bEdge <= 0.03) continue;
+
+        if (bk.front) {
+          drawSprite(frontCtx, bk.dof, bk.matIdx, bkx, bky, bk.radius * scaleY, bk.alpha * bEdge);
+        } else {
+          pushSphere(bkx, bky, bk.z, bk.radius * scaleY, bk.alpha * bEdge, bk.dof, bk.matIdx);
+        }
+      }
+
+      // ---- STRICT PAINTER'S ALGORITHM Z-SORT (Back-to-Front) ----
+      activeBack.sort(sortByZ);
+
+      for (var d = 0; d < activeBack.length; d++) {
+        var s = activeBack[d];
+        drawSprite(backCtx, s.tier, s.mat, s.x, s.y, s.r, s.alpha);
+      }
+      backCtx.globalAlpha = 1;
+      frontCtx.globalAlpha = 1;
+
+      // Soft Cloud-Mist Cushion at Bear's Waist
+      drawSeamlessPedestalCloud(frontCtx, cx, height, scaleY, isDark);
+    }
+
+    function tick(now) {
+      if (destroyed || !backCanvas.isConnected) {
+        rafId = 0;
+        return;
+      }
+      if (document.hidden || isReducedMotion()) {
+        rafId = 0;
+        lookX = 0;
+        lookY = 0;
+        updateBearRigParallax();
+        drawFrame();
+        return;
+      }
+
+      var dt = lastTime ? Math.min(48, now - lastTime) : 16;
+      lastTime = now;
+
+      var targetLookX = state.pointerX;
+      var targetLookY = state.pointerY;
+      if (state.focused) {
+        targetLookX = state.typingCaretX * 0.55;
+        targetLookY = 0.72;
+      } else if (state.hoveredTab === 'build-app') {
+        targetLookX = -0.58;
+        targetLookY = 0.75;
+      } else if (state.hoveredTab === 'build-partner') {
+        targetLookX = 0;
+        targetLookY = 0.78;
+      } else if (state.hoveredTab === 'organize-docs') {
+        targetLookX = 0.58;
+        targetLookY = 0.75;
+      }
+
+      var damp = Math.min(1, dt * 0.011);
+      lookX += (targetLookX - lookX) * damp;
+      lookY += (targetLookY - lookY) * damp;
+      updateBearRigParallax();
+
+      var activeTabObj = tabById(state.hoveredTab || state.activeTab);
+      var targetShift = activeTabObj ? activeTabObj.materialShift : 0;
+      var targetPri = activeTabObj ? activeTabObj.glowPrimary : DEFAULT_GLOW_PRIMARY;
+      var targetSec = activeTabObj ? activeTabObj.glowSecondary : DEFAULT_GLOW_SECONDARY;
+      var hueRate = Math.min(1, dt * 0.008);
+      matShift += (targetShift - matShift) * hueRate;
+      for (var k = 0; k < 3; k++) {
+        glowPri[k] += (targetPri[k] - glowPri[k]) * hueRate;
+        glowSec[k] += (targetSec[k] - glowSec[k]) * hueRate;
+      }
+
+      focusAmt += ((state.focused ? 1 : 0) - focusAmt) * Math.min(1, dt * 0.012);
+      submitAmt += ((state.submitting ? 1 : 0) - submitAmt) * Math.min(1, dt * 0.018);
+      phase += dt * (state.submitting ? 0.0026 : 0.00072);
+
+      for (var p = pulses.length - 1; p >= 0; p--) {
+        pulses[p].pos += dt * 0.00095;
+        pulses[p].alpha -= dt * 0.00088;
+        if (pulses[p].alpha <= 0 || pulses[p].pos > 1.15) pulses.splice(p, 1);
+      }
+
+      drawFrame();
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    function start() {
+      resize();
+      if (isReducedMotion() || document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        var activeObj = tabById(state.activeTab);
+        matShift = activeObj ? activeObj.materialShift : 0;
+        lookX = 0;
+        lookY = 0;
+        updateBearRigParallax();
+        drawFrame();
+        return;
+      }
+      if (!rafId) {
+        lastTime = 0;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    }
+
+    var ro = typeof ResizeObserver === 'function' ? new ResizeObserver(function () {
+      resize();
+      if (!rafId) drawFrame();
+    }) : null;
+    if (ro) ro.observe(backCanvas);
+
+    start();
+
+    return {
+      refresh: start,
+      pulseRipple: function () {
+        if (isReducedMotion()) return;
+        pulses.push({ pos: 0.08, alpha: 0.95 });
+        start();
+      },
+      destroy: function () {
+        destroyed = true;
+        if (rafId) window.cancelAnimationFrame(rafId);
+        if (ro) ro.disconnect();
+      }
+    };
+  }
+
+  /* ==========================================================================
+   * Part 2: Entry Context Governance, Pre-Send Validation & Stateful Session
+   *         Orchestrator (5-Route Triage, Live Progress, Clarification,
+   *         Human-in-the-Loop Confirmation Gates & Cross-Module Persistence)
+   * ========================================================================== */
+
+  var activePopover = null;
+  var activeTrigger = null;
+  var runStepTimer = 0;
+  var activeChatView = 'conversation'; // conversation | trajectory | changes
+  var memorySessions = {};
+  var memoryActiveId = '';
+
+  function isKnownStarterPrompt(text) {
+    if (!text) return false;
+    if (text === state.lastStarterFilled) return true;
+    for (var i = 0; i < CAPABILITY_TABS.length; i++) {
+      var t = CAPABILITY_TABS[i];
+      if (t.starter === text) return true;
+      if (Array.isArray(t.starters) && t.starters.some(function (s) { return s.prompt === text; })) return true;
+    }
+    return false;
+  }
+
+  function nowTimeLabel() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+  }
+
+  function shortTimeLabel() {
+    var d = new Date();
+    return '刚刚 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function makeUid(prefix) {
+    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  }
+
+  function closePopover(restoreFocus) {
+    if (activePopover) activePopover.remove();
+    activePopover = null;
+    if (activeTrigger) {
+      activeTrigger.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && activeTrigger.isConnected) activeTrigger.focus();
+    }
+    activeTrigger = null;
+  }
+
+  function openPopover(trigger, html) {
+    var same = activeTrigger === trigger;
+    closePopover(false);
+    if (same) return;
+    activeTrigger = trigger;
+    trigger.setAttribute('aria-expanded', 'true');
+    var menu = document.createElement('div');
+    menu.className = 'popup-menu sb-popup-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = html;
+    document.body.appendChild(menu);
+    activePopover = menu;
+
+    var rect = trigger.getBoundingClientRect();
+    var box = menu.getBoundingClientRect();
+    var left = Math.max(10, Math.min(rect.left, window.innerWidth - box.width - 10));
+    var below = window.innerHeight - rect.bottom;
+    var top = below >= box.height + 12 ? rect.bottom + 6 : Math.max(10, rect.top - box.height - 6);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    var first = menu.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function addAttachment(name) {
+    if (!name || state.attachments.indexOf(name) >= 0) return;
+    state.attachments.push(name);
+    syncContextBar();
+    triggerBearWave(900);
+    if (stageController) stageController.pulseRipple();
+  }
+
+  function toggleReference(id) {
+    var catalog = getReferenceCatalog();
+    var item = catalog.selectable.filter(function (r) { return r.id === id; })[0];
+    if (!item) return;
+    var existingIdx = state.references.findIndex(function (r) { return r.id === id; });
+    if (existingIdx >= 0) state.references.splice(existingIdx, 1);
+    else state.references.push(item);
+    syncContextBar();
+  }
+
+  function selectCapabilityTab(tabId) {
+    var input = document.getElementById('composer-input');
+    var nextId = state.activeTab === tabId ? '' : tabId;
+    var nextTab = tabById(nextId);
+
+    state.activeTab = nextId;
+    state.slotGuardText = '';
+    document.querySelectorAll('.sb-cap-tab').forEach(function (btn) {
+      btn.setAttribute('aria-selected', String(btn.dataset.tabId === nextId));
+    });
+
+    if (nextTab) {
+      triggerBearWave(1050);
+      showBearBubble(nextTab.bubble, 2400);
+      if (stageController) stageController.pulseRipple();
+    } else {
+      showBearBubble('', 0);
+      if (stageController) stageController.refresh();
+    }
+
+    if (input) {
+      input.placeholder = nextTab ? nextTab.placeholder : DEFAULT_PLACEHOLDER;
+      var currentVal = input.value.trim();
+      if (nextTab) {
+        // Fill starter immediately when empty or holding another starter so Send is ready in 1 click, while preserving user's custom text!
+        if (!currentVal || isKnownStarterPrompt(currentVal)) {
+          input.value = nextTab.starter;
+          state.lastStarterFilled = nextTab.starter;
+        }
+      } else if (currentVal && isKnownStarterPrompt(currentVal)) {
+        input.value = '';
+        state.lastStarterFilled = '';
+      }
+      D.save('dsh-replica-draft', input.value);
+      syncSendButton();
+      if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    }
+    syncContextBar();
+  }
+
+  function applyStarterChip(tabId, starterId) {
+    var tab = tabById(tabId);
+    if (!tab || !Array.isArray(tab.starters)) return;
+    var starter = tab.starters.filter(function (s) { return s.id === starterId; })[0];
+    if (!starter) return;
+
+    var input = document.getElementById('composer-input');
+    if (starter.clearFiles) {
+      state.attachments = [];
+    } else if (Array.isArray(starter.files)) {
+      state.attachments = starter.files.slice();
+    }
+
+    if (input) {
+      input.value = starter.prompt;
+      state.lastStarterFilled = starter.prompt;
+      state.slotGuardText = '';
+      D.save('dsh-replica-draft', input.value);
+      syncSendButton();
+      input.focus();
+      var slot = findUnfilledSlot(input.value);
+      if (slot) {
+        input.setSelectionRange(slot.index, slot.index + slot.length);
+      } else {
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    }
+    syncContextBar();
+    if (stageController) stageController.pulseRipple();
+  }
+
+  /* ---- Session Storage & Cross-Module Persistence Helpers ---- */
+  function loadAllSessions() {
+    try {
+      var parsed = JSON.parse(D.read(SB_SESSIONS_KEY, '{}') || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveSession(session) {
+    if (!session || !session.id) return;
+    session.updatedAt = new Date().toISOString();
+    memorySessions[session.id] = session;
+    memoryActiveId = session.id;
+    var all = loadAllSessions();
+    all[session.id] = session;
+    D.save(SB_SESSIONS_KEY, JSON.stringify(all));
+    D.save(SB_ACTIVE_ID_KEY, session.id);
+    D.save('dsh-replica-chat-title', session.title);
+  }
+
+  function getActiveSession() {
+    var params = new URLSearchParams(location.search);
+    var reqId = params.get('sbSession') || memoryActiveId || D.read(SB_ACTIVE_ID_KEY, '');
+    if (reqId && memorySessions[reqId]) {
+      return memorySessions[reqId];
+    }
+
+    var all = loadAllSessions();
+    if (reqId && all[reqId]) {
+      memorySessions[reqId] = all[reqId];
+      memoryActiveId = reqId;
+      return all[reqId];
+    }
+
+    var transfer = new URLSearchParams(location.hash.slice(1));
+    var seedRaw = transfer.get('sbSeed');
+    if (seedRaw) {
+      try {
+        var seed = JSON.parse(seedRaw);
+        if (seed && seed.m) {
+          var built = createSessionObject(seed.m, seed.t || '', seed.w || currentWorkspace(), seed.a || [], seed.r || [], seed.id);
+          return built;
+        }
+      } catch (e) { /* ignore malformed seed */ }
+    }
+
+    var hashRaw = transfer.get('sbSessionPayload');
+    if (hashRaw) {
+      try {
+        var hydrated = JSON.parse(hashRaw);
+        if (hydrated && hydrated.id) {
+          saveSession(hydrated);
+          return hydrated;
+        }
+      } catch (e2) { /* ignore malformed hash */ }
+    }
+
+    if (memoryActiveId && memorySessions[memoryActiveId]) {
+      return memorySessions[memoryActiveId];
+    }
+    return null;
+  }
+
+  function getSessionTitle() {
+    var s = getActiveSession();
+    return s ? s.title : '';
+  }
+
+  function isSessionActive() {
+    if (document.querySelector('[data-sb-chat-active="1"]')) return Boolean(getActiveSession());
+    if (document.body.dataset.page !== 'chat') return false;
+    var params = new URLSearchParams(location.search);
+    if (params.get('mode') || params.get('session')) return false;
+    if (params.get('from') === 'super-bear' || params.get('sbSession') || memoryActiveId) return Boolean(getActiveSession());
+    return false;
+  }
+
+  function recordGlobalMemoryRecall(session) {
+    if (!session || !Array.isArray(session.references)) return;
+    var memRefs = session.references.filter(function (r) { return r.kind === '长期记忆'; });
+    if (!memRefs.length) return;
+    try {
+      var store = JSON.parse(D.read(GLOBAL_MEMORY_KEY, '{}') || '{}');
+      if (!store || typeof store !== 'object') store = {};
+      if (!Array.isArray(store.logs)) store.logs = [];
+      memRefs.forEach(function (mr) {
+        store.logs.unshift({
+          id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          kind: '召回',
+          time: shortTimeLabel(),
+          memoryId: mr.id || '',
+          memoryTitle: mr.label,
+          detail: 'Super Bear 在「' + session.title + '」会话中结合该已确认记忆组织输出'
+        });
+      });
+      D.save(GLOBAL_MEMORY_KEY, JSON.stringify(store));
+    } catch (e) { /* safe local fallback */ }
+  }
+
+  function saveCandidateToGlobalMemory(session, statusMode) {
+    if (!session || !session.memoryCandidate) return false;
+    var cand = session.memoryCandidate;
+    try {
+      var store = JSON.parse(D.read(GLOBAL_MEMORY_KEY, '{}') || '{}');
+      if (!store || typeof store !== 'object') store = {};
+      if (!Array.isArray(store.added)) store.added = [];
+      if (!Array.isArray(store.logs)) store.logs = [];
+      var newId = 'gm-sb-' + Date.now().toString(36);
+      store.added.unshift({
+        id: newId,
+        scope: 'personal',
+        kind: cand.kind || '工作经验',
+        status: statusMode === 'confirmed' ? 'confirmed' : 'pending',
+        title: cand.title,
+        content: cand.content,
+        quote: cand.quote,
+        source: 'Super Bear · ' + session.title,
+        sourceTime: shortTimeLabel(),
+        dateLabel: '刚刚',
+        hits: 0,
+        project: session.workspace || '默认工作区',
+        scopeNote: statusMode === 'confirmed' ? '已确认，允许授权数字同事调用' : '待确认后才可被数字同事调用',
+        allowedAgents: ['Super Bear', '文档助手', '会议秘书'],
+        lastUsed: null
+      });
+      store.logs.unshift({
+        id: 'log-' + Date.now(),
+        kind: '新增',
+        time: shortTimeLabel(),
+        memoryId: newId,
+        memoryTitle: cand.title,
+        detail: statusMode === 'confirmed'
+          ? '在 Super Bear 会话中确认并启用长期记忆'
+          : '从 Super Bear 会话沉淀至待确认记忆队列'
+      });
+      D.save(GLOBAL_MEMORY_KEY, JSON.stringify(store));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function persistAppDraftRecord(session, publishNow, scopeLabel) {
+    var spec = session.deliverable || {};
+    var appType = /招聘|简历|候选人/.test(session.goal) ? 'recruitment-suite'
+      : /测试|缺陷|用例/.test(session.goal) ? 'testing-platform'
+      : 'crm-suite';
+    var recordId = session.linkedAppId || makeUid('app');
+    session.linkedAppId = recordId;
+    var record = {
+      id: recordId,
+      name: spec.appName || '客户拜访跟进应用',
+      description: session.goal.slice(0, 64),
+      creator: '张帆',
+      department: session.workspace || '默认工作区',
+      version: 'v0.' + (session.revision || 1) + '.0',
+      scope: scopeLabel || (session.workspace + '成员'),
+      status: publishNow ? 'published' : 'draft',
+      tab: publishNow ? 'published' : 'draft',
+      icon: appType === 'recruitment-suite' ? 'deliver-doc' : 'target-outline',
+      tone: appType === 'recruitment-suite' ? 'purple' : 'blue',
+      type: appType,
+      uiTemplate: appType,
+      modules: spec.modules || ['数据台账列表', '结构化录入表单', '本周状态看板'],
+      businessObjects: spec.objects || ['客户档案', '拜访记录', '待办事项'],
+      workflow: spec.workflow || '录入记录 → 预览核对 → 推进状态 → 看板汇总',
+      requirements: session.goal,
+      revision: session.revision || 1,
+      updatedAt: new Date().toISOString(),
+      tested: Boolean(publishNow),
+      chatKey: 'dsh-replica-chat-app-builder-' + recordId
+    };
+    try {
+      var draftKey = 'dsh-replica-application-drafts';
+      var drafts = JSON.parse(D.read(draftKey, '[]') || '[]');
+      if (!Array.isArray(drafts)) drafts = [];
+      drafts = drafts.filter(function (d) { return d && d.id !== recordId; });
+      drafts.unshift(record);
+      D.save(draftKey, JSON.stringify(drafts.slice(0, 50)));
+      D.save('dsh-replica-application-builder-current', recordId);
+
+      if (publishNow) {
+        var pubKey = 'dsh-replica-application-published';
+        var pubs = JSON.parse(D.read(pubKey, '[]') || '[]');
+        if (!Array.isArray(pubs)) pubs = [];
+        pubs = pubs.filter(function (p) { return p && p.id !== recordId; });
+        pubs.unshift(record);
+        D.save(pubKey, JSON.stringify(pubs.slice(0, 50)));
+      }
+    } catch (e) { /* local storage fallback */ }
+    return record;
+  }
+
+  function logToWorkbench(title, detail) {
+    if (window.DSH_WORKBENCH && typeof window.DSH_WORKBENCH.commit === 'function') {
+      window.DSH_WORKBENCH.commit(function (next) {
+        window.DSH_WORKBENCH.log(next, title, detail);
+      });
+      return;
+    }
+    try {
+      var wbKey = 'dsh-replica.workbench.v2';
+      var wb = JSON.parse(D.read(wbKey, '{}') || '{}');
+      if (!Array.isArray(wb.activity)) wb.activity = [];
+      wb.activity.unshift({ id: 'event-' + Date.now(), title: title, detail: detail, time: new Date().toISOString() });
+      D.save(wbKey, JSON.stringify(wb));
+    } catch (e) { /* safe fallback */ }
+  }
+
+  /* ---- 5-Route Intent & Complexity Triage Engine ---- */
+  function triageRequest(message, explicitIntent, attachments, references) {
+    var clean = String(message || '').trim();
+    var hasFiles = attachments && attachments.length > 0;
+    var hasDocRefs = references && references.some(function (r) { return r.kind === '企业知识'; });
+
+    // 1. Fast-Path Priority Check: pure greeting, policy Q&A, or short text polish (even if a tab was casually clicked, unless build/organize verbs are present!)
+    var hasBuildOrOrganizeVerb = /构建|搭建|创建|生成|开发|做个|整理|归纳|汇总|台账|看板|系统|伙伴|助手/.test(clean);
+    if (!hasFiles && !hasBuildOrOrganizeVerb) {
+      if (/^(?:你好|嗨|hello|hi|在吗|你是谁)/i.test(clean) || (clean.length <= 32 && /年假|报销|休假|怎么申请|怎么休|几点|润色|翻译|改写|是什么/.test(clean))) {
+        return { route: 'fast-qa', domain: 'fast-qa', routeLabel: '轻量任务 · 直接答复' };
+      }
+    }
+
+    // 2. Detect capability domain
+    var domain = explicitIntent || '';
+    if (!domain) {
+      if (/构建|搭建.*(?:应用|系统|平台|看板|台账|表单|crm)|应用|看板|台账|系统/.test(clean) && !/助手|伙伴/.test(clean)) {
+        domain = 'build-app';
+      } else if (/业务伙伴|数字同事|搭.*助手|创建.*助手|初筛伙伴|跟进伙伴|专属.*助手|agent/i.test(clean)) {
+        domain = 'build-partner';
+      } else if (hasFiles || /整理|归纳|纪要|汇总|提炼|分析.*(?:明细|数据|流失|报告)|对比.*(?:文档|资料)/.test(clean)) {
+        domain = 'organize-docs';
+      }
+    }
+
+    // 3. Clarification-First Check: unfilled 【…】 slots, vague high-cost goals, OR doc synthesis missing source material!
+    var unfilledSlot = findUnfilledSlot(clean);
+    if (unfilledSlot) {
+      var slotDomain = domain || 'build-app';
+      return {
+        route: 'clarify',
+        domain: slotDomain,
+        routeLabel: '待补充关键槽位',
+        question: '收到你的结构化需求！模板中还有「' + unfilledSlot.full + '」等关键槽位未指定，请选择一个常用配置或直接打字告诉我：',
+        options: slotDomain === 'build-partner'
+          ? [
+              { label: '面向产品与招聘组 · 产品岗简历初筛伙伴（附原文依据）', fill: '帮我为产品与招聘团队搭建一位产品岗招聘初筛伙伴，遵循保留简历原文依据、缺失项标待核实的规则，最终名单交我确认' },
+              { label: '面向项目协作组 · 例会纪要与行动跟进伙伴', fill: '帮我为项目协作团队搭建一位例会跟进业务伙伴，自动提取行动项负责人与截止时间，涉及外发催办前交我确认' }
+            ]
+          : [
+              { label: '华东销售团队 · 客户拜访与商机推进应用', fill: '请为华东销售团队构建一个客户拜访跟进应用，核心包含客户台账、拜访记录表单与本周商机看板，正式写入数据前需支持预览核对' },
+              { label: '人事与用人部门 · 招聘简历评估与复核看板', fill: '请为人事与用人部门构建一个招聘评估系统，核心包含候选人档案、评分依据录入与面试复核状态看板，正式写入前支持预览核对' }
+            ]
+      };
+    }
+
+    var isVagueApp = domain === 'build-app' && clean.length <= 12 && !/客户|拜访|商机|招聘|简历|测试|审批|库存|项目|财务/.test(clean);
+    var isVaguePartner = domain === 'build-partner' && clean.length <= 12 && !/招聘|初筛|会议|例会|纪要|客服|制度|销售|竞品/.test(clean);
+    var isMissingDocs = domain === 'organize-docs' && !hasFiles && !hasDocRefs && /整理|汇总|这份|附件|纪要|资料|合同/.test(clean) && clean.length <= 26;
+
+    if (isVagueApp) {
+      return {
+        route: 'clarify',
+        domain: 'build-app',
+        routeLabel: '关键范围待对齐',
+        question: '构建企业应用前，先确认一个关键方向：这个应用主要解决哪类业务管理，给哪个团队使用？确认后我直接生成页面与字段方案。',
+        options: [
+          { label: '销售团队 · 客户拜访与商机跟进应用', fill: '为华东销售团队构建客户拜访与商机跟进应用，包含客户台账、拜访录入表单与本周商机看板' },
+          { label: '人事与业务组 · 招聘简历初筛与复核看板', fill: '为人事与用人部门构建招聘评估看板，包含候选人档案、评分依据记录与面试状态流转' },
+          { label: '研发测试组 · 迭代测试用例与缺陷台账', fill: '为研发与测试团队构建质量跟进应用，包含测试用例库、执行计划与缺陷跟踪看板' }
+        ]
+      };
+    }
+
+    if (isVaguePartner) {
+      return {
+        route: 'clarify',
+        domain: 'build-partner',
+        routeLabel: '职责边界待对齐',
+        question: '搭建专属业务伙伴前，请明确它负责的具体场景与人工确认边界（例如外发或正式名单是否由你把关）：',
+        options: [
+          { label: '产品岗简历初筛伙伴（附原文依据 · 名单由我确认）', fill: '搭建懂产品经理岗位要求的招聘初筛业务伙伴，每条推荐保留简历原文依据，缺失标待核实，最终名单交我确认' },
+          { label: '项目例会跟进伙伴（提取行动项 · 外发提醒前确认）', fill: '搭建项目例会纪要与跟进伙伴，自动提取结论、负责人与截止日期，对外发送提醒前交我本人确认' },
+          { label: '企业制度答复伙伴（仅引用有效制度 · 个案转人工）', fill: '搭建企业制度答复业务伙伴，严格引用已授权现行制度并附出处，涉及员工个案审批转人事确认' }
+        ]
+      };
+    }
+
+    if (isMissingDocs) {
+      return {
+        route: 'clarify',
+        domain: 'organize-docs',
+        routeLabel: '待补充源资料',
+        question: '当前还未附上需要整理的文档或引用知识库，我不会在缺少原文的情况下编造纪要内容。请选择接入一份示例资料，或在下方上传文件：',
+        options: [
+          { label: '接入《产品周会纪要_1127.md》并提炼行动项', attach: ['产品周会纪要_1127.md'], fill: '请基于《产品周会纪要_1127.md》提炼核心结论、行动项负责人与截止时间，并归纳可复用的工作约定' },
+          { label: '接入《Q3华东销售与客户流失明细.xlsx》分析流失原因', attach: ['Q3华东销售与客户流失明细.xlsx', '客户拜访沟通记录.docx'], fill: '结合 Q3 销售流失明细与客户拜访记录，归纳主要流失原因与优先跟进动作' }
+        ]
+      };
+    }
+
+    if (domain === 'build-app') return { route: 'orchestrate', domain: 'build-app', routeLabel: '应用构建协同' };
+    if (domain === 'build-partner') return { route: 'orchestrate', domain: 'build-partner', routeLabel: '业务伙伴编排' };
+    if (domain === 'organize-docs') return { route: 'orchestrate', domain: 'organize-docs', routeLabel: '资料归纳与沉淀' };
+    return { route: 'orchestrate', domain: 'general-collab', routeLabel: '多执行体协同拆解' };
+  }
+
+  function buildOrchestrationSteps(domain) {
+    if (domain === 'build-app') {
+      return [
+        { label: '解析业务对象、字段口径与工作区权限范围', agent: 'Super Bear 主控' },
+        { label: '生成台账列表、录入表单与状态看板页面模型', agent: '应用架构执行体' },
+        { label: '核验正式写入门禁与发布前预览准备', agent: '安全与交互核验' }
+      ];
+    }
+    if (domain === 'build-partner') {
+      return [
+        { label: '对齐职责范围、授权资料与已确认个人记忆', agent: 'Super Bear 主控' },
+        { label: '编排评分/处理规则、原文引用约束与拒答边界', agent: '规则编排执行体' },
+        { label: '注入高风险外发/定稿人工确认门禁并就绪试跑', agent: '边界核验执行体' }
+      ];
+    }
+    if (domain === 'organize-docs') {
+      return [
+        { label: '预检附件可读性、文档版本与记忆表达偏好', agent: 'Super Bear 主控' },
+        { label: '跨材料提取共识结论、原文出处与行动负责人', agent: '文档与纪要助手' },
+        { label: '筛出缺失待补齐项与可复用长期记忆候选', agent: '质量与记忆核验' }
+      ];
+    }
+    return [
+      { label: '拆解目标约束并检索已授权工作区上下文', agent: 'Super Bear 主控' },
+      { label: '分派数据分析与深度研究执行体并行求证', agent: '深度研究员 · 数据分析师' },
+      { label: '交叉核对事实出处并汇总可执行交付方案', agent: 'Super Bear 主控' }
+    ];
+  }
+
+  function buildInitialDeliverable(session) {
+    var g = session.goal;
+    var ws = session.workspace || '默认工作区';
+    var readableFiles = (session.attachments || []).filter(function (f) { return !isUnreadableFile(f); });
+    var badFiles = (session.attachments || []).filter(function (f) { return isUnreadableFile(f); });
+    var usedMemories = (session.references || []).filter(function (r) { return r.kind === '长期记忆'; }).map(function (r) { return r.label; });
+
+    if (session.domain === 'build-app') {
+      var isRecruit = /招聘|简历|候选人/.test(g);
+      var isTest = /测试|缺陷|用例/.test(g);
+      return {
+        kind: 'build-app',
+        appName: isRecruit ? '招聘简历评估与复核看板' : isTest ? '质量测试用例与缺陷台账' : '客户拜访与商机跟进应用',
+        modules: isRecruit
+          ? ['招聘漏斗总览', '候选人档案台账', '岗位评分录入单', '人工复核状态看板']
+          : isTest
+            ? ['质量总览看板', '测试用例库', '执行计划编排', '失败缺陷跟踪单']
+            : ['客户与商机台账', '拜访记录结构化表单', '本周跟进待办看板'],
+        objects: isRecruit
+          ? ['候选人档案', '岗位评分项', '原文依据摘录', '复核结论']
+          : isTest
+            ? ['测试用例', '执行记录', '缺陷单', '责任人与优先级']
+            : ['客户档案', '拜访纪要', '商机阶段', '下步跟进计划'],
+        fields: isRecruit
+          ? ['候选人姓名', '应聘岗位', '匹配评分', '简历原文依据（必填）', '待核实问题', '复核状态']
+          : ['客户名称', '所属行业', '拜访日期', '核心诉求摘要', '商机阶段', '下步跟进负责人（必填）'],
+        permissionScope: '默认仅「' + ws + '」成员可见；涉及正式业务库写入或全团队发布须经你确认',
+        workflow: isRecruit
+          ? '导入简历 → 自动提取依据初评 → 招聘负责人人工复核 → 更新面试状态'
+          : '录入拜访记录 → 沙盒预览核对 → 更新商机阶段 → 自动汇总本周待办',
+        usedMemories: usedMemories,
+        badFiles: badFiles,
+        published: false,
+        publishedScope: '',
+        diffNote: ''
+      };
+    }
+
+    if (session.domain === 'build-partner') {
+      var isMeeting = /例会|会议|纪要/.test(g);
+      var isPolicy = /制度|休假|报销/.test(g);
+      return {
+        kind: 'build-partner',
+        partnerName: isMeeting ? '项目例会纪要与跟进伙伴' : isPolicy ? '企业制度答复伙伴' : '产品岗招聘初筛业务伙伴',
+        audience: ws + '协作团队',
+        duty: isMeeting
+          ? '自动归并会议讨论结论，按议题提取行动项、负责人与截止日期'
+          : isPolicy
+            ? '仅依据企业现行有效制度解答咨询，逐条附上条款出处与适用范围'
+            : '对照岗位说明书与筛选重点完成简历初筛，输出推荐梯度与评分依据',
+        citationRule: '每条判断必须保留原始材料出处；材料未提及的经历、时间或数据一律标为「待核实」，禁止推测补齐',
+        humanGate: isMeeting
+          ? '向参会人外发催办提醒、写入正式项目排期前，统一交由你本人确认'
+          : '生成正式面试名单、发送候选人通知或淘汰结论前，统一交由你本人确认',
+        timeWindow: '',
+        usedMemories: usedMemories,
+        badFiles: badFiles,
+        trialResult: null,
+        enabledInCenter: false,
+        diffNote: ''
+      };
+    }
+
+    // organize-docs or general-collab
+    var isSales = /销售|流失|q3|客户/i.test(g) || readableFiles.some(function (f) { return /销售|客户/.test(f); });
+    session.memoryCandidate = {
+      kind: '项目约定',
+      title: isSales ? '客户流失复盘须交叉核对订单明细与拜访原话' : '周会行动项统一记录负责人与截止期，缺失项单列待补齐',
+      content: isSales
+        ? '分析区域客户流失时，同时核对交易明细降幅与一线拜访记录，单一数据源不直接下定论'
+        : '整理例会纪要时，每项待办必须包含具体负责人与截止日期；会上未明确的单独标记待补齐',
+      quote: g.slice(0, 52),
+      savedMode: '' // '' | 'confirmed' | 'pending'
+    };
+
+    return {
+      kind: 'organize-docs',
+      docHeading: isSales ? 'Q3 华东销售流失交叉核验与跟进方案' : '项目周会核心结论与结构化行动清单',
+      conclusions: isSales
+        ? [
+            { text: '核心结论：Q3 华东区流失主要集中在续约前 30 天未完成二次回访的中型零售客户（占流失样本 64%）。', source: readableFiles[0] || 'Q3华东销售与客户流失明细.xlsx' },
+            { text: '一线印证：拜访沟通记录显示，实施周期超预期与月度报表导出不便是最常提及的 2 项阻力。', source: readableFiles[1] || '客户拜访沟通记录.docx' },
+            { text: '优先动作：建议优先回访合同将于 12 月到期的 9 家高意向客户，由销售与产品联合提供看板模板。', source: '交叉核验汇总' }
+          ]
+        : [
+            { text: '核心结论：Super Bear 统一入口与新版长期记忆定于本周完成交互走查，正式写库与外发操作统一保留人工确认。', source: readableFiles[0] || '产品周会纪要_1127.md · §1' },
+            { text: '范围边界：首页仅承担轻量意图承接与资料装配，跨任务进度、集中审核与日报归口「今日工作」。', source: readableFiles[0] || '产品周会纪要_1127.md · §2' },
+            { text: '风险提示：历史扫描版附件缺少文本层时，需明确提示用户补传或跳过，避免静默遗漏条款。', source: readableFiles[0] || '产品周会纪要_1127.md · §4' }
+          ],
+      actions: isSales
+        ? [
+            { task: '拉取 12 月到期重点客户名单并排定联合回访', owner: '周宁', due: '11月29日', status: '可执行' },
+            { task: '准备客户自助数据看板快速启用模板', owner: '林晓', due: '12月02日', status: '可执行' },
+            { task: '确认续约专项支持折扣审批口径', owner: '', due: '11月30日', status: '待补齐负责人' }
+          ]
+        : [
+            { task: '完成统一入口到会话协同的端到端验收用例', owner: '陈晨', due: '11月29日', status: '可执行' },
+            { task: '核对全局记忆「待确认 / 冲突」状态的调用拦截规则', owner: '林晓', due: '11月30日', status: '可执行' },
+            { task: '补充历史扫描件合同的文字版归档负责人', owner: '', due: '12月01日', status: '待补齐负责人' }
+          ],
+      usedMemories: usedMemories,
+      badFiles: badFiles,
+      tasksSynced: false,
+      diffNote: ''
+    };
+  }
+
+  function buildFastQaReply(message, session, includeContextHeader) {
+    var clean = String(message || '').trim();
+    var header = (includeContextHeader && session && session.routeLabel) ? renderSessionContextPills(session) : '';
+    if (/年假|休假|请假/.test(clean)) {
+      return (
+        header +
+        '<p><strong>结论先行</strong>：员工年假资格与可休天数按<strong>累计工作年限</strong>及公司现行制度确定；提交申请后由<strong>直属负责人确认工作安排并审批</strong>。<span class="sb-source-cite">出处：员工休假管理办法</span></p>' +
+        '<ul>' +
+          '<li><strong>常规流程</strong>：在人事系统发起年假申请 → 直属负责人排班确认 → 审批生效。</li>' +
+          '<li><strong>个案边界</strong>：涉及你个人剩余额度或跨年折算时，需核对考勤台账，Super Bear 不直接代替人事作最终天数裁定。</li>' +
+        '</ul>' +
+        '<div class="sb-followup-row">' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="帮我起草一段向直属负责人请 2 天年假的工作交接说明">起草请假交接说明</button>' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="帮我搭建一位企业制度答复业务伙伴，回答附原文出处">将该场景沉淀为制度问答伙伴</button>' +
+        '</div>'
+      );
+    }
+    if (/润色|改写|翻译/.test(clean)) {
+      return (
+        header +
+        '<p>已按简洁专业的商务沟通语气为你润色（保留全部原始事实，不额外添油加醋）：</p>' +
+        '<div class="sb-plan-box"><strong>润色建议版本</strong><p style="margin:4px 0 0">烦请各位在周五 17:00 前确认各自负责模块的时间节点与风险项；如有排期冲突请提前同步，以便我们及时协调资源。</p></div>' +
+        '<div class="sb-followup-row">' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="再精简成一句话群公告版本">精简为一句话群公告</button>' +
+        '</div>'
+      );
+    }
+    return (
+      header +
+      '<p>你好！我是 <strong>Super Bear</strong>，当前已连接工作区「' + E(session.workspace) + '」。</p>' +
+      '<p>简单问题我会直接给出可核查的答复；如果你需要<strong>构建业务应用、搭建专属业务伙伴，或跨多份资料归纳行动清单</strong>，直接用一句话描述目标即可，我会在本会话内分步协同并在关键节点请你确认。</p>' +
+      '<div class="sb-followup-row">' +
+        '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="帮我构建一个客户拜访跟进应用，包含客户台账、拜访表单与本周待办看板">试一试：构建客户跟进应用</button>' +
+        '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="年假申请流程和审批条件是什么？">试一试：轻量制度快问快答</button>' +
+      '</div>'
+    );
+  }
+
+  function createSessionObject(message, explicitTabId, ws, attachments, references, forcedId) {
+    var tab = tabById(explicitTabId);
+    var finalMessage = String(message || '').trim() || '请帮我整理并分析所附资料的核心结论与待办行动项';
+    var triage = triageRequest(finalMessage, tab ? tab.id : '', attachments, references);
+    var sessionId = forcedId || makeUid('sbs');
+    var nowTime = nowTimeLabel();
+
+    var session = {
+      id: sessionId,
+      title: finalMessage.replace(/\s+/g, ' ').slice(0, 22),
+      goal: finalMessage,
+      explicitIntent: tab ? tab.id : '',
+      intentTitle: tab ? tab.title : '',
+      route: triage.route,
+      domain: triage.domain,
+      routeLabel: triage.routeLabel,
+      workspace: ws || '默认工作区',
+      attachments: attachments.slice(),
+      references: references.slice(),
+      assumedBypass: false,
+      revision: 1,
+      runStatus: triage.route === 'orchestrate' ? 'running' : 'done',
+      currentStep: 0,
+      steps: triage.route === 'orchestrate' ? buildOrchestrationSteps(triage.domain) : [],
+      clarifySpec: triage.route === 'clarify' ? { question: triage.question, options: triage.options, resolved: false } : null,
+      deliverable: null,
+      memoryCandidate: null,
+      turns: [],
+      trace: [
+        { time: nowTime, actor: '统一入口装配', detail: '工作区「' + (ws || '默认工作区') + '」' + (tab ? ' · 显式方向「' + tab.title + '」' : ' · 自动意图识别') + (attachments.length ? ' · 附件 ' + attachments.length + ' 份' : '') + (references.length ? ' · 引用 ' + references.length + ' 项' : '') },
+        { time: nowTime, actor: '主控分流引擎', detail: '判定路径为「' + triage.routeLabel + '」' }
+      ]
+    };
+
+    if (attachments.some(isUnreadableFile)) {
+      session.trace.push({
+        time: nowTime,
+        actor: '资料预检门禁',
+        detail: '识别到无文本层扫描件，已标记异常降级处理，禁止模型臆造缺失内容'
+      });
+    }
+
+    if (triage.route === 'fast-qa') {
+      var fastHtml = buildFastQaReply(finalMessage, session, true);
+      session.turns.push({ role: 'user', text: finalMessage, attachments: attachments });
+      session.turns.push({ role: 'assistant', kind: 'fast-qa', html: fastHtml });
+      session.trace.push({ time: nowTime, actor: 'Super Bear 主控', detail: '轻量单步问题，无需拉起子执行体，已完成直答与来源标注' });
+    } else if (triage.route === 'clarify') {
+      session.turns.push({ role: 'user', text: finalMessage, attachments: attachments });
+      session.turns.push({ role: 'assistant', kind: 'clarify' });
+      session.trace.push({ time: nowTime, actor: 'Super Bear 主控', detail: '检测到关键边界或槽位缺失，先在会话内发起对齐追问' });
+    } else {
+      session.deliverable = buildInitialDeliverable(session);
+      session.turns.push({ role: 'user', text: finalMessage, attachments: attachments });
+      session.turns.push({ role: 'assistant', kind: 'orchestration' });
+      recordGlobalMemoryRecall(session);
+      if (isReducedMotion()) {
+        session.runStatus = 'done';
+        session.currentStep = session.steps.length;
+        session.trace.push({ time: nowTime, actor: '协同执行完成', detail: '已生成 v1 交付草案并挂载人工确认门禁' });
+      }
+    }
+
+    saveSession(session);
+    return session;
+  }
+
+  function mountSessionInPlace(session) {
+    var main = document.getElementById('main-content');
+    if (!main || !session) return false;
+    var perm = D.read('dsh-replica-permission', '工作区内修改');
+    var mdl = D.read('dsh-replica-model', 'gpt-6.1-sol');
+    var fallbackComposer =
+      '<form class="composer" data-composer-form>' +
+        '<div class="composer-attachments" hidden></div>' +
+        '<textarea id="composer-input" class="composer-input" aria-label="消息" placeholder="继续追问、直接提修改意见（如：增加导出权限 / 负责人设为林晓），或输入 暂停 / 继续…" rows="2"></textarea>' +
+        '<div class="composer-controls">' +
+          '<div class="composer-controls-left">' +
+            '<button class="icon-button attach-button" type="button" title="添加文件或调用指令" aria-label="添加文件或调用指令" data-action="composer-add">' + I('plus', 16) + '</button>' +
+            '<button type="button" class="selector permission-selector" data-action="permission-menu" aria-label="访问模式">' + I('shield', 14) + '<span id="permission-label">' + E(perm) + '</span>' + I('chevron-down', 11) + '</button>' +
+          '</div>' +
+          '<div class="composer-controls-right">' +
+            '<button type="button" class="selector model-selector" data-action="model-menu" aria-label="选择模型"><span id="model-label">' + E(mdl) + '</span><span class="reasoning">Medium</span>' + I('chevron-down', 12) + '</button>' +
+            '<button class="send-button" type="submit" title="发送消息" aria-label="发送消息" disabled>' + I('send-outline', 22) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</form>';
+    if (stageController) {
+      stageController.destroy();
+      stageController = null;
+    }
+    document.body.dataset.page = 'chat';
+    main.innerHTML = renderChatShell(session.workspace, fallbackComposer);
+    mountChatSession();
+    return true;
+  }
+
+  function promoteChatToSession(message, attachments, workspaceName) {
+    var session = createSessionObject(message, '', workspaceName || currentWorkspace(), attachments || [], []);
+    mountSessionInPlace(session);
+  }
+
+  function submitEntry() {
+    var input = document.getElementById('composer-input');
+    if (!input || state.submitting) return;
+    var message = input.value.trim();
+
+    if (!message && !state.attachments.length) {
+      triggerBearWave(1100);
+      showBearBubble('先写一句目标，或点选下方能力卡片开始 ✨', 2600);
+      D.toast('请先描述你想完成的目标，或点击下方三个能力卡片快速带入');
+      input.focus();
+      return;
+    }
+
+    if (!message && state.attachments.length) {
+      message = '请帮我整理并分析所附资料的核心结论与待办行动项';
+    }
+
+    state.slotGuardText = '';
+    syncSlotGuard();
+
+    var ws = currentWorkspace();
+    var attachments = state.attachments.slice();
+    var references = state.references.map(function (r) { return { id: r.id, kind: r.kind, label: r.label }; });
+    var session = createSessionObject(message, state.activeTab, ws, attachments, references);
+
+    state.submitting = true;
+    var pageEl = document.getElementById('sb-entry-page');
+    if (pageEl) {
+      pageEl.classList.add('is-Submitting', 'is-Happy');
+    }
+    showBearBubble('收到！正在进入协同工作台…', 1800);
+    syncSendButton();
+    if (stageController) {
+      stageController.pulseRipple();
+      stageController.refresh();
+    }
+
+    D.save('dsh-replica-draft', '');
+    D.save('dsh-replica-pending-message', '');
+
+    // Compact seed (< 400 bytes) works reliably across file://, Safari, private mode, and HTTP!
+    var compactSeed = {
+      id: session.id,
+      m: session.goal,
+      t: state.activeTab,
+      w: ws,
+      a: attachments,
+      r: references
+    };
+    var transfer = new URLSearchParams();
+    transfer.set('sbSeed', JSON.stringify(compactSeed));
+    var destination = 'chat.html?from=super-bear&sbSession=' + encodeURIComponent(session.id) + '#' + transfer.toString();
+
+    var navigate = function () {
+      try {
+        location.assign(destination);
+      } catch (navErr) {
+        mountSessionInPlace(session);
+        return;
+      }
+      // Safety fallback: if preview container blocks cross-file navigation, mount session in-place at 550ms!
+      window.setTimeout(function () {
+        if (document.getElementById('sb-entry-page')) {
+          state.submitting = false;
+          mountSessionInPlace(session);
+        }
+      }, 550);
+    };
+
+    if (isReducedMotion()) navigate();
+    else window.setTimeout(navigate, 180);
+  }
+
+  /* ---- Chat Session Rendering (Conversation, Deliverable Cards, Gates, Trace & Right Panel) ---- */
+  function renderSessionContextPills(session) {
+    var pills = ['<span class="sb-chat-context-tag is-route">' + E(session.routeLabel) + '</span>'];
+    pills.push('<span class="sb-chat-context-tag">工作区：' + E(session.workspace) + '</span>');
+    if (session.intentTitle) pills.push('<span class="sb-chat-context-tag">方向：' + E(session.intentTitle) + '</span>');
+    (session.references || []).forEach(function (r) {
+      pills.push('<span class="sb-chat-context-tag">已引用' + E(r.kind) + '：' + E(r.label) + '</span>');
+    });
+    if (session.assumedBypass) {
+      pills.push('<span class="sb-chat-context-tag">含默认假设（可在对话中随时修正）</span>');
+    }
+    return '<div class="sb-chat-context-tags">' + pills.join('') + '</div>';
+  }
+
+  function renderClarifyAssistantHtml(session) {
+    var spec = session.clarifySpec;
+    if (!spec) return '';
+    return (
+      renderSessionContextPills(session) +
+      '<div class="sb-clarify-card">' +
+        '<div class="sb-orch-head">' +
+          '<span class="sb-orch-title">' + I('sparkle', 15) + '<span>先对齐一个关键信息，避免方向跑偏</span></span>' +
+          '<span class="sb-status-pill">' + (spec.resolved ? '已对齐 ✓' : '等待你确认') + '</span>' +
+        '</div>' +
+        '<p style="margin:0;font-size:13.5px;line-height:1.65">' + E(spec.question) + '</p>' +
+        (!spec.resolved
+          ? '<div class="sb-clarify-grid">' +
+              spec.options.map(function (opt, idx) {
+                return '<button type="button" class="sb-clarify-opt" data-sb-chat-action="clarify-pick" data-opt-index="' + idx + '">' + E(opt.label) + '</button>';
+              }).join('') +
+            '</div>' +
+            '<p class="sb-gate-note" style="margin-top:9px">也可以直接在下方输入框用自己的话补充说明。</p>'
+          : '<p class="sb-gate-note" style="margin-top:8px">已根据你的补充锁定范围并启动协同执行。</p>') +
+      '</div>'
+    );
+  }
+
+  function renderBadFilesBanner(badFiles) {
+    if (!badFiles || !badFiles.length) return '';
+    return (
+      '<div class="sb-warn-banner">' +
+        '<div><strong>⚠️ 资料预检异常说明</strong>：附件 <code>' + E(badFiles.join('、')) + '</code> 缺少可提取文本层。Super Bear 已诚实跳过该文件且<strong>未编造任何缺失条款</strong>，以下结果仅基于其余可读资料生成。</div>' +
+        '<button type="button" class="btn" data-sb-chat-action="remove-bad-file">移除异常文件重跑</button>' +
+      '</div>'
+    );
+  }
+
+  function renderLazyOnboardingCard(session) {
+    var lp = session.lazyProfile || {};
+    if (lp.saved) {
+      return (
+        '<div class="v2-workflow-save">' +
+          '<div class="sb-orch-head" style="margin-bottom:6px">' +
+            '<span class="sb-orch-title">' + I('check-circle-outline', 15) + '<span>已保存为日常工作流</span></span>' +
+            '<span class="v2-tag v2-tag-green">已启用</span>' +
+          '</div>' +
+          '<p style="margin:0;font-size:13px;color:var(--secondary);line-height:1.6">后续同类文件将按本次标准自动处理（适用范围：' + E(lp.scale || '本部门协作') + ' · 提醒方式：' + E(lp.channel || '企业微信每日汇总') + '），记录自动归入对应业务应用。<a href="agents.html?tab=templates" style="margin-left:8px;color:var(--blue)">查看已启用方案 →</a></p>' +
+        '</div>'
+      );
+    }
+    var curScale = lp.scale || '本部门协作';
+    var curChannel = lp.channel || '企业微信每日汇总';
+    return (
+      '<div class="v2-workflow-save">' +
+        '<div class="sb-orch-head" style="margin-bottom:4px">' +
+          '<span class="sb-orch-title">' + I('clock-outline', 15) + '<span>保存为日常工作流</span></span>' +
+          '<span class="v2-tag">可选</span>' +
+        '</div>' +
+        '<p class="sb-gate-note" style="margin-bottom:8px">如需后续收到同类资料时自动按此标准整理，可确认适用范围与提醒方式：</p>' +
+        '<div class="v2-workflow-row">' +
+          '<span>适用范围</span>' +
+          ['仅自己使用', '本部门协作', '跨部门共享'].map(function (s) {
+            return '<button type="button" class="v2-seg-btn' + (curScale === s ? ' is-selected' : '') + '" data-sb-chat-action="lazy-pick-scale" data-val="' + E(s) + '">' + E(s) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="v2-workflow-row">' +
+          '<span>结果提醒</span>' +
+          ['企业微信每日汇总', '钉钉待办提醒', '仅在今日工作查看'].map(function (c) {
+            return '<button type="button" class="v2-seg-btn' + (curChannel === c ? ' is-selected' : '') + '" data-sb-chat-action="lazy-pick-channel" data-val="' + E(c) + '">' + E(c) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="sb-card-actions" style="margin-top:12px">' +
+          '<button type="button" class="btn btn-primary" data-sb-chat-action="lazy-save-pack">保存并启用日常流程</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderDeliverableSection(session) {
+    var html = renderDeliverableSectionInner(session);
+    return html ? html + renderLazyOnboardingCard(session) : '';
+  }
+
+  function renderDeliverableSectionInner(session) {
+    var d = session.deliverable;
+    if (!d) return '';
+    var revTag = '<span class="sb-ver-badge">v' + (session.revision || 1) + '</span>';
+    var diffHtml = d.diffNote ? '<div class="sb-diff-banner"><strong>本轮修订更新：</strong>' + E(d.diffNote) + '</div>' : '';
+    var memNote = d.usedMemories && d.usedMemories.length
+      ? '<p class="sb-gate-note" style="margin:0 0 8px">✓ 已遵循你授权的长期记忆：' + E(d.usedMemories.join('；')) + '</p>'
+      : '';
+
+    if (d.kind === 'build-app') {
+      return (
+        renderBadFilesBanner(d.badFiles) +
+        '<div class="sb-deliverable-card">' +
+          '<div class="sb-deliverable-head">' +
+            '<span class="sb-deliverable-title">' + I('apps-add-outline', 16) + '<span>' + E(d.appName) + '</span>' + revTag + '</span>' +
+            '<span class="sb-status-pill is-done">方案就绪 · 支持预览</span>' +
+          '</div>' +
+          diffHtml + memNote +
+          '<div class="sb-spec-grid">' +
+            '<div class="sb-spec-cell"><strong>页面模块</strong>' + E(d.modules.join(' · ')) + '</div>' +
+            '<div class="sb-spec-cell"><strong>核心字段</strong>' + E(d.fields.join('、')) + '</div>' +
+            '<div class="sb-spec-cell"><strong>业务流转</strong>' + E(d.workflow) + '</div>' +
+            '<div class="sb-spec-cell"><strong>权限边界</strong>' + E(d.permissionScope) + '</div>' +
+          '</div>' +
+          '<div class="sb-card-actions">' +
+            '<button type="button" class="btn btn-primary" data-sb-chat-action="open-app-builder">前往应用搭建台深度编辑</button>' +
+            '<button type="button" class="btn" data-sb-chat-action="preview-app-ui">预览可交互业务页面</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sb-gate-card' + (d.published ? ' is-confirmed' : '') + '">' +
+          '<div class="sb-orch-head" style="margin-bottom:6px">' +
+            '<span class="sb-orch-title">' + I('shield', 15) + '<span>正式发布与可见范围确认门禁</span></span>' +
+            '<span class="sb-status-pill' + (d.published ? ' is-done' : '') + '">' + (d.published ? '已确认发布 ✓' : '待人工确认') + '</span>' +
+          '</div>' +
+          (d.published
+            ? '<p style="margin:0;font-size:13px">已按「<strong>' + E(d.publishedScope) + '</strong>」可见范围发布至业务应用中心。<a href="application-center.html" style="margin-left:8px;color:var(--blue)">前往业务应用查看 →</a></p>'
+            : '<p class="sb-gate-note">向团队正式发布应用会开放数据录入入口，请确认可见范围后再上架：</p>' +
+              '<div class="sb-card-actions">' +
+                '<button type="button" class="btn btn-primary" data-sb-chat-action="confirm-publish-app" data-scope="' + E(session.workspace + '成员') + '">确认发布（仅' + E(session.workspace) + '可见）</button>' +
+                '<button type="button" class="btn" data-sb-chat-action="confirm-publish-app" data-scope="部门共享">确认发布（部门共享）</button>' +
+              '</div>') +
+        '</div>' +
+        '<div class="sb-followup-row">' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="增加按状态筛选、Excel 导出与主管审批字段">＋ 增加筛选、导出与审批字段</button>' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="补充移动端快捷录入视图，必填项精简到 4 个">＋ 精简移动端必填项</button>' +
+        '</div>'
+      );
+    }
+
+    if (d.kind === 'build-partner') {
+      var trialHtml = d.trialResult
+        ? '<div class="sb-plan-box" style="margin-top:10px"><strong>沙盒样例试跑结果（未触发任何真实外发）</strong>' +
+            '<ul>' +
+              d.trialResult.map(function (row) { return '<li>' + row + '</li>'; }).join('') +
+            '</ul>' +
+          '</div>'
+        : '';
+
+      return (
+        renderBadFilesBanner(d.badFiles) +
+        '<div class="sb-deliverable-card">' +
+          '<div class="sb-deliverable-head">' +
+            '<span class="sb-deliverable-title">' + I('agent-preset-outline', 16) + '<span>' + E(d.partnerName) + '</span>' + revTag + '</span>' +
+            '<span class="sb-status-pill is-done">规则草案已生成</span>' +
+          '</div>' +
+          diffHtml + memNote +
+          '<div class="sb-spec-grid">' +
+            '<div class="sb-spec-cell"><strong>职责范围</strong>' + E(d.duty) + (d.timeWindow ? '（限定：' + E(d.timeWindow) + '）' : '') + '</div>' +
+            '<div class="sb-spec-cell"><strong>依据与诚实约束</strong>' + E(d.citationRule) + '</div>' +
+            '<div class="sb-spec-cell"><strong>人工确认门禁</strong>' + E(d.humanGate) + '</div>' +
+          '</div>' +
+          trialHtml +
+          '<div class="sb-card-actions">' +
+            '<button type="button" class="btn btn-primary" data-sb-chat-action="trial-partner">' + (d.trialResult ? '重新运行沙盒样例试跑' : '用内置样例试跑一次') + '</button>' +
+            '<a class="btn" href="agent-builder.html">进入完整对话式修订台</a>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sb-gate-card' + (d.enabledInCenter ? ' is-confirmed' : '') + '">' +
+          '<div class="sb-orch-head" style="margin-bottom:6px">' +
+            '<span class="sb-orch-title">' + I('shield', 15) + '<span>启用并登记至数字同事确认门禁</span></span>' +
+            '<span class="sb-status-pill' + (d.enabledInCenter ? ' is-done' : '') + '">' + (d.enabledInCenter ? '已启用 ✓' : '待本人确认') + '</span>' +
+          '</div>' +
+          (d.enabledInCenter
+            ? '<p style="margin:0;font-size:13px">已启用该业务伙伴并同步至当前工作区活动记录（外发操作仍保留每次人工确认）。<a href="agents.html" style="margin-left:8px;color:var(--blue)">查看数字同事 →</a></p>'
+            : '<p class="sb-gate-note">确认职责与人工把关边界无误后，可将其启用为当前工作区协作伙伴：</p>' +
+              '<div class="sb-card-actions">' +
+                '<button type="button" class="btn btn-primary" data-sb-chat-action="confirm-enable-partner">确认边界并启用业务伙伴</button>' +
+              '</div>') +
+        '</div>' +
+        '<div class="sb-followup-row">' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="请只使用最近 7 天内的材料，过期信息直接剔除并说明">＋ 限定仅使用最近 7 天资料</button>' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="每条结论补充风险提示与建议追问问题">＋ 增加风险提示与追问建议</button>' +
+        '</div>'
+      );
+    }
+
+    // organize-docs & analysis deliverable
+    var cand = session.memoryCandidate;
+    return (
+      renderBadFilesBanner(d.badFiles) +
+      '<div class="sb-deliverable-card">' +
+        '<div class="sb-deliverable-head">' +
+          '<span class="sb-deliverable-title">' + I('deliver-doc', 16) + '<span>' + E(d.docHeading) + '</span>' + revTag + '</span>' +
+          '<span class="sb-status-pill is-done">已核对原文出处</span>' +
+        '</div>' +
+        diffHtml + memNote +
+        '<ul style="margin:0 0 10px;padding-left:18px;font-size:13px;line-height:1.7">' +
+          d.conclusions.map(function (c) {
+            return '<li>' + E(c.text) + '<span class="sb-source-cite">来源：' + E(c.source) + '</span></li>';
+          }).join('') +
+        '</ul>' +
+        '<table class="sb-action-table">' +
+          '<thead><tr><th>待办行动项</th><th>负责人</th><th>截止时间</th><th>核验状态</th></tr></thead>' +
+          '<tbody>' +
+            d.actions.map(function (act) {
+              return (
+                '<tr>' +
+                  '<td>' + E(act.task) + '</td>' +
+                  '<td>' + (act.owner ? E(act.owner) : '<span class="sb-missing-tag">待补齐</span>') + '</td>' +
+                  '<td>' + E(act.due) + '</td>' +
+                  '<td>' + E(act.status) + '</td>' +
+                '</tr>'
+              );
+            }).join('') +
+          '</tbody>' +
+        '</table>' +
+      '</div>' +
+      '<div class="sb-gate-card' + (d.tasksSynced ? ' is-confirmed' : '') + '">' +
+        '<div class="sb-orch-head" style="margin-bottom:6px">' +
+          '<span class="sb-orch-title">' + I('checklist-outline', 15) + '<span>行动项写入「今日工作」确认门禁</span></span>' +
+          '<span class="sb-status-pill' + (d.tasksSynced ? ' is-done' : '') + '">' + (d.tasksSynced ? '已同步 ✓' : '写入前需确认') + '</span>' +
+        '</div>' +
+        (d.tasksSynced
+          ? '<p style="margin:0;font-size:13px">已将 ' + d.actions.length + ' 项跟进行动同步至工作台记录（未触发任何群发打扰）。<a href="workbench.html" style="margin-left:8px;color:var(--blue)">前往今日工作查看 →</a></p>'
+          : '<p class="sb-gate-note">同步后将在「今日工作」生成跟进记录，不会自动向其他成员外发通知：</p>' +
+            '<div class="sb-card-actions">' +
+              '<button type="button" class="btn btn-primary" data-sb-chat-action="confirm-sync-tasks">确认同步行动项至今日工作</button>' +
+            '</div>') +
+      '</div>' +
+      (cand
+        ? '<div class="sb-gate-card' + (cand.savedMode ? ' is-confirmed' : '') + '">' +
+            '<div class="sb-orch-head" style="margin-bottom:6px">' +
+              '<span class="sb-orch-title">' + I('personalization-outline', 15) + '<span>可复用经验沉淀候选（长期记忆门禁）</span></span>' +
+              '<span class="sb-status-pill' + (cand.savedMode ? ' is-done' : '') + '">' + (cand.savedMode === 'confirmed' ? '已确认启用 ✓' : cand.savedMode === 'pending' ? '已入待确认队列 ✓' : '未经确认不自动生效') + '</span>' +
+            '</div>' +
+            '<p style="margin:0 0 6px;font-size:13px"><strong>' + E(cand.title) + '</strong>：' + E(cand.content) + '</p>' +
+            (cand.savedMode
+              ? '<p class="sb-gate-note">已写入本地全局记忆库。<a href="memory.html" style="margin-left:6px;color:var(--blue)">前往长期记忆查看与管理授权 →</a></p>'
+              : '<div class="sb-card-actions">' +
+                  '<button type="button" class="btn btn-primary" data-sb-chat-action="save-memory-candidate" data-mode="confirmed">确认并启用为长期记忆</button>' +
+                  '<button type="button" class="btn" data-sb-chat-action="save-memory-candidate" data-mode="pending">先存入待确认队列</button>' +
+                '</div>') +
+          '</div>'
+        : '') +
+      '<div class="sb-followup-row">' +
+        '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="把第 3 项待补齐负责人设为林晓，截止时间改为 11月30日">＋ 补齐第 3 项负责人为林晓</button>' +
+        '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="精简为三点高管汇报摘要，突出结论与风险">＋ 精简为高管三点摘要</button>' +
+      '</div>'
+    );
+  }
+
+  function renderOrchestrationTurnHtml(session, isSuperseded) {
+    var isRunning = session.runStatus === 'running';
+    var isPaused = session.runStatus === 'paused';
+    var statusText = isRunning ? '协同推进中…' : isPaused ? '已暂停（保留当前进度）' : '协同完成';
+    var statusClass = isRunning ? 'is-running' : isPaused ? 'is-paused' : 'is-done';
+
+    var stepItems = (session.steps || []).map(function (st, idx) {
+      var done = idx < session.currentStep || session.runStatus === 'done';
+      var active = !done && idx === session.currentStep && (isRunning || isPaused);
+      return (
+        '<li class="sb-step-item' + (done ? ' is-done' : active ? ' is-active' : '') + '">' +
+          '<span class="sb-step-left">' +
+            '<span class="sb-step-dot">' + (done ? '✓' : (idx + 1)) + '</span>' +
+            '<span>' + E(st.label) + '</span>' +
+          '</span>' +
+          '<span class="sb-step-agent">' + E(st.agent) + '</span>' +
+        '</li>'
+      );
+    }).join('');
+
+    var controls = '';
+    if (isRunning) {
+      controls = '<div class="sb-orch-Controls"><button type="button" class="btn" data-sb-chat-action="pause-run">暂停执行</button><span class="sb-gate-note">执行中也可直接在下方输入补充要求</span></div>';
+    } else if (isPaused) {
+      controls = '<div class="sb-orch-Controls"><button type="button" class="btn btn-primary" data-sb-chat-action="resume-run">继续执行</button><span class="sb-gate-note">已暂停在步骤 ' + (session.currentStep + 1) + '，可继续或直接发送修改意见</span></div>';
+    }
+
+    var bodyAfterSteps = '';
+    if (session.runStatus === 'done') {
+      bodyAfterSteps = isSuperseded
+        ? '<p class="sb-gate-note" style="margin:6px 0 0">首版草案已完成，最新成果与确认门禁已随下方对话更新至 <strong>v' + (session.revision || 2) + '</strong> ↓</p>'
+        : renderDeliverableSection(session);
+    }
+
+    return (
+      renderSessionContextPills(session) +
+      '<div class="sb-orch-card">' +
+        '<div class="sb-orch-head">' +
+          '<span class="sb-orch-title">' + I('sparkle', 15) + '<span>Super Bear 主控拆解与后台协同</span></span>' +
+          '<span class="sb-status-pill ' + statusClass + '">' + E(statusText) + '</span>' +
+        '</div>' +
+        '<ul class="sb-step-list">' + stepItems + '</ul>' +
+        controls +
+      '</div>' +
+      bodyAfterSteps
+    );
+  }
+
+  function renderChatAssistantBlock(htmlContent) {
+    return (
+      '<article class="message assistant-message">' +
+        '<div class="assistant-identity">' + D.fish(22, 'assistant') + '<span>Super Bear</span></div>' +
+        '<div class="assistant-content">' + htmlContent + '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderChatUserBlock(text, attachments) {
+    var attHtml = attachments && attachments.length
+      ? '<div class="sent-attachments">' + attachments.map(function (name) { return '<span>' + I('paperclip-outline', 12) + E(name) + '</span>'; }).join('') + '</div>'
+      : '';
+    return '<article class="message user-message"><div class="user-bubble">' + E(text).replace(/\n/g, '<br>') + attHtml + '</div></article>';
+  }
+
+  function renderActiveChatBody(session) {
+    if (!session) return '';
+    if (activeChatView === 'trajectory') {
+      return (
+        '<div class="sb-trace-panel">' +
+          '<div class="sb-orch-head">' +
+            '<span class="sb-orch-title">' + I('gauge-outline', 16) + '<span>Super Bear 会话编排与安全核验轨迹</span></span>' +
+            '<span class="sb-status-pill is-done">共 ' + session.trace.length + ' 条记录</span>' +
+          '</div>' +
+          '<p class="sb-gate-note">完整记录从统一入口上下文装配、意图复杂度分流、子执行体调度到人工确认门禁的执行链路：</p>' +
+          '<ul class="sb-trace-list">' +
+            session.trace.map(function (item) {
+              return (
+                '<li class="sb-trace-item">' +
+                  '<div><strong>' + E(item.actor) + '</strong><div>' + E(item.detail) + '</div></div>' +
+                  '<span class="sb-trace-time">' + E(item.time) + '</span>' +
+                '</li>'
+              );
+            }).join('') +
+          '</ul>' +
+        '</div>'
+      );
+    }
+
+    if (activeChatView === 'changes') {
+      var d = session.deliverable;
+      return (
+        '<div class="sb-trace-panel">' +
+          '<div class="sb-orch-head">' +
+            '<span class="sb-orch-title">' + I('deliver-doc', 16) + '<span>本轮交付成果快照与修订记录</span></span>' +
+            '<span class="sb-ver-badge">当前版本 v' + (session.revision || 1) + '</span>' +
+          '</div>' +
+          (d
+            ? '<p style="font-size:13px;margin:4px 0 10px">当前成果类型：<strong>' + E(session.routeLabel) + '</strong> · 最近更新：' + E(d.diffNote || '首版协同生成草案') + '</p>' +
+              renderDeliverableSection(session)
+            : '<p class="sb-gate-note">当前会话为轻量直答或尚在对齐关键需求阶段，暂无结构化产物变更。</p>') +
+        '</div>'
+      );
+    }
+
+    // Default: conversation view (only latest deliverable turn renders full interactive card to avoid duplication)
+    var lastDeliverableTurnIdx = -1;
+    session.turns.forEach(function (t, i) {
+      if (t.kind === 'orchestration' || t.kind === 'revision') lastDeliverableTurnIdx = i;
+    });
+
+    return session.turns.map(function (turn, idx) {
+      if (turn.role === 'user') return renderChatUserBlock(turn.text, turn.attachments);
+      if (turn.kind === 'clarify') return renderChatAssistantBlock(renderClarifyAssistantHtml(session));
+      if (turn.kind === 'orchestration') return renderChatAssistantBlock(renderOrchestrationTurnHtml(session, idx < lastDeliverableTurnIdx));
+      if (turn.kind === 'revision') {
+        var revBody = idx === lastDeliverableTurnIdx
+          ? '<p>' + E(turn.leadText || ('已更新成果至 v' + (turn.rev || session.revision))) + '</p>' + renderDeliverableSection(session)
+          : '<p class="sb-gate-note">历史修订快照 v' + E(String(turn.rev || 1)) + '：' + E(turn.diffSummary || '已合并至下方最新版本') + '</p>';
+        return renderChatAssistantBlock(revBody);
+      }
+      return renderChatAssistantBlock(turn.html || '');
+    }).join('');
+  }
+
+  function renderChatShell(workspaceName, composerHtml) {
+    var session = getActiveSession();
+    var title = session ? session.title : 'Super Bear 协作会话';
+    var customizedComposer = String(composerHtml || '').replace(
+      'placeholder="描述你想要构建的内容, / 调用指令, @ 文件或对话"',
+      'placeholder="继续追问、直接提修改意见（如：增加导出权限 / 负责人设为林晓），或输入 暂停 / 继续…"'
+    );
+    return (
+      '<section class="chat-page" data-sb-chat-active="1">' +
+        '<header class="chat-header">' +
+          '<div class="chat-title-row">' +
+            '<button class="selector" data-action="workspace-menu">' + E(workspaceName) + '</button>' +
+            '<span>/</span>' +
+            '<span class="current" id="chat-title">' + E(title) + '</span>' +
+            '<button class="icon-button" type="button" title="会话菜单" aria-label="会话菜单" data-action="session-menu">' + I('ellipsis-outline', 16) + '</button>' +
+            '<button class="icon-button" type="button" title="打开右侧边栏" aria-label="打开右侧边栏" data-action="right-toggle">' + I('panel-right', 16) + '</button>' +
+          '</div>' +
+          '<nav class="chat-tabs" aria-label="会话视图">' +
+            '<button class="' + (activeChatView === 'conversation' ? 'active' : '') + '" data-action="chat-view" data-view="conversation">对话</button>' +
+            '<button class="' + (activeChatView === 'trajectory' ? 'active' : '') + '" data-action="chat-view" data-view="trajectory">处理步骤与依据</button>' +
+            '<button class="' + (activeChatView === 'changes' ? 'active' : '') + '" data-action="chat-view" data-view="changes">交付结果</button>' +
+          '</nav>' +
+        '</header>' +
+        '<div class="chat-transcript" id="chat-transcript">' + renderActiveChatBody(session) + '</div>' +
+        '<div class="chat-composer-dock">' + customizedComposer + '</div>' +
+      '</section>'
+    );
+  }
+
+  function refreshChatDom(scrollToBottom) {
+    var session = getActiveSession();
+    if (!session) return;
+    var transcript = document.getElementById('chat-transcript');
+    if (transcript) {
+      transcript.innerHTML = renderActiveChatBody(session);
+      if (scrollToBottom) transcript.scrollTop = transcript.scrollHeight;
+    }
+    var titleEl = document.getElementById('chat-title');
+    if (titleEl) titleEl.textContent = session.title;
+    var sideEl = document.getElementById('sidebar-chat-title');
+    if (sideEl) sideEl.textContent = session.title;
+
+    var appFrame = document.getElementById('app-frame');
+    if (appFrame && appFrame.classList.contains('right-open')) {
+      var activeRightTab = document.querySelector('.right-tabs a.active');
+      var rightBox = document.getElementById('right-content');
+      if (rightBox) rightBox.innerHTML = renderRightPanelTab(activeRightTab ? activeRightTab.dataset.tab : 'files', session.workspace);
+    }
+  }
+
+  function stepOrchestrationRunner() {
+    clearTimeout(runStepTimer);
+    var session = getActiveSession();
+    if (!session || session.runStatus !== 'running') return;
+
+    if (isReducedMotion()) {
+      session.currentStep = session.steps.length;
+      session.runStatus = 'done';
+      session.trace.push({ time: nowTimeLabel(), actor: '协同执行完成', detail: '已输出结构化成果并挂载确认门禁' });
+      saveSession(session);
+      refreshChatDom(true);
+      return;
+    }
+
+    runStepTimer = window.setTimeout(function () {
+      var live = getActiveSession();
+      if (!live || live.runStatus !== 'running') return;
+      var completedStep = live.steps[live.currentStep];
+      if (completedStep) {
+        live.trace.push({ time: nowTimeLabel(), actor: completedStep.agent, detail: '完成步骤：' + completedStep.label });
+      }
+      live.currentStep += 1;
+      if (live.currentStep >= live.steps.length) {
+        live.runStatus = 'done';
+        live.trace.push({ time: nowTimeLabel(), actor: 'Super Bear 主控', detail: '汇总核验通过，生成 v' + (live.revision || 1) + ' 成果草案并等待关键操作人工确认' });
+        saveSession(live);
+        refreshChatDom(true);
+      } else {
+        saveSession(live);
+        refreshChatDom(false);
+        stepOrchestrationRunner();
+      }
+    }, 520);
+  }
+
+  function mountChatSession() {
+    activeChatView = 'conversation';
+    var session = getActiveSession();
+    if (!session) return;
+    refreshChatDom(true);
+    if (session.runStatus === 'running') {
+      stepOrchestrationRunner();
+    }
+  }
+
+  function switchChatView(view) {
+    activeChatView = view || 'conversation';
+    refreshChatDom(false);
+  }
+
+  function renderRightPanelTab(tabName, workspaceName) {
+    var session = getActiveSession();
+    if (!session) return '';
+
+    if (tabName === 'tasks') {
+      var steps = (session.steps || []).map(function (s, idx) {
+        var done = session.runStatus === 'done' || idx < session.currentStep;
+        return '<div class="sb-right-card"><strong>' + (done ? '✓ ' : '• ') + E(s.label) + '</strong><span>执行方：' + E(s.agent) + '</span></div>';
+      }).join('');
+      return (
+        '<h3>本会话协同步骤</h3>' +
+        '<div class="sb-right-list">' + (steps || '<div class="sb-right-card">轻量直答会话，未拉起后台子任务</div>') + '</div>' +
+        '<a class="btn" href="workbench.html">前往今日工作跨任务总览</a>'
+      );
+    }
+
+    if (tabName === 'memory') {
+      var cited = (session.references || []).filter(function (r) { return r.kind === '长期记忆'; });
+      var cand = session.memoryCandidate;
+      return (
+        '<h3>本会话记忆上下文</h3>' +
+        '<div class="sb-right-list">' +
+          (cited.length
+            ? cited.map(function (c) { return '<div class="sb-right-card"><strong>✓ 已调用：' + E(c.label) + '</strong><span>已确认且授权 Super Bear 使用</span></div>'; }).join('')
+            : '<div class="sb-right-card"><span>本轮未显式指定个人记忆，仅遵循工作区通用约定</span></div>') +
+          (cand
+            ? '<div class="sb-right-card"><strong>候选沉淀：' + E(cand.title) + '</strong><span>状态：' + (cand.savedMode === 'confirmed' ? '已确认启用' : cand.savedMode === 'pending' ? '已存入待确认队列' : '待你在对话卡中确认') + '</span></div>'
+            : '') +
+        '</div>' +
+        '<a class="btn" href="memory.html">打开全局记忆管理</a>'
+      );
+    }
+
+    // files tab
+    var atts = session.attachments || [];
+    return (
+      '<h3>' + E(workspaceName || session.workspace) + ' · 会话资料</h3>' +
+      '<div class="sb-right-list">' +
+        (atts.length
+          ? atts.map(function (f) {
+              var bad = isUnreadableFile(f);
+              return '<div class="sb-right-card"><strong>' + E(f) + '</strong><span>' + (bad ? '⚠️ 无可提取文本层（已跳过）' : '✓ 已解析纳入上下文') + '</span></div>';
+            }).join('')
+          : '<div class="sb-right-card"><span>本轮未上传外部附件</span></div>') +
+        (session.deliverable
+          ? '<div class="sb-right-card"><strong>交付产物 v' + (session.revision || 1) + '</strong><span>' + E(session.routeLabel) + '草案</span></div>'
+          : '') +
+      '</div>'
+    );
+  }
+
+  /* ---- Multi-Turn In-Session Follow-up & Refinement Logic ---- */
+  function handleChatMessage(message, newAttachments) {
+    var session = getActiveSession();
+    if (!session) return;
+    activeChatView = 'conversation';
+
+    var clean = String(message || '').trim();
+    if (Array.isArray(newAttachments) && newAttachments.length) {
+      newAttachments.forEach(function (f) {
+        if (session.attachments.indexOf(f) < 0) session.attachments.push(f);
+      });
+    }
+    session.turns.push({ role: 'user', text: clean, attachments: newAttachments || [] });
+
+    // 1. Pause / Resume commands in natural language
+    if (/^(?:暂停|先停一下|停止执行)$/.test(clean)) {
+      if (session.runStatus === 'running') {
+        clearTimeout(runStepTimer);
+        session.runStatus = 'paused';
+        session.trace.push({ time: nowTimeLabel(), actor: '用户指令', detail: '暂停协同执行，保留已完成步骤' });
+        session.turns.push({ role: 'assistant', html: '<p>已为你暂停当前执行进度。你可以随时点击上方卡片中的「继续执行」，或直接告诉我需要调整的目标范围。</p>' });
+      } else {
+        session.turns.push({ role: 'assistant', html: '<p>当前步骤已执行完毕，如需调整现有成果，直接描述你想修改的字段、规则或结论即可。</p>' });
+      }
+      saveSession(session);
+      refreshChatDom(true);
+      return;
+    }
+
+    if (/^(?:继续|继续执行|恢复执行)$/.test(clean) && session.runStatus === 'paused') {
+      session.runStatus = 'running';
+      session.trace.push({ time: nowTimeLabel(), actor: '用户指令', detail: '恢复协同执行' });
+      saveSession(session);
+      refreshChatDom(true);
+      stepOrchestrationRunner();
+      return;
+    }
+
+    // 2. If resolving an active Clarification Card via free-text reply!
+    if (session.clarifySpec && !session.clarifySpec.resolved) {
+      session.clarifySpec.resolved = true;
+      session.goal = session.goal + '（补充说明：' + clean + '）';
+      session.route = 'orchestrate';
+      session.routeLabel = session.domain === 'build-app' ? '应用构建协同' : session.domain === 'build-partner' ? '业务伙伴编排' : '资料归纳与沉淀';
+      session.steps = buildOrchestrationSteps(session.domain);
+      session.currentStep = 0;
+      session.runStatus = isReducedMotion() ? 'done' : 'running';
+      if (session.runStatus === 'done') session.currentStep = session.steps.length;
+      session.deliverable = buildInitialDeliverable(session);
+      session.turns.push({ role: 'assistant', kind: 'orchestration' });
+      session.trace.push({ time: nowTimeLabel(), actor: '需求对齐完成', detail: '已采纳用户补充范围，启动协同构建' });
+      saveSession(session);
+      refreshChatDom(true);
+      if (session.runStatus === 'running') stepOrchestrationRunner();
+      return;
+    }
+
+    // 3. Upgrade from Fast-QA into full Orchestrated Track if user now asks to build app/partner/docs!
+    var nextTriage = triageRequest(clean, '', newAttachments || [], session.references);
+    if (!session.deliverable && nextTriage.route === 'orchestrate') {
+      session.goal = clean;
+      session.domain = nextTriage.domain;
+      session.route = 'orchestrate';
+      session.routeLabel = nextTriage.routeLabel;
+      session.steps = buildOrchestrationSteps(session.domain);
+      session.currentStep = isReducedMotion() ? session.steps.length : 0;
+      session.runStatus = isReducedMotion() ? 'done' : 'running';
+      session.deliverable = buildInitialDeliverable(session);
+      session.turns.push({ role: 'assistant', kind: 'orchestration' });
+      session.trace.push({ time: nowTimeLabel(), actor: '主控分流升级', detail: '识别到复杂协同目标，进入「' + session.routeLabel + '」' });
+      saveSession(session);
+      refreshChatDom(true);
+      if (session.runStatus === 'running') stepOrchestrationRunner();
+      return;
+    }
+
+    // 4. Iterative Refinement on Existing Deliverable (v1 -> v2 -> v3...)
+    if (session.deliverable) {
+      var d = session.deliverable;
+      session.revision = (session.revision || 1) + 1;
+
+      if (d.kind === 'build-app') {
+        if (/导出|筛选|审批/.test(clean)) {
+          if (d.modules.indexOf('主管审批流转单') < 0) d.modules.push('主管审批流转单');
+          if (d.fields.indexOf('审批状态') < 0) d.fields.push('审批状态', '导出记录审计');
+          d.diffNote = '新增「主管审批流转单」模块及筛选、Excel 导出权限控制（已重置发布确认状态，请复核后发布）';
+        } else if (/精简|移动|必填/.test(clean)) {
+          d.fields = d.fields.slice(0, 4);
+          if (d.modules.indexOf('移动端速记入口') < 0) d.modules.push('移动端速记入口');
+          d.diffNote = '新增「移动端速记入口」并将核心必填字段精简为 4 项';
+        } else {
+          d.workflow = d.workflow + ' → ' + clean.slice(0, 18);
+          d.diffNote = '已按「' + clean.slice(0, 28) + '」更新应用业务规则';
+        }
+        d.published = false;
+        session.turns.push({
+          role: 'assistant',
+          kind: 'revision',
+          rev: session.revision,
+          diffSummary: d.diffNote,
+          leadText: '已根据你的调整生成 v' + session.revision + ' 应用方案（因行为范围变更，正式发布门禁已重新置为待确认）：'
+        });
+      } else if (d.kind === 'build-partner') {
+        var dayMatch = /(\d+)\s*天/.exec(clean);
+        if (dayMatch) {
+          d.timeWindow = '仅采信最近 ' + dayMatch[1] + ' 天内有效材料';
+          d.diffNote = '新增时效门禁：仅采信最近 ' + dayMatch[1] + ' 天资料，超期内容自动剔除并标注';
+        } else if (/风险|追问/.test(clean)) {
+          d.citationRule = d.citationRule + '；每条结论附带潜在风险提示与面谈追问建议';
+          d.diffNote = '输出结构新增「潜在风险提示」与「建议追问问题」两栏';
+        } else {
+          d.duty = d.duty + '；补充要求：' + clean.slice(0, 30);
+          d.diffNote = '已纳入补充规则：' + clean.slice(0, 28);
+        }
+        d.enabledInCenter = false;
+        session.turns.push({
+          role: 'assistant',
+          kind: 'revision',
+          rev: session.revision,
+          diffSummary: d.diffNote,
+          leadText: '已更新业务伙伴规范至 v' + session.revision + '，可重新运行沙盒试跑验证新规则：'
+        });
+      } else {
+        // organize-docs refinement
+        var ownerMatch = /负责人(?:设为|改为|指定为)?\s*([^\s，,。；;]{2,6})/.exec(clean) || /把.*设为\s*([^\s，,。；;]{2,6})/.exec(clean);
+        var dueMatch = /(\d{1,2}月\d{1,2}日)/.exec(clean);
+        if (ownerMatch) {
+          d.actions.forEach(function (act) {
+            if (!act.owner) {
+              act.owner = ownerMatch[1];
+              if (dueMatch) act.due = dueMatch[1];
+              act.status = '已由你确认补齐';
+            }
+          });
+          d.diffNote = '已将待补齐行动项负责人更新为「' + ownerMatch[1] + '」' + (dueMatch ? '（截止 ' + dueMatch[1] + '）' : '');
+        } else if (/精简|三点|高管/.test(clean)) {
+          d.conclusions = d.conclusions.slice(0, 3).map(function (c) {
+            return { text: c.text.slice(0, 44) + (c.text.length > 44 ? '。' : ''), source: c.source };
+          });
+          d.diffNote = '已按高管汇报偏好精简为核心三点摘要，保留全部原始出处';
+        } else {
+          d.conclusions.push({ text: '补充核对项：' + clean, source: '本轮会话补充说明' });
+          d.diffNote = '已纳入补充说明：' + clean.slice(0, 26);
+        }
+        d.tasksSynced = false;
+        session.turns.push({
+          role: 'assistant',
+          kind: 'revision',
+          rev: session.revision,
+          diffSummary: d.diffNote,
+          leadText: '已更新整理成果至 v' + session.revision + '（行动清单已刷新，确认无误后可同步至今日工作）：'
+        });
+      }
+
+      session.trace.push({ time: nowTimeLabel(), actor: '会话内修订 v' + session.revision, detail: d.diffNote });
+      saveSession(session);
+      refreshChatDom(true);
+      return;
+    }
+
+    // Fallback Fast-QA reply
+    var replyHtml = buildFastQaReply(clean, session);
+    session.turns.push({ role: 'assistant', kind: 'fast-qa', html: replyHtml });
+    session.trace.push({ time: nowTimeLabel(), actor: 'Super Bear 主控', detail: '完成本轮对话答复' });
+    saveSession(session);
+    refreshChatDom(true);
+  }
+
+  /* ---- Legacy Fallback Exports Kept for Safety ---- */
+  function readTransferredContext() {
+    var transfer = new URLSearchParams(location.hash.slice(1));
+    var raw = transfer.get('sbContext') || D.read(PENDING_CONTEXT_KEY, '');
+    if (!raw) return null;
+    D.save(PENDING_CONTEXT_KEY, '');
+    try { return JSON.parse(raw); } catch (err) { return null; }
+  }
+
+  function formatChatReply(message) {
+    var tempSession = getActiveSession() || { workspace: currentWorkspace() };
+    return buildFastQaReply(message, tempSession);
+  }
+
+  function bindEntry() {
+    var page = document.getElementById('sb-entry-page');
+    var backCanvas = document.getElementById('sb-stage-canvas-back');
+    var frontCanvas = document.getElementById('sb-stage-canvas-front');
+
+    if (stageController) {
+      stageController.destroy();
+      stageController = null;
+    }
+    if (backCanvas && frontCanvas) {
+      stageController = createUnifiedStageEngine(backCanvas, frontCanvas);
+    }
+    if (page) {
+      state.submitting = false;
+      var input = document.getElementById('composer-input');
+      if (input) {
+        var urlPrompt = new URLSearchParams(location.search).get('prompt');
+        if (urlPrompt) {
+          input.value = urlPrompt;
+        } else if (!input.value) {
+          input.value = D.read('dsh-replica-draft', '');
+        }
+        syncSendButton();
+      }
+      syncContextBar();
+      scheduleNextBlink();
+      window.setTimeout(function () {
+        if (document.getElementById('sb-entry-page')) triggerBearWave(0);
+      }, 280);
+    }
+
+    if (listenersBound) return;
+    listenersBound = true;
+
+    document.addEventListener('pointermove', function (event) {
+      if (event.pointerType === 'touch') return;
+      var hero = document.getElementById('sb-hero-visual');
+      if (!hero || isReducedMotion()) return;
+      var rect = hero.getBoundingClientRect();
+      var cx = rect.left + rect.width * 0.5;
+      var cy = rect.top + rect.height * 0.5;
+      state.pointerX = Math.max(-1, Math.min(1, (event.clientX - cx) / 380));
+      state.pointerY = Math.max(-1, Math.min(1, (event.clientY - cy) / 260));
+    });
+
+    document.addEventListener('pointerover', function (event) {
+      if (event.pointerType === 'touch') return;
+      var tabBtn = event.target && event.target.closest && event.target.closest('.sb-cap-tab');
+      state.hoveredTab = tabBtn ? (tabBtn.dataset.tabId || '') : '';
+    });
+
+    document.addEventListener('click', function (event) {
+      if (activePopover && !activePopover.contains(event.target) && (!activeTrigger || !activeTrigger.contains(event.target))) {
+        closePopover(false);
+      }
+
+      // 1. Chat Session Interactive Card Actions
+      var chatBtn = event.target.closest('[data-sb-chat-action]');
+      if (chatBtn) {
+        event.preventDefault();
+        var cAction = chatBtn.dataset.sbChatAction;
+        var session = getActiveSession();
+        if (!session) return;
+
+        if (cAction === 'pause-run') {
+          clearTimeout(runStepTimer);
+          session.runStatus = 'paused';
+          session.trace.push({ time: nowTimeLabel(), actor: '用户操作', detail: '点击暂停协同执行，保留已完成步骤' });
+          saveSession(session);
+          refreshChatDom(false);
+          D.toast('已暂停当前执行进度');
+        } else if (cAction === 'resume-run') {
+          session.runStatus = 'running';
+          session.trace.push({ time: nowTimeLabel(), actor: '用户操作', detail: '点击恢复协同执行' });
+          saveSession(session);
+          refreshChatDom(false);
+          stepOrchestrationRunner();
+        } else if (cAction === 'clarify-pick') {
+          var optIdx = Number(chatBtn.dataset.optIndex || 0);
+          var opt = session.clarifySpec && session.clarifySpec.options && session.clarifySpec.options[optIdx];
+          if (!opt) return;
+          session.clarifySpec.resolved = true;
+          if (Array.isArray(opt.attach)) {
+            opt.attach.forEach(function (f) {
+              if (session.attachments.indexOf(f) < 0) session.attachments.push(f);
+            });
+          }
+          session.goal = opt.fill;
+          session.title = opt.label.slice(0, 22);
+          session.turns.push({ role: 'user', text: opt.label, attachments: opt.attach || [] });
+          session.route = 'orchestrate';
+          session.routeLabel = session.domain === 'build-app' ? '应用构建协同' : session.domain === 'build-partner' ? '业务伙伴编排' : '资料归纳与沉淀';
+          session.steps = buildOrchestrationSteps(session.domain);
+          session.currentStep = isReducedMotion() ? session.steps.length : 0;
+          session.runStatus = isReducedMotion() ? 'done' : 'running';
+          session.deliverable = buildInitialDeliverable(session);
+          session.turns.push({ role: 'assistant', kind: 'orchestration' });
+          session.trace.push({ time: nowTimeLabel(), actor: '关键信息已对齐', detail: '用户选择「' + opt.label + '」，启动后台协同' });
+          saveSession(session);
+          refreshChatDom(true);
+          if (session.runStatus === 'running') stepOrchestrationRunner();
+        } else if (cAction === 'remove-bad-file') {
+          session.attachments = (session.attachments || []).filter(function (f) { return !isUnreadableFile(f); });
+          if (session.deliverable) session.deliverable.badFiles = [];
+          session.trace.push({ time: nowTimeLabel(), actor: '资料修正', detail: '已移除无文本层异常文件并重新核验结果' });
+          saveSession(session);
+          refreshChatDom(false);
+          D.toast('已移除异常文件并更新核验状态');
+        } else if (cAction === 'open-app-builder') {
+          var draftRec = persistAppDraftRecord(session, false);
+          session.trace.push({ time: nowTimeLabel(), actor: '衔接应用搭建台', detail: '已将草案写入本地应用库并打开深度搭建台' });
+          saveSession(session);
+          location.href = 'chat.html?mode=app-builder&draft=' + encodeURIComponent(draftRec.id);
+        } else if (cAction === 'preview-app-ui') {
+          var prevRec = persistAppDraftRecord(session, false);
+          session.trace.push({ time: nowTimeLabel(), actor: '沙盒页面预览', detail: '打开独立业务系统 UI 预览' });
+          saveSession(session);
+          location.href = 'application-run.html?draft=' + encodeURIComponent(prevRec.id) + '&preview=1&version=' + encodeURIComponent(prevRec.version);
+        } else if (cAction === 'confirm-publish-app') {
+          var scopeStr = chatBtn.dataset.scope || (session.workspace + '成员');
+          persistAppDraftRecord(session, true, scopeStr);
+          if (session.deliverable) {
+            session.deliverable.published = true;
+            session.deliverable.publishedScope = scopeStr;
+          }
+          logToWorkbench('从 Super Bear 发布业务应用', (session.deliverable ? session.deliverable.appName : session.title) + ' · 范围：' + scopeStr);
+          session.trace.push({ time: nowTimeLabel(), actor: '人工确认门禁通过', detail: '用户确认按「' + scopeStr + '」发布应用至业务应用中心' });
+          saveSession(session);
+          refreshChatDom(false);
+          D.toast('已确认发布至业务应用中心');
+        } else if (cAction === 'trial-partner') {
+          if (session.deliverable) {
+            var isMtg = /例会|会议/.test(session.deliverable.partnerName);
+            session.deliverable.trialResult = isMtg
+              ? [
+                  '<strong>决议 1（已附出处）</strong>：统一入口本周五前冻结交互口径 <span class="sb-source-cite">例会样例 §1</span>',
+                  '<strong>行动项核验</strong>：陈晨负责补充验收用例（截止周五）；设备清单归档人原文未提及 → 已自动标记 <span class="sb-missing-tag">待核实</span>',
+                  '<strong>外发拦截检查</strong>：催办消息已拦截在草稿态，未自动发送给参会人 ✓'
+                ]
+              : [
+                  '<strong>林雨 · 匹配度 88 分</strong>：具备 3 年 B 端 SaaS 从 0 到 1 闭环经验 <span class="sb-source-cite">简历原文 P1 项目经历</span>',
+                  '<strong>周可 · 匹配度 82 分</strong>：跨研发与运营协同经验完整，但团队规模原文未写明 → 已标记 <span class="sb-missing-tag">待核实</span>',
+                  '<strong>门禁检查</strong>：推荐名单仅供你本人预览，未触发外部邮件或淘汰通知 ✓'
+                ];
+          }
+          session.trace.push({ time: nowTimeLabel(), actor: '沙盒试跑执行体', detail: '完成内置样例干跑，原文引用与待核实标注检查通过' });
+          saveSession(session);
+          refreshChatDom(false);
+          D.toast('沙盒试跑完成，已展示依据与边界核验结果');
+        } else if (cAction === 'confirm-enable-partner') {
+          if (session.deliverable) session.deliverable.enabledInCenter = true;
+          logToWorkbench('启用专属业务伙伴', (session.deliverable ? session.deliverable.partnerName : session.title) + ' · 外发需本人确认');
+          session.trace.push({ time: nowTimeLabel(), actor: '人工确认门禁通过', detail: '用户确认职责与人工把关边界，启用该业务伙伴' });
+          saveSession(session);
+          refreshChatDom(false);
+          D.toast('已启用业务伙伴并同步至工作台');
+        } else if (cAction === 'confirm-sync-tasks') {
+          if (session.deliverable) session.deliverable.tasksSynced = true;
+          logToWorkbench('从 Super Bear 同步会议行动项', session.title + ' · 共 ' + (session.deliverable ? session.deliverable.actions.length : 0) + ' 项跟进');
+          session.trace.push({ time: nowTimeLabel(), actor: '人工确认门禁通过', detail: '用户确认将行动清单同步至「今日工作」跟进记录' });
+          saveSession(session);
+          refreshChatDom(false);
+          D.toast('行动项已同步至今日工作');
+        } else if (cAction === 'save-memory-candidate') {
+          var mode = chatBtn.dataset.mode || 'pending';
+          if (saveCandidateToGlobalMemory(session, mode) && session.memoryCandidate) {
+            session.memoryCandidate.savedMode = mode;
+            session.trace.push({
+              time: nowTimeLabel(),
+              actor: '长期记忆门禁',
+              detail: mode === 'confirmed' ? '用户确认直接启用该经验记忆' : '已存入全局记忆「待确认」队列，未确认前不自动调用'
+            });
+            saveSession(session);
+            refreshChatDom(false);
+            D.toast(mode === 'confirmed' ? '已确认并启用为长期记忆' : '已存入全局记忆待确认队列');
+          }
+        } else if (cAction === 'lazy-pick-scale') {
+          session.lazyProfile = session.lazyProfile || {};
+          session.lazyProfile.scale = chatBtn.dataset.val || '本部门协作';
+          saveSession(session);
+          refreshChatDom(false);
+        } else if (cAction === 'lazy-pick-channel') {
+          session.lazyProfile = session.lazyProfile || {};
+          session.lazyProfile.channel = chatBtn.dataset.val || '企业微信每日汇总';
+          saveSession(session);
+          refreshChatDom(false);
+        } else if (cAction === 'lazy-save-pack') {
+          session.lazyProfile = session.lazyProfile || {};
+          session.lazyProfile.scale = session.lazyProfile.scale || '本部门协作';
+          session.lazyProfile.channel = session.lazyProfile.channel || '企业微信每日汇总';
+          session.lazyProfile.saved = true;
+          D.save('dsh-v2-org-profile', JSON.stringify(session.lazyProfile));
+          logToWorkbench('保存日常工作流', session.title + ' · ' + session.lazyProfile.scale + ' · ' + session.lazyProfile.channel);
+          session.trace.push({ time: nowTimeLabel(), actor: '流程保存', detail: '已设为「' + session.lazyProfile.scale + '」，提醒方式为「' + session.lazyProfile.channel + '」' });
+          saveSession(session);
+          refreshChatDom(false);
+          D.toast('已保存为日常工作流，可在「数字同事」中查看');
+        } else if (cAction === 'quick-followup') {
+          var fPrompt = chatBtn.dataset.prompt || '';
+          if (fPrompt) handleChatMessage(fPrompt, []);
+        }
+        return;
+      }
+
+      // 2. Entry Page Actions
+      var btn = event.target.closest('[data-sb-action]');
+      if (!btn) return;
+      var action = btn.dataset.sbAction;
+      event.preventDefault();
+
+      if (action === 'greet-bear') {
+        triggerBearWave(1450);
+        if (stageController) stageController.pulseRipple();
+        var line = GREETING_LINES[state.greetingIndex % GREETING_LINES.length];
+        state.greetingIndex++;
+        showBearBubble(line, 2600);
+      } else if (action === 'toggle-motion') {
+        var nextReduced = !isReducedMotion();
+        D.save(MOTION_KEY, nextReduced ? '1' : '0');
+        btn.setAttribute('aria-pressed', String(nextReduced));
+        var label = btn.querySelector('[data-sb-motion-label]');
+        if (label) label.textContent = nextReduced ? '已减少动效' : '减少动效';
+        var entryRoot = document.getElementById('sb-entry-page');
+        if (entryRoot) entryRoot.classList.toggle('sb-reduced-motion', nextReduced);
+        if (nextReduced) clearTimeout(blinkTimer);
+        else scheduleNextBlink();
+        if (stageController) stageController.refresh();
+      } else if (action === 'select-tab') {
+        selectCapabilityTab(btn.dataset.tabId || '');
+      } else if (action === 'clear-tab') {
+        selectCapabilityTab(state.activeTab);
+      } else if (action === 'fill-starter') {
+        applyStarterChip(btn.dataset.tabId || '', btn.dataset.starterId || '');
+      } else if (action === 'focus-slot') {
+        var inp = document.getElementById('composer-input');
+        if (inp) {
+          var s = findUnfilledSlot(inp.value);
+          inp.focus();
+          if (s) inp.setSelectionRange(s.index, s.index + s.length);
+        }
+      } else if (action === 'send-entry') {
+        submitEntry();
+      } else if (action === 'submit-assumed') {
+        submitEntry();
+      } else if (action === 'add-material') {
+        openPopover(
+          btn,
+          '<div class="menu-heading">添加任务资料</div>' +
+          '<button type="button" role="menuitem" class="menu-item" data-sb-action="upload-local">' + I('paperclip-outline', 15) + '<span>上传本地文件…</span></button>' +
+          '<div class="menu-separator"></div>' +
+          '<div class="menu-heading">接入内置示例资料（含异常预检样本）</div>' +
+          SAMPLE_FILES_META.map(function (file) {
+            return (
+              '<button type="button" role="menuitem" class="menu-item" data-sb-action="pick-sample-file" data-file="' + E(file.name) + '">' +
+                I('deliver-doc', 15) +
+                '<span>' + E(file.name) + '</span>' +
+                '<span class="shortcut">' + E(file.unreadable ? '⚠️ 无文本层' : '可解析') + '</span>' +
+              '</button>'
+            );
+          }).join('')
+        );
+      } else if (action === 'upload-local') {
+        closePopover(false);
+        var picker = document.getElementById('sb-file-input');
+        if (picker) picker.click();
+      } else if (action === 'pick-sample-file') {
+        addAttachment(btn.dataset.file);
+        closePopover(true);
+        D.toast(isUnreadableFile(btn.dataset.file)
+          ? '已附上异常样本（发送后将演示无文本层诚实降级处理）'
+          : '已附上资料：' + btn.dataset.file);
+      } else if (action === 'remove-file') {
+        state.attachments.splice(Number(btn.dataset.index), 1);
+        syncContextBar();
+      } else if (action === 'cite-knowledge') {
+        var cat = getReferenceCatalog();
+        openPopover(
+          btn,
+          '<div class="menu-heading">已确认记忆与授权知识（允许本次调用）</div>' +
+          cat.selectable.map(function (item) {
+            var active = state.references.some(function (r) { return r.id === item.id; });
+            return (
+              '<button type="button" role="menuitem" class="menu-item" data-sb-action="toggle-ref" data-ref-id="' + item.id + '">' +
+                I(item.kind === '长期记忆' ? 'personalization-outline' : 'browse-outline', 15) +
+                '<span>' + E(item.label) + '</span>' +
+                '<span class="shortcut">' + (active ? '已选 ✓' : E(item.kind)) + '</span>' +
+              '</button>'
+            );
+          }).join('') +
+          (cat.locked.length
+            ? '<div class="menu-separator"></div>' +
+              '<div class="menu-heading">未确认 / 冲突记忆（安全门禁默认拦截）</div>' +
+              cat.locked.slice(0, 2).map(function (lk) {
+                return '<div class="sb-menu-locked"><span>' + E(lk.label) + '</span><span>🔒 ' + E(lk.reason) + '</span></div>';
+              }).join('') +
+              '<div class="sb-menu-gov-foot"><span>待确认条目不会自动注入会话</span><a href="memory.html">去核对 →</a></div>'
+            : '')
+        );
+      } else if (action === 'toggle-ref') {
+        toggleReference(btn.dataset.refId);
+        closePopover(true);
+      } else if (action === 'remove-ref') {
+        state.references.splice(Number(btn.dataset.index), 1);
+        syncContextBar();
+      }
+    });
+
+    document.addEventListener('focusin', function (event) {
+      if (event.target && event.target.id === 'composer-input' && document.getElementById('sb-entry-page')) {
+        state.focused = true;
+        document.getElementById('sb-entry-page').classList.add('is-ComposerFocused');
+        if (stageController) stageController.refresh();
+      }
+    });
+
+    document.addEventListener('focusout', function (event) {
+      if (event.target && event.target.id === 'composer-input' && document.getElementById('sb-entry-page')) {
+        state.focused = false;
+        document.getElementById('sb-entry-page').classList.remove('is-ComposerFocused');
+        if (stageController) stageController.refresh();
+      }
+    });
+
+    document.addEventListener('input', function (event) {
+      if (event.target && event.target.id === 'composer-input' && document.getElementById('sb-composer')) {
+        if (state.slotGuardText && !findUnfilledSlot(event.target.value)) {
+          state.slotGuardText = '';
+          syncSlotGuard();
+        }
+        syncSendButton();
+        var len = event.target.value.length;
+        state.typingCaretX = Math.max(-0.85, Math.min(0.85, ((len % 38) / 38) * 1.7 - 0.85));
+        D.save('dsh-replica-draft', event.target.value);
+        if (event.target.value.slice(-1) === '@') {
+          var citeBtn = document.querySelector('[data-sb-action="cite-knowledge"]');
+          if (citeBtn && !activePopover) citeBtn.click();
+        }
+      }
+    });
+
+    document.addEventListener('change', function (event) {
+      if (event.target && event.target.id === 'sb-file-input') {
+        Array.from(event.target.files || []).forEach(function (file) { addAttachment(file.name); });
+        event.target.value = '';
+        D.toast('已添加资料引用');
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && activePopover) {
+        closePopover(true);
+      }
+      if (event.target && event.target.id === 'composer-input' && document.getElementById('sb-composer')) {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          submitEntry(false);
+        }
+      }
+    });
+
+    document.addEventListener('submit', function (event) {
+      if (event.target && event.target.hasAttribute('data-sb-composer')) {
+        event.preventDefault();
+        submitEntry(false);
+      }
+    });
+
+    document.addEventListener('dragover', function (event) {
+      var box = event.target && event.target.closest && event.target.closest('#sb-composer');
+      if (!box) return;
+      event.preventDefault();
+      box.classList.add('is-dragover');
+    });
+
+    document.addEventListener('dragleave', function (event) {
+      var box = event.target && event.target.closest && event.target.closest('#sb-composer');
+      if (box && !box.contains(event.relatedTarget)) box.classList.remove('is-dragover');
+    });
+
+    document.addEventListener('drop', function (event) {
+      var box = event.target && event.target.closest && event.target.closest('#sb-composer');
+      if (!box) return;
+      event.preventDefault();
+      box.classList.remove('is-dragover');
+      var files = event.dataTransfer && event.dataTransfer.files;
+      if (files && files.length) {
+        Array.from(files).forEach(function (f) { addAttachment(f.name); });
+        D.toast('已拖入 ' + files.length + ' 份资料');
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (stageController) stageController.refresh();
+    });
+
+    var themeObserver = new MutationObserver(function () {
+      if (stageController) stageController.refresh();
+    });
+    themeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
+  }
+
+  window.DSH_PAGES = window.DSH_PAGES || {};
+  window.DSH_PAGES['super-bear'] = { title: 'Super Bear', render: renderEntry };
+  window.DSH_SUPER_BEAR_ENTRY = {
+    render: renderEntry,
+    bind: bindEntry,
+    isSessionActive: isSessionActive,
+    getSessionTitle: getSessionTitle,
+    renderChatShell: renderChatShell,
+    mountChatSession: mountChatSession,
+    promoteChatToSession: promoteChatToSession,
+    handleChatMessage: handleChatMessage,
+    switchChatView: switchChatView,
+    renderRightPanelTab: renderRightPanelTab,
+    readTransferredContext: readTransferredContext,
+    formatChatReply: formatChatReply
+  };
+}());

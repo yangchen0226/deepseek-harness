@@ -28,15 +28,17 @@
   text-align: left;
   cursor: pointer;
 }
-.workspaceLink:hover { background: var(--dsw-alias-bg-hover); }
+@media (hover: hover) {
+  .workspaceLink:hover { background: var(--dsw-alias-bg-hover); }
+}
 @media (max-width: 600px) {
   .page { padding-inline: 16px; }
 }
 
 .activities { display: grid; gap: 24px; overflow-wrap: anywhere; }
 .activities h2 { font-size: 14px; font-weight: 500; }
-.activities section + section { border-top: 1px solid var(--dsw-alias-border-l3); padding-top: 16px; }
-.activities article { padding-block: 8px; border-bottom: 1px solid var(--dsw-alias-border-l3); }
+.activities section + section { border-top: 0.5px solid var(--dsw-alias-border-l3); padding-top: 16px; }
+.activities article { padding-block: 8px; border-bottom: 0.5px solid var(--dsw-alias-border-l3); }
 .activities p { font-size: 13px; }
 .activities time { color: var(--dsw-alias-text-secondary); }
 

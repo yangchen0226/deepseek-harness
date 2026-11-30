@@ -22,7 +22,8 @@ import { MemoryPanel } from './MemoryPanel.tsx'
 import type { MemoryPanelInjected } from './MemoryPanel.tsx'
 import { MemoryHeaderAction } from './MemoryHeaderAction.tsx'
 import type { MemoryHeaderInjected } from './MemoryHeaderAction.tsx'
-import { RecallChip } from './RecallChip.tsx'
+import { turnMemoryDefinition } from './turn-memory.ts'
+import { RecallChip, LiveRecallChip } from './RecallChip.tsx'
 import type { RecallChipInjected } from './RecallChip.tsx'
 import { en, NS, zh, type MemoryKey } from './locales.ts'
 import type {} from '@deepseek-ai/dsh-api-memory-controller/client'
@@ -45,7 +46,7 @@ export type { MemoryPanelActions, PanelOutcome } from './actions.ts'
 export type { MemoryHeaderActionProps, MemoryHeaderInjected } from './MemoryHeaderAction.tsx'
 
 /** Required services: the sidebar tab registry and navigator, slots, dictionaries, and the panel Remote. */
-export const inject = ['sidebarRightTabs', 'sidebarRight', 'slots', 'locale', 'memoryPanel', 'layout']
+export const inject = ['sidebarRightTabs', 'sidebarRight', 'slots', 'locale', 'memoryPanel', 'layout', 'uiConversation']
 
 /** Stable identity of the tab type and its body registration. */
 const TAB_ID = 'memory-panel'
@@ -56,6 +57,7 @@ const TAB_ID = 'memory-panel'
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
+  ctx.uiConversation.events.register(turnMemoryDefinition)
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-memory: dictionaries')
   ctx.effect(() => ctx.sidebarRightTabs.register({
@@ -111,7 +113,7 @@ export function apply(ctx: ClientContext): void {
       name: 'sidebar.right.pane.tab',
       key: TAB_ID,
       locale: NS,
-      inject: (sessionId: SessionId): MemoryPanelInjected => ({ actions: bindPanelActions(panel, sessionId) }),
+      inject: (sessionId: SessionId): MemoryPanelInjected => ({ actions: bindPanelActions(panel, sessionId), exclude: async (turn, entryId, scope) => { const result = await panel.exclude({ sessionId, turnId: String(turn), entryId, ...(scope === undefined ? {} : { scope }) }); return result.ok && result.value.excluded } }),
     },
     MemoryPanel,
   )), 'ui-memory: tab body')
@@ -135,12 +137,27 @@ export function apply(ctx: ClientContext): void {
       setMuted: async muted => (await bindPanelActions(panel, sessionId).mute(muted)).kind === 'ok',
     }),
   }, MemoryDock)), 'ui-memory: input dock switch')
+  ctx.effect(() => ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
+    name: 'conversation.chat.node', key: 'memoryActivity', locale: NS,
+    inject: (sessionId: SessionId): RecallChipInjected => ({
+      exclude: async (turnId, entryId, scope) => {
+        const result = await panel.exclude({ sessionId, turnId: String(turnId), entryId, ...(scope === undefined ? {} : { scope }) })
+        return result.ok && result.value.excluded
+      },
+      setMuted: async muted => (await bindPanelActions(panel, sessionId).mute(muted)).kind === 'ok',
+      openPanel: () => { sidebar.openTab('memory') },
+    }),
+  }, LiveRecallChip)), 'ui-memory: live recall')
   ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
     name: 'conversation.chat.turnTail',
     id: 'memory-recall-chip',
     order: 30,
     locale: NS,
     inject: (sessionId: SessionId): RecallChipInjected => ({
+      exclude: async (turnId, entryId, scope) => {
+        const result = await panel.exclude({ sessionId, turnId: String(turnId), entryId, ...(scope === undefined ? {} : { scope }) })
+        return result.ok && result.value.excluded
+      },
       setMuted: async muted => (await bindPanelActions(panel, sessionId).mute(muted)).kind === 'ok',
       openPanel: () => { sidebar.openTab('memory') },
     }),

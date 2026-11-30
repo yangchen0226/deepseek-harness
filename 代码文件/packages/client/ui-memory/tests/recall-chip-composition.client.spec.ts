@@ -23,6 +23,8 @@ it('contributes the recall chip to the turn-tail slot, not to a keyed message-ex
   await vi.waitFor(() => {
     const ids = c.ctx.slots.entries('conversation.chat.turnTail').map(entry => entry.options.id)
     expect(ids).toContain(RECALL_CHIP_ID)
+    expect(c.ctx.slots.entries('conversation.chat.node').map(entry => entry.options.key)).toContain('memoryActivity')
+    expect(c.ctx.uiConversation.events.entries().map(definition => definition.kind)).toContain('memoryActivity')
   }, 60_000)
   const extensionKeys = c.ctx.slots.entries('conversation.chat.message.extension').map(entry => entry.options.key)
   expect(extensionKeys).not.toContain('recall-chip')

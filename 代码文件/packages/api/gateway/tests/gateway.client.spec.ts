@@ -583,6 +583,17 @@ function approvalFrame(eventId: string, agentId: string, prompt: string): object
 }
 
 describe('Client Remote transport readiness', () => {
+  it.each(['install', 'remove'])('mounts and disposes a public %s method without colliding with namespace internals', async method => {
+    const { ctx, client } = await benchFiber(vi.fn<ConnectionHandle['rpc']['call']>())
+    const descriptor = { ...directDescriptor(), id: `@fixture/probe#probe/${method}`, method }
+    const dispose = await ctx.remote.$mount({ package: `@fixture/${method}`, descriptors: [descriptor] })
+    const namespace = ctx.get('remote.probe')
+    expect(Reflect.get(namespace!, method)).toBeTypeOf('function')
+    await dispose()
+    expect(ctx.get('remote.probe')).toBeUndefined()
+    await client.dispose()
+  })
+
   it('creates logical stream supervisors against the installed Connection', async () => {
     const { ctx, client } = await benchFiber(vi.fn<ConnectionHandle['rpc']['call']>())
     const stream = ctx.remote.$stream({
@@ -970,7 +981,7 @@ describe('Client Typert API', () => {
     })).rejects.toThrow('scoped method probe/rename is already mounted')
     await expect(ctx.remote.$mount({
       package: '@fixture/service-method-conflict',
-      descriptors: [{ ...context, id: '@fixture/probe#probe/remove', method: 'remove' }],
+      descriptors: [{ ...context, id: '@fixture/probe#probe/removeMethod', method: 'removeMethod' }],
     })).rejects.toThrow('conflicts with its namespace service')
     const scopedService = ctx.get('remote.probe') as unknown as object
     Object.defineProperty(scopedService, 'custom', { configurable: true, value: () => undefined })

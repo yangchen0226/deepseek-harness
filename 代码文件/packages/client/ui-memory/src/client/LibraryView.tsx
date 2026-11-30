@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, IconSearchOutlineRegular, IconTrashOutlineRegular, Input, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { MemoryListValue } from '@deepseek-ai/dsh-api-memory-controller/types'
+import type { MemoryForgetImpactValue } from '@deepseek-ai/dsh-api-memory-controller/types'
 import type { MemoryPanelActions, PanelOutcome } from './actions.ts'
 import css from './MemoryPanel.module.css'
 
@@ -42,6 +43,7 @@ export function LibraryView({ actions, t }: LibraryViewProps) {
   const [state, setState] = useState<LibraryState>({ kind: 'loading' })
   const [armed, setArmed] = useState<string | undefined>(undefined)
   const [failedId, setFailedId] = useState<string | undefined>(undefined)
+  const [impact, setImpact] = useState<{ readonly id: string; readonly value: MemoryForgetImpactValue } | undefined>(undefined)
   const generation = useRef(0)
 
   const load = useCallback(async () => {
@@ -66,13 +68,37 @@ export function LibraryView({ actions, t }: LibraryViewProps) {
   const onForget = async (id: string) => {
     if (armed !== id) {
       setArmed(id)
+      setImpact(undefined)
       setFailedId(undefined)
+      if (actions.forgetImpact !== undefined) {
+        const preview = await actions.forgetImpact(id)
+        if (preview.kind === 'ok') setImpact({ id, value: preview.value })
+        else setFailedId(id)
+      }
       return
     }
+    if (actions.forgetImpact !== undefined && impact?.id !== id) {
+      const preview = await actions.forgetImpact(id)
+      if (preview.kind !== 'ok') {
+        setFailedId(id)
+        return
+      }
+      setImpact({ id, value: preview.value })
+    }
     setArmed(undefined)
+    setImpact(undefined)
     const outcome = await actions.forget(id)
     if (outcome.kind === 'ok') await load()
     else setFailedId(id)
+  }
+
+  const onExport = async () => {
+    if (actions.export === undefined) return
+    const outcome = await actions.export()
+    if (outcome.kind !== 'ok') return
+    const blob = new Blob([JSON.stringify(outcome.value, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'memory-export.json'; anchor.click(); URL.revokeObjectURL(url)
   }
 
   const visibleItems = state.kind === 'ready' ? state.value.items.filter(entry => entry.content.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : []
@@ -89,6 +115,7 @@ export function LibraryView({ actions, t }: LibraryViewProps) {
       <p className={css.hint}>{t('pageSearchHint')}</p>
       <div className={css.entryMeta}>
         <Button size="sm" variant="ghost" onClick={() => { void load() }}>{t('refresh')}</Button>
+        {actions.export ? <Button size="sm" variant="ghost" onClick={() => { void onExport() }}>{t('export')}</Button> : null}
         <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => { setPage(value => value - 1) }}>{t('previousPage')}</Button>
         <span>{t('pageNumber', { page })}</span>
         <Button size="sm" variant="ghost" disabled={state.kind !== 'ready' || page * PAGE_SIZE >= state.value.total} onClick={() => { setPage(value => value + 1) }}>{t('nextPage')}</Button>
@@ -118,16 +145,18 @@ export function LibraryView({ actions, t }: LibraryViewProps) {
                         {entry.createdAt === undefined ? null : <span>{entry.createdAt.slice(0, 10)}</span>}
                         {entry.hits === undefined || entry.hits === 0 ? null : <span>{t('hits', { count: entry.hits })}</span>}
                         {failedId === entry.id ? <span className={css.entryError}>{t('forgetFailed')}</span> : null}
+                        {impact?.id === entry.id ? <span className={css.entryError}>{t('forgetImpact', { count: impact.value.impactedProposals.length })}</span> : null}
                       </span>
+                      {actions.correct ? <CorrectionEditor id={entry.id} content={entry.content} correct={actions.correct} t={t} /> : null}
                     </div>
                     {state.value.canForget && (
                       <Button
                         size="sm"
                         variant={armed === entry.id ? 'outline' : 'ghost'}
-                        aria-label={armed === entry.id ? t('forgetConfirm') : t('forget')}
+                        aria-label={armed === entry.id ? (impact?.id === entry.id ? t('forgetConfirmImpact') : t('forgetConfirm')) : t('forget')}
                         onClick={() => { void onForget(entry.id) }}
                       >
-                        {armed === entry.id ? t('forgetConfirm') : <IconTrashOutlineRegular size={14} />}
+                        {armed === entry.id ? (impact?.id === entry.id ? t('forgetConfirmImpact') : t('forgetConfirm')) : <IconTrashOutlineRegular size={14} />}
                       </Button>
                     )}
                   </li>
@@ -149,4 +178,26 @@ function toState(outcome: PanelOutcome<MemoryListValue>): LibraryState {
   if (outcome.kind === 'ok') return { kind: 'ready', value: outcome.value }
   if (outcome.kind === 'unsupported') return { kind: 'unsupported' }
   return { kind: 'failed', message: outcome.message }
+}
+
+function CorrectionEditor({ id, content, correct, t }: { id: string; content: string; correct: NonNullable<MemoryPanelActions['correct']> } & Pick<LibraryViewProps, 't'>) {
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(content)
+  const [state, setState] = useState<'idle' | 'pending' | 'accepted' | 'unknown' | 'unsupported'>('idle')
+  const submit = async () => {
+    if (state !== 'idle' || !draft.trim()) return
+    setState('pending')
+    try {
+      const result = await correct(id, draft.trim())
+      setState(result.kind === 'ok' ? 'accepted' : result.kind === 'unsupported' ? 'unsupported' : 'unknown')
+    } catch { setState('unknown') }
+  }
+  return <div className={css.correction}>
+    <Button size="sm" variant="ghost" onClick={() => setOpen(value => !value)}>{t(open ? 'closeCorrection' : 'correctMemory')}</Button>
+    {open ? <><p className={css.hint}>{t('correctionHint')}</p>
+      <Input aria-label={t('correctionContent')} value={draft} maxLength={8192} disabled={state !== 'idle'} onChange={event => setDraft(event.target.value)} />
+      <Button size="sm" disabled={state !== 'idle' || !draft.trim() || draft.trim() === content} onClick={() => { void submit() }}>{t(state === 'pending' ? 'saving' : 'submitCorrection')}</Button>
+      {state === 'accepted' ? <p role="status">{t('queued')}</p> : state === 'unknown' || state === 'unsupported' ? <p role="alert">{t(state === 'unknown' ? 'writeUnknown' : 'correctionUnsupported')}</p> : null}
+    </> : null}
+  </div>
 }

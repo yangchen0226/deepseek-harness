@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/agent-center/plaza/README.md
+/:
+  en: 573ad6f76482d745
+  zh: d88345d295e48e8d
+/deepseek-ai-dsh-agent-plaza:
+  en: fddbc706c9e98fc6
+  zh: e035cb10549edb3f
+/deepseek-ai-dsh-agent-plaza/summary:
+  en: 05fdec61aee3fe8b
+  zh: dd073ccfb27d8896
+/deepseek-ai-dsh-agent-plaza/table-of-contents:
+  en: 2fee9973f19f9401
+  zh: 57488629c9a54c40
+/deepseek-ai-dsh-agent-plaza/use-this-package:
+  en: 1f6f5a3760242908
+  zh: 1d6514aa654218d4
+/deepseek-ai-dsh-agent-plaza/understand-the-implementation:
+  en: 606092f4d48cd5db
+  zh: 07ead4a58d1fb0ec
+/deepseek-ai-dsh-agent-plaza/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-agent-plaza/model-experience/runtime-behavior:
+  en: f1ad4ec5ca2a33d9
+  zh: b1df115f5073f0e2
+/deepseek-ai-dsh-agent-plaza/model-experience/runtime-behavior/what-the-model-sees:
+  en: 9c15e6f0e1659481
+  zh: b96c67cf1d814129
+/deepseek-ai-dsh-agent-plaza/model-experience/runtime-behavior/token-effect:
+  en: c8363530f5443029
+  zh: 95bce8ea3ba8029a
+/deepseek-ai-dsh-agent-plaza/model-experience/runtime-behavior/kv-cache-effect:
+  en: 40d80e8f45a939f2
+  zh: 9f3312b14c66c94a
+/deepseek-ai-dsh-agent-plaza/known-limitations-and-deferred-work:
+  en: eb396da23703d076
+  zh: 5880cdac0a356e83
+/deepseek-ai-dsh-agent-plaza/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

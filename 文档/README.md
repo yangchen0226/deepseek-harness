@@ -11,6 +11,7 @@ This folder holds product and design documents that can be read without the repo
 | Document | What it covers |
 |---|---|
 | [Consumer product surfaces for memory and agents](2026-11-18-consumer-memory-agent-product-design.md) | Memory, agents, the agent plaza, memory-driven evolution, execution records and evolution reports, and the knowledge base: page structure, feature design, state model, delivery order, acceptance criteria, and risks |
+| [Application center design](2026-11-24-application-center-design.md) | Official and enterprise applications, conversational construction in the Chat workbench, testing, publication review, ownership metadata, lifecycle states, routes, mock data, and prototype acceptance criteria |
 | [Project code guide](项目代码说明.md) | What the `dsh` code tree is, what each top-level directory owns, how packages are grouped, how a running process is assembled, and how to work in the tree |
 | [Front-end development guide](前端开发文档.md) | Buildable Web client work: packages, slots, stores, page inventory, conversation surfaces, state ownership, visual design, interaction specifications, performance budgets |
 | [Back-end development guide](后端开发文档.md) | Buildable Host work: capability seams, Remote namespaces, durable events, execution records, the evolution report pipeline, permissions and tenancy, provider integration |

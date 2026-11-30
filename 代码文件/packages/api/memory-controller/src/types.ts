@@ -9,7 +9,7 @@
  * @module @deepseek-ai/dsh-api-memory-controller/types
  */
 
-import type { MemoryScope, MemoryActivityEntry } from '@deepseek-ai/dsh-memory'
+import type { MemoryScope, MemoryActivityEntry, MemoryRetentionPolicy } from '@deepseek-ai/dsh-memory'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
 /** One stored memory as the panel shows it. */
@@ -38,6 +38,8 @@ export interface MemoryListRequest {
   readonly query?: string
   /** Maximum entries to return. */
   readonly limit?: number
+  /** Opaque page cursor returned by the preceding page. */
+  readonly cursor?: string
 }
 
 /** One page of stored memories plus the user's total. */
@@ -50,6 +52,8 @@ export interface MemoryListValue {
   readonly degraded: boolean
   /** True only when the provider explicitly supports removal through `forget`. */
   readonly canForget: boolean
+  /** Opaque cursor for the next page, omitted at the end. */
+  readonly nextCursor?: string
 }
 
 /** Ask for the profile sections to show. */
@@ -86,6 +90,96 @@ export interface MemoryForgetRequest {
 export interface MemoryForgetValue {
   /** How many entries the engine removed. */
   readonly removed: number
+  /** Evolution proposals whose memory evidence was invalidated by this deletion. */
+  readonly impactedProposals?: readonly { readonly reportId: string; readonly proposalId: string }[]
+}
+
+/** Preview evolution proposals that cite a memory before removal. */
+export interface MemoryForgetImpactRequest {
+  /** The exact provider entry identity to inspect. */
+  readonly target: string
+  /** The Session whose preset supplies the engine. */
+  readonly sessionId?: SessionId
+  /** Explicit collection for browsing without an open session. */
+  readonly scope?: MemoryScope
+}
+
+/** Proposals that would lose evidence if the memory is removed. */
+export interface MemoryForgetImpactValue {
+  readonly impactedProposals: readonly { readonly reportId: string; readonly proposalId: string }[]
+}
+
+/** Owner-requested portable export of the provider-visible collection. */
+export interface MemoryExportRequest {
+  readonly sessionId?: SessionId
+  readonly scope?: MemoryScope
+  readonly query?: string
+}
+
+/** Export is JSON text so the client can download without exposing provider internals. */
+export interface MemoryExportValue {
+  readonly generatedAt: number
+  readonly items: readonly MemoryPanelEntry[]
+}
+
+/** Exclude one recalled item from one live turn. */
+export interface MemoryExcludeRequest {
+  readonly scope?: MemoryScope
+  readonly sessionId: SessionId
+  readonly turnId: string
+  readonly entryId: string
+}
+
+/** Whether the exclusion was recorded. */
+export interface MemoryExcludeValue {
+  readonly excluded: boolean
+}
+
+/** Append a corrected version of one memory. */
+export interface MemoryCorrectRequest {
+  readonly sessionId?: SessionId
+  readonly scope?: MemoryScope
+  readonly entryId: string
+  readonly content: string
+}
+
+/** The new immutable version identity. */
+export interface MemoryCorrectValue {
+  readonly version: string
+}
+
+/** A time window for the durable memory timeline, in epoch milliseconds. */
+export interface MemoryTimelineWindow {
+  readonly from?: number
+  readonly to?: number
+}
+
+/** One durable memory operation shown in the timeline. */
+export interface MemoryTimelineEntry {
+  readonly id: string
+  readonly time: number
+  readonly operation: 'recall' | 'write' | 'correct'
+  readonly status: 'completed' | 'accepted' | 'failed' | 'unknown'
+  readonly sessionId: string
+  readonly origin?: 'automatic' | 'native' | 'manual'
+  readonly contents: readonly string[]
+  readonly version?: string
+  readonly supersedes?: string
+  readonly batchId?: string
+}
+
+/** Read durable memory activity in chronological UI pages. */
+export interface MemoryTimelineRequest {
+  readonly scope: MemoryScope
+  readonly window?: MemoryTimelineWindow
+  readonly cursor?: string
+  readonly limit?: number
+}
+
+/** Scope-bound memory activity available to the owner interface. */
+export interface MemoryTimelineValue {
+  readonly entries: readonly MemoryTimelineEntry[]
+  readonly nextCursor?: string
 }
 
 /** Ask whether one Session's engine is reachable. */
@@ -112,9 +206,18 @@ export interface MemoryMuteValue {
 
 /** Engine reachability as the panel header shows it. */
 export interface MemoryHealthValue {
+  readonly configured?: boolean
+  readonly count?: number
   /** True when the engine answered. */
   readonly reachable: boolean
 }
+
+/** Read the account-owned retention policy for one collection. */
+export interface MemoryRetentionRequest { readonly scope: MemoryScope }
+/** Persisted retention policy; null means indefinite retention. */
+export interface MemoryRetentionValue { readonly policy: MemoryRetentionPolicy | null }
+/** Update one collection's retention policy. */
+export interface MemoryRetentionSetRequest { readonly scope: MemoryScope; readonly retainDays: number | null }
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {

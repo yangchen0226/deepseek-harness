@@ -284,6 +284,9 @@
     "scripts/client-bundle-purity.spec.ts"
   ],
   "references": [
+    { "path": "./packages/agent-center/evolution" },
+    { "path": "./packages/agent-center/plaza" },
+    { "path": "./packages/knowledge/knowledge" },
     { "path": "./packages/experimental/action-cards" },
     { "path": "./packages/experimental/creation-recommendations" },
     { "path": "./packages/experimental/plugin-recommendations" },
@@ -385,6 +388,8 @@
     { "path": "./packages/api/remotes/tsconfig.host.json" },
     { "path": "./packages/api/job-controller/tsconfig.host.json" },
     { "path": "./packages/api/memory-controller/tsconfig.host.json" },
+    { "path": "./packages/agent-center/records" },
+    { "path": "./packages/api/agent-center-controller/tsconfig.host.json" },
     { "path": "./packages/api/session-controller/tsconfig.host.json" },
     { "path": "./packages/api/workspace-files/tsconfig.host.json" },
     { "path": "./packages/api/settings-controller" },
