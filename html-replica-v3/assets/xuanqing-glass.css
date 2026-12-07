@@ -1,0 +1,1280 @@
+/* ==========================================================================
+ * 全站非聊天页面液态毛玻璃材质层 (xuanqing-glass.css)
+ * 借鉴 dsh-personal-workbench-xuanqing 的双层玻璃光学体系：
+ * 柔和漫反射底色 + 轻透外层 Bento 玻璃（blur 24px）+ 高可读内层霜化玻璃 + 白色镜面描边，
+ * 覆盖除聊天页（index / chat）外的全部 10 个页面，兼顾亮/暗主题、无障碍降级与 WCAG AA 对比度。
+ * ========================================================================== */
+
+body:is(
+  [data-page="workbench"],
+  [data-page="rsi-report"],
+  [data-page="agents"],
+  [data-page="application-center"],
+  [data-page="application-run"],
+  [data-page="knowledge"],
+  [data-page="memory"],
+  [data-page="connectors"],
+  [data-page="settings"]
+) {
+  --xg-canvas:
+    radial-gradient(ellipse 56% 48% at 6% 4%, rgba(247, 236, 211, 0.84) 0%, transparent 64%),
+    radial-gradient(ellipse 54% 52% at 94% 16%, rgba(182, 211, 238, 0.70) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 50% at 84% 88%, rgba(188, 224, 228, 0.64) 0%, transparent 60%),
+    radial-gradient(ellipse 46% 44% at 18% 86%, rgba(212, 224, 244, 0.50) 0%, transparent 58%),
+    linear-gradient(155deg, #f1f4f7 0%, #eaf0f4 50%, #ecf3f4 100%);
+  --xg-outer-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.22) 48%, rgba(255, 255, 255, 0.36));
+  --xg-outer-border: rgba(255, 255, 255, 0.80);
+  --xg-outer-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.94), inset 0 -1px 1px rgba(255, 255, 255, 0.44), 0 10px 28px -12px rgba(26, 46, 62, 0.16);
+  --xg-blur: blur(24px) saturate(1.16);
+  --xg-blur-soft: blur(18px) saturate(1.12);
+  --xg-backdrop-blur: blur(8px);
+  --xg-inner-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.48));
+  --xg-inner-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.68));
+  --xg-inner-border: rgba(255, 255, 255, 0.86);
+  --xg-inner-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 10px -4px rgba(24, 44, 60, 0.08);
+  --xg-tile-bg: rgba(255, 255, 255, 0.62);
+  --xg-pill-bg: rgba(255, 255, 255, 0.58);
+  --xg-pill-hover: rgba(255, 255, 255, 0.84);
+  --xg-pill-active: rgba(255, 255, 255, 0.92);
+  --xg-pill-border: rgba(255, 255, 255, 0.82);
+  --xg-popover-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.82));
+  --xg-popover-shadow: 0 20px 56px -12px rgba(20, 38, 52, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --xg-blue-glass: rgba(232, 240, 255, 0.86);
+  --xg-blue-border: rgba(36, 86, 196, 0.24);
+  --xg-green-glass: rgba(226, 247, 236, 0.88);
+  --xg-amber-glass: rgba(255, 244, 222, 0.90);
+  --xg-rose-glass: rgba(254, 236, 236, 0.90);
+  --xg-purple-glass: rgba(240, 234, 255, 0.90);
+  --xg-divider: rgba(48, 66, 78, 0.11);
+  --xg-ink-secondary: #4e5861;
+  --xg-blue-ink: #1f4eb8;
+  --xg-green-ink: #0b6e41;
+  --xg-amber-ink: #8f4e00;
+  --xg-rose-ink: #b91c1c;
+  --xg-purple-ink: #5d37b2;
+  --secondary: var(--xg-ink-secondary);
+  --muted: var(--xg-ink-secondary);
+  --line: var(--xg-divider);
+  --blue: var(--xg-blue-ink);
+  --blue-soft: var(--xg-blue-glass);
+  --v3-blue: var(--xg-blue-ink);
+  --v3-muted: var(--xg-ink-secondary);
+  --v3-emerald: var(--xg-green-ink);
+  --v3-amber: var(--xg-amber-ink);
+  --v3-amber-soft: var(--xg-amber-glass);
+  --v3-rose: var(--xg-rose-ink);
+  --v3-border: var(--xg-divider);
+  --wbd-blue-text: var(--xg-blue-ink);
+  --rsi-blue-text: var(--xg-blue-ink);
+  --ec-accent: var(--xg-blue-ink);
+  --ec-muted: var(--xg-ink-secondary);
+  --ent-blue: var(--xg-blue-ink);
+  --ent-orange: var(--xg-amber-ink);
+  --ent-green: var(--xg-green-ink);
+  --ent-red: var(--xg-rose-ink);
+  --ent-purple: var(--xg-purple-ink);
+}
+
+body[data-ds-dark-theme]:is(
+  [data-page="workbench"],
+  [data-page="rsi-report"],
+  [data-page="agents"],
+  [data-page="application-center"],
+  [data-page="application-run"],
+  [data-page="knowledge"],
+  [data-page="memory"],
+  [data-page="connectors"],
+  [data-page="settings"]
+) {
+  --xg-canvas:
+    radial-gradient(ellipse 54% 46% at 8% 6%, rgba(92, 134, 224, 0.20) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 50% at 92% 20%, rgba(68, 140, 172, 0.18) 0%, transparent 62%),
+    radial-gradient(ellipse 48% 44% at 78% 88%, rgba(86, 118, 206, 0.14) 0%, transparent 58%),
+    linear-gradient(160deg, #101319 0%, #141720 52%, #11151c 100%);
+  --xg-outer-bg: linear-gradient(135deg, rgba(38, 44, 56, 0.62), rgba(25, 29, 38, 0.44) 48%, rgba(34, 40, 52, 0.54));
+  --xg-outer-border: rgba(255, 255, 255, 0.12);
+  --xg-outer-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 14px 34px -14px rgba(0, 0, 0, 0.55);
+  --xg-inner-bg: linear-gradient(135deg, rgba(48, 55, 70, 0.64), rgba(34, 39, 50, 0.50));
+  --xg-inner-hover: linear-gradient(135deg, rgba(58, 66, 84, 0.78), rgba(42, 48, 62, 0.64));
+  --xg-inner-border: rgba(255, 255, 255, 0.14);
+  --xg-inner-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 4px 14px -6px rgba(0, 0, 0, 0.36);
+  --xg-tile-bg: rgba(255, 255, 255, 0.06);
+  --xg-pill-bg: rgba(36, 42, 54, 0.68);
+  --xg-pill-hover: rgba(48, 56, 72, 0.84);
+  --xg-pill-active: rgba(44, 52, 68, 0.94);
+  --xg-pill-border: rgba(255, 255, 255, 0.14);
+  --xg-popover-bg: linear-gradient(135deg, rgba(32, 37, 48, 0.92), rgba(24, 28, 36, 0.86));
+  --xg-popover-shadow: 0 22px 58px -10px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --xg-blue-glass: rgba(28, 44, 80, 0.72);
+  --xg-blue-border: rgba(154, 188, 255, 0.30);
+  --xg-green-glass: rgba(26, 98, 68, 0.42);
+  --xg-amber-glass: rgba(114, 72, 16, 0.44);
+  --xg-rose-glass: rgba(122, 30, 38, 0.44);
+  --xg-purple-glass: rgba(78, 52, 136, 0.46);
+  --xg-divider: rgba(226, 234, 248, 0.11);
+  --xg-ink-secondary: #cfd5df;
+  --xg-blue-ink: #a2c2ff;
+  --xg-green-ink: #6ee2a8;
+  --xg-amber-ink: #f6c26b;
+  --xg-rose-ink: #fca5a5;
+  --xg-purple-ink: #cbb6ff;
+  --secondary: var(--xg-ink-secondary);
+  --muted: var(--xg-ink-secondary);
+  --line: var(--xg-divider);
+  --blue: var(--xg-blue-ink);
+  --blue-soft: var(--xg-blue-glass);
+  --v3-blue: var(--xg-blue-ink);
+  --v3-muted: var(--xg-ink-secondary);
+  --v3-emerald: var(--xg-green-ink);
+  --v3-amber: var(--xg-amber-ink);
+  --v3-amber-soft: var(--xg-amber-glass);
+  --v3-rose: var(--xg-rose-ink);
+  --v3-border: var(--xg-divider);
+  --wbd-blue-text: var(--xg-blue-ink);
+  --rsi-blue-text: var(--xg-blue-ink);
+  --ec-accent: var(--xg-blue-ink);
+  --ec-muted: var(--xg-ink-secondary);
+  --ent-blue: var(--xg-blue-ink);
+  --ent-orange: var(--xg-amber-ink);
+  --ent-green: var(--xg-green-ink);
+  --ent-red: var(--xg-rose-ink);
+  --ent-purple: var(--xg-purple-ink);
+}
+
+/* ==========================================================================
+ * 1. 全站非聊天页统一画布与语义对比度变量
+ * ========================================================================== */
+body:is(
+  [data-page="workbench"],
+  [data-page="rsi-report"],
+  [data-page="agents"],
+  [data-page="application-center"],
+  [data-page="application-run"],
+  [data-page="knowledge"],
+  [data-page="memory"],
+  [data-page="connectors"],
+  [data-page="settings"]
+) .main-column {
+  background: var(--xg-canvas);
+  --secondary: var(--xg-ink-secondary);
+  --muted: var(--xg-ink-secondary);
+  --line: var(--xg-divider);
+  --blue: var(--xg-blue-ink);
+  --v3-blue: var(--xg-blue-ink);
+  --v3-muted: var(--xg-ink-secondary);
+  --v3-emerald: var(--xg-green-ink);
+  --v3-amber: var(--xg-amber-ink);
+  --v3-rose: var(--xg-rose-ink);
+  --v3-border: var(--xg-divider);
+  --wbd-blue-text: var(--xg-blue-ink);
+  --rsi-blue-text: var(--xg-blue-ink);
+  --ec-muted: var(--xg-ink-secondary);
+  --ent-blue: var(--xg-blue-ink);
+  --ent-orange: var(--xg-amber-ink);
+  --ent-green: var(--xg-green-ink);
+  --ent-red: var(--xg-rose-ink);
+}
+
+/* 同步侧栏次要文字与待确认徽标对比度（仅作用于 10 个非聊天页，严禁命中聊天页） */
+body:is(
+  [data-page="workbench"],
+  [data-page="rsi-report"],
+  [data-page="agents"],
+  [data-page="application-center"],
+  [data-page="application-run"],
+  [data-page="knowledge"],
+  [data-page="memory"],
+  [data-page="connectors"],
+  [data-page="settings"]
+) .sidebar {
+  --secondary: var(--xg-ink-secondary);
+  --muted: var(--xg-ink-secondary);
+  --v3-muted: var(--xg-ink-secondary);
+  --v3-amber: var(--xg-amber-ink);
+  --v3-amber-soft: var(--xg-amber-glass);
+  --blue: var(--xg-blue-ink);
+}
+
+/* 修复 secondary.css:258 在暗色模式下将 knowledge 页 --ink 锁死为黑色的问题 */
+body[data-ds-dark-theme][data-page="knowledge"] .main-column {
+  --ink: #f9fafb;
+  --secondary: var(--xg-ink-secondary);
+  --muted: var(--xg-ink-secondary);
+  --line: var(--xg-divider);
+  --blue: var(--xg-blue-ink);
+}
+
+body:is(
+  [data-page="workbench"],
+  [data-page="rsi-report"],
+  [data-page="agents"],
+  [data-page="application-center"],
+  [data-page="application-run"],
+  [data-page="knowledge"],
+  [data-page="memory"],
+  [data-page="connectors"],
+  [data-page="settings"]
+) .main-scroll {
+  background: transparent;
+}
+
+/* 清除各子页面实色画布遮挡，透出统一毛玻璃氛围底色 */
+body[data-page="agents"] .wb-agents,
+body[data-page="application-run"] .application-runtime,
+body[data-page="application-run"] .enterprise-runtime {
+  background: transparent;
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .main-scroll,
+body[data-ds-dark-theme]:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .main-scroll {
+  background: transparent;
+  --km-canvas-bg: transparent;
+  --km-card-bg: var(--xg-outer-bg);
+  --km-card-border: var(--xg-outer-border);
+  --km-inset-bg: var(--xg-inner-bg);
+  --km-inset-border: var(--xg-inner-border);
+  --km-sub-ink: var(--xg-ink-secondary);
+  --km-brand-blue: var(--xg-blue-ink);
+  --km-line: var(--xg-divider);
+}
+
+/* 覆盖局部暗色变量，确保所有容器内部蓝字/次要文字均过 AA */
+body[data-page="workbench"] .wb-dashboard,
+body[data-page="workbench"] .wbd-bento,
+body[data-page="agents"] .wb-agents,
+body[data-page="agents"] .wbd-bento,
+body[data-page="rsi-report"] .rsi-page,
+body[data-ds-dark-theme][data-page="workbench"] .wb-dashboard,
+body[data-ds-dark-theme][data-page="workbench"] .wbd-bento,
+body[data-ds-dark-theme][data-page="agents"] .wb-agents,
+body[data-ds-dark-theme][data-page="agents"] .wbd-bento,
+body[data-ds-dark-theme][data-page="rsi-report"] .rsi-page {
+  --secondary: var(--xg-ink-secondary);
+  --muted: var(--xg-ink-secondary);
+  --v3-muted: var(--xg-ink-secondary);
+  --v3-blue: var(--xg-blue-ink);
+  --blue: var(--xg-blue-ink);
+  --wbd-blue-text: var(--xg-blue-ink);
+  --rsi-blue-text: var(--xg-blue-ink);
+  --ec-accent: var(--xg-blue-ink);
+  --ec-muted: var(--xg-ink-secondary);
+  --line: var(--xg-divider);
+}
+
+/* 顶部工作栏保持更高层叠，避免下方玻璃卡片的 backdrop-filter 遮挡弹出气泡 */
+.wb-dashboard .wbd-head {
+  position: relative;
+  z-index: 20;
+}
+
+/* ==========================================================================
+ * 2. 外层 Bento 轻透毛玻璃容器（blur 24px + 白色镜面描边）
+ * ========================================================================== */
+.wbd-bento-card,
+.wbd-metric-card,
+.wbd-pet-card,
+.wbd-plan-card,
+.rsi-bento-card,
+.wb-dashboard .wbd-overview .wb-panel,
+.wb-dashboard .v3-org-kpi,
+.wb-dashboard .v3-dept-column,
+body[data-page="agents"] .ec-report-summary,
+body[data-page="agents"] .ec-hero,
+body[data-page="agents"] .ec-card,
+body[data-page="agents"] .ec-card.ec-slim-card,
+body[data-page="agents"] .wb-agent-card,
+body[data-page="agents"] .wb-template-card,
+body[data-page="application-center"] .application-summary,
+body[data-page="application-center"] .application-card,
+body[data-page="application-center"] .application-card.is-featured,
+body[data-page="application-center"] .application-empty,
+body[data-page="application-run"] .runtime-meta:not(.enterprise-runtime .runtime-meta),
+body[data-page="application-run"] .runtime-metric,
+body[data-page="application-run"] .runtime-panel,
+body[data-page="application-run"] .profile-card,
+body[data-page="application-run"] .answer-card,
+body[data-page="application-run"] .contract-drop,
+body[data-page="application-run"] .ent-metric,
+body[data-page="application-run"] .ent-panel,
+body[data-page="application-run"] .ent-panel-flush,
+body[data-page="application-run"] .ent-crm-lane,
+body[data-page="knowledge"] .km-metrics-bento,
+body[data-page="knowledge"] .km-health-bento,
+body[data-page="knowledge"] .km-lib-card,
+body[data-page="knowledge"] .knowledge-detail-stats > div,
+body[data-page="knowledge"] .knowledge-detail-card,
+body[data-page="knowledge"] .knowledge-doc-preview,
+body[data-page="knowledge"] .knowledge-doc-aside,
+body[data-page="knowledge"] .knowledge-health-overview,
+body[data-page="knowledge"] .knowledge-create-form,
+body[data-page="knowledge"] .knowledge-metrics,
+body[data-page="knowledge"] .knowledge-library-card,
+body[data-page="knowledge"] .knowledge-health-panel,
+body[data-page="memory"] .gm2-page .gm2-list-panel,
+body[data-page="memory"] .gm2-page .gm2-detail-panel,
+body[data-page="memory"] .gm2-page .gm2-card-surface,
+body[data-page="memory"] .em-panorama-card,
+body[data-page="memory"] .em-layer-card,
+body[data-page="memory"] .gm2-banner,
+body[data-page="memory"] .wb-panel,
+body[data-page="connectors"] .cn-card,
+body[data-page="connectors"] .cn-status-bar,
+body[data-page="connectors"] .km-conn-sources-panel,
+body[data-page="connectors"] .km-conn-inbox-panel,
+body[data-page="connectors"] .v3-connector-card,
+body[data-page="connectors"] .v3-pipeline-banner {
+  background: var(--xg-outer-bg);
+  border: 1px solid var(--xg-outer-border);
+  box-shadow: var(--xg-outer-shadow);
+  -webkit-backdrop-filter: var(--xg-blur);
+  backdrop-filter: var(--xg-blur);
+}
+
+body[data-ds-dark-theme] .wbd-bento-card,
+body[data-ds-dark-theme] .wbd-metric-card,
+body[data-ds-dark-theme] .wbd-pet-card,
+body[data-ds-dark-theme] .wbd-plan-card,
+body[data-ds-dark-theme] .rsi-bento-card,
+body[data-ds-dark-theme] .wb-dashboard .wbd-overview .wb-panel,
+body[data-ds-dark-theme][data-page="agents"] .ec-card.ec-slim-card,
+body[data-ds-dark-theme][data-page="agents"] .ec-hero,
+body[data-ds-dark-theme][data-page="application-center"] .application-card.is-featured,
+body[data-ds-dark-theme][data-page="knowledge"] .km-metrics-bento {
+  background: var(--xg-outer-bg);
+  border-color: var(--xg-outer-border);
+  box-shadow: var(--xg-outer-shadow);
+}
+
+.wbd-metric-card:hover,
+body[data-page="agents"] .ec-card:hover,
+body[data-page="application-center"] .application-card:hover,
+body[data-page="knowledge"] .km-lib-card:hover {
+  background: var(--xg-inner-bg);
+  border-color: var(--xg-inner-border);
+}
+
+/* ==========================================================================
+ * 3. 内层高可读霜化玻璃子卡、列表项与嵌槽
+ * ========================================================================== */
+.wbd-assistant-card,
+.wbd-project-tile,
+.wbd-ov-decision-item,
+.wbd-ov-agent-pill,
+.wbd-ov-progress-tile,
+.wbd-ov-evo-item,
+body[data-page="workbench"] .wb-dashboard .wbd-overview .wbd-ov-delivery-tile,
+.wbd-org-pack-card,
+.wbd-org-slot-card.is-lit,
+.rsi-inner-card,
+.wbd-pet-bubble,
+.wb-dashboard .v3-roster-slot,
+body[data-page="agents"] .ec-prompt-pill,
+body[data-page="agents"] .ec-card-example,
+body[data-page="application-run"] .ent-crm-deal-card,
+body[data-page="application-run"] .ent-recruit-dimensions article,
+body[data-page="application-run"] .ent-recruit-detail-fields,
+body[data-page="application-run"] .ent-recruit-bulk,
+body[data-page="application-run"] .saas-subblock,
+body[data-page="application-run"] .saas-quote-box,
+body[data-page="application-run"] .source-excerpt,
+body[data-page="application-run"] .risk-detail,
+body[data-page="application-run"] .profile-fields > div,
+body[data-page="application-run"] .testing-details,
+body[data-page="application-run"] .testing-report-case,
+body[data-page="knowledge"] .km-lib-docs-box,
+body[data-page="knowledge"] .km-rel-item,
+body[data-page="knowledge"] .km-perm-option,
+body[data-page="knowledge"] .knowledge-citation-meter,
+body[data-page="knowledge"] .knowledge-workspace-option,
+body[data-page="knowledge"] .knowledge-document-list-row,
+body[data-page="memory"] .gm2-page .gm2-row,
+body[data-page="memory"] .gm2-info-card,
+body[data-page="memory"] .gm2-conflict-box,
+body[data-page="memory"] .gm2-conflict-option,
+body[data-page="memory"] .gm2-quote-box,
+body[data-page="memory"] .gm2-profile-item,
+body[data-page="memory"] .gm2-usage-row,
+body[data-page="memory"] .gm2-perm-row,
+body[data-page="memory"] .wb-memory-composer,
+body[data-page="memory"] .wb-memory-row,
+body[data-page="connectors"] .cn-cache-bar,
+body[data-page="connectors"] .km-channel-card,
+body[data-page="connectors"] .km-inbox-card,
+body[data-page="connectors"] .v3-pipeline-node,
+body[data-page="connectors"] .v3-raw-row,
+body[data-page="settings"] .st-provider-card,
+body[data-page="settings"] .st-inventory-card,
+body[data-page="settings"] .st-preset-card,
+body[data-page="settings"] .st-provider-editor,
+body[data-page="settings"] .st-add-card,
+body[data-page="settings"] .dsh-settings .v3-layer-box {
+  background: var(--xg-inner-bg);
+  border: 1px solid var(--xg-inner-border);
+  box-shadow: var(--xg-inner-shadow);
+}
+
+.wbd-assistant-card:hover,
+.wbd-project-tile:hover,
+body[data-page="application-run"] .ent-crm-deal-card:hover,
+body[data-page="knowledge"] .km-perm-option:hover,
+body[data-page="memory"] .gm2-page .gm2-row:hover,
+body[data-page="connectors"] .km-channel-card:hover,
+body[data-page="connectors"] .km-inbox-card:hover,
+body[data-page="settings"] .st-preset-card:hover {
+  background: var(--xg-inner-hover);
+  border-color: var(--xg-pill-active);
+}
+
+@media (hover: hover) {
+  .wbd-ov-decision-item:hover,
+  .wbd-ov-agent-pill:hover,
+  .wbd-ov-progress-tile:hover,
+  .wbd-ov-evo-item:hover,
+  body[data-page="workbench"] .wb-dashboard .wbd-overview .wbd-ov-delivery-tile:hover,
+  .wbd-org-pack-card:hover,
+  .wbd-org-slot-card.is-lit:hover {
+    background: var(--xg-inner-hover);
+    border-color: var(--xg-pill-active);
+  }
+}
+
+/* 通用次级子块、表格头与提示条 */
+.rsi-loop-bar,
+.rsi-memory-chip,
+.rsi-checks-drawer,
+.rsi-progress-inline,
+.rsi-rollback-confirm,
+.rsi-inline-alert,
+body[data-page="application-center"] .application-modules span,
+body[data-page="application-center"] .application-detail-list > div,
+body[data-page="application-run"] .ent-table th,
+body[data-page="application-run"] .ent-note,
+body[data-page="application-run"] .ent-notice,
+body[data-page="application-run"] .ent-recruit-sample-note,
+body[data-page="application-run"] .ent-recruit-pending-note,
+body[data-page="application-run"] .testing-mock-notice,
+body[data-page="application-run"] .testing-plan-mark,
+body[data-page="application-run"] .testing-case-picker,
+body[data-page="application-run"] .testing-report-body pre,
+body[data-page="connectors"] .km-sync-summary,
+body[data-page="settings"] .st-theme-cube,
+body[data-page="settings"] .st-reader-body pre {
+  background: var(--xg-tile-bg);
+  border-color: var(--xg-inner-border);
+}
+
+body[data-page="application-run"] .ent-table tbody tr:hover,
+body[data-page="application-run"] .customer-row:hover,
+body[data-page="application-run"] .note-row:hover,
+body[data-page="application-run"] .document-row:hover {
+  background: var(--xg-tile-bg);
+}
+
+.wbd-assistant-divider {
+  background: var(--xg-divider);
+}
+
+.wbd-agent-avatar,
+.rsi-agent-avatar,
+body[data-page="connectors"] .km-channel-icon {
+  background: var(--xg-pill-active);
+  border-color: var(--xg-inner-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+body[data-ds-dark-theme] .wbd-agent-avatar,
+body[data-ds-dark-theme] .rsi-agent-avatar,
+body[data-ds-dark-theme][data-page="connectors"] .km-channel-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+/* 报告页「进化后」对比卡与记忆胶囊细调 */
+.rsi-compare-card.is-after {
+  background: linear-gradient(148deg, rgba(232, 243, 255, 0.72), rgba(244, 249, 255, 0.56));
+  border-color: rgba(88, 144, 236, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 8px 24px -12px rgba(31, 78, 184, 0.16);
+}
+
+body[data-ds-dark-theme] .rsi-compare-card.is-after {
+  background: linear-gradient(148deg, rgba(30, 48, 86, 0.68), rgba(26, 36, 62, 0.54));
+  border-color: rgba(154, 188, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 26px -14px rgba(0, 0, 0, 0.48);
+}
+
+.rsi-loop-bar {
+  background: var(--xg-inner-bg);
+  border-color: var(--xg-inner-border);
+  box-shadow: var(--xg-inner-shadow);
+}
+
+.rsi-compare-badge:not(.is-evo),
+.rsi-auth-chip,
+.rsi-history-chip {
+  background: rgba(34, 52, 74, 0.06);
+}
+
+body[data-ds-dark-theme] .rsi-compare-badge:not(.is-evo),
+body[data-ds-dark-theme] .rsi-auth-chip,
+body[data-ds-dark-theme] .rsi-history-chip {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.rsi-memory-chip {
+  background: rgba(244, 248, 255, 0.72);
+  border-color: rgba(46, 86, 156, 0.15);
+}
+
+body[data-ds-dark-theme] .rsi-memory-chip {
+  background: var(--xg-pill-bg);
+  border-color: var(--xg-pill-border);
+}
+
+.rsi-memory-chip:hover {
+  background: var(--xg-blue-glass);
+  border-color: var(--xg-blue-border);
+}
+
+.rsi-doc-btn,
+.rsi-rollback-btn {
+  background: var(--xg-pill-bg);
+  border-color: var(--xg-pill-border);
+}
+
+.rsi-doc-btn:hover,
+.rsi-rollback-btn:hover {
+  background: var(--xg-pill-hover);
+}
+
+/* ==========================================================================
+ * 4. 顶栏胶囊、分段开关、筛选器与搜索框毛玻璃化
+ * ========================================================================== */
+.wbd-pill-btn,
+.wbd-more-pill,
+.wb-dashboard .wbd-workspace-select.field,
+.wb-dashboard .wbd-head .wb-page-tabs.is-pill,
+.wbd-date-nav,
+.wbd-plan-tabs,
+.wbd-mini-pill:not(.is-dark),
+.wbd-pet-action,
+.rsi-back-link,
+.rsi-meta-chip,
+.rsi-scope-switch,
+body[data-page="agents"] .ec-search,
+body[data-page="agents"] .ec-category,
+body[data-page="agents"] .ec-btn-clean.ghost,
+body[data-page="agents"] .ec-btn-clean.secondary,
+body[data-page="application-center"] .application-pill,
+body[data-page="application-center"] .application-search,
+body[data-page="application-center"] .application-actions .btn-outline,
+body[data-page="application-run"] .segmented,
+body[data-page="application-run"] .ent-crm-switch,
+body[data-page="application-run"] .ent-crm-task-filters button,
+body[data-page="application-run"] .ent-recruit-rule-nav > button,
+body[data-page="application-run"] .ent-search,
+body[data-page="application-run"] .ent-select,
+body[data-page="application-run"] .runtime-search,
+body[data-page="application-run"] .runtime-select,
+body[data-page="application-run"] .knowledge-query,
+body[data-page="application-run"] .ent-recruit-search,
+body[data-page="application-run"] .ent-recruit-select,
+body[data-page="application-run"] .testing-search,
+body[data-page="application-run"] .testing-filter select,
+body[data-page="knowledge"] .km-filter-pill,
+body[data-page="knowledge"] .km-search-capsule,
+body[data-page="knowledge"] .km-btn-ghost,
+body[data-page="knowledge"] .km-btn-ghost-sm,
+body[data-page="knowledge"] .km-perm-config-btn,
+body[data-page="knowledge"] .km-rel-link,
+body[data-page="memory"] .gm2-inline-status-filters,
+body[data-page="memory"] .gm2-capsule-select,
+body[data-page="memory"] .gm2-sort-capsule,
+body[data-page="memory"] .gm2-search,
+body[data-page="memory"] .gm2-select,
+body[data-page="memory"] .gm2-pill,
+body[data-page="memory"] .km-filter-pill,
+body[data-page="memory"] .em-toolbar-pill:not(.is-active),
+body[data-page="memory"] .em-zoom-btn,
+body[data-page="memory"] .km-search-capsule,
+body[data-page="connectors"] .km-btn-ghost,
+body[data-page="connectors"] .km-btn-ghost-sm,
+body[data-page="connectors"] .km-filter-pill,
+body[data-page="settings"] .st-select,
+body[data-page="settings"] .st-input,
+body[data-page="settings"] .st-stepper,
+body[data-page="settings"] .st-search input,
+body[data-page="settings"] .st-shortcut-search,
+body[data-page="settings"] .st-button,
+body[data-page="settings"] .st-add-modes {
+  background: var(--xg-pill-bg);
+  border: 1px solid var(--xg-pill-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 4px 14px -8px rgba(24, 42, 62, 0.14);
+  -webkit-backdrop-filter: var(--xg-blur-soft);
+  backdrop-filter: var(--xg-blur-soft);
+}
+
+/* 保留原生下拉自定义箭头 background-image，仅替换底色与边框 */
+body[data-page="application-center"] .application-select,
+body[data-page="application-center"] .application-sort {
+  background-color: var(--xg-pill-bg);
+  border-color: var(--xg-pill-border);
+  color: var(--ink);
+  -webkit-backdrop-filter: var(--xg-blur-soft);
+  backdrop-filter: var(--xg-blur-soft);
+}
+
+body[data-ds-dark-theme] .wbd-pill-btn,
+body[data-ds-dark-theme] .wbd-more-pill,
+body[data-ds-dark-theme] .wb-dashboard .wbd-workspace-select.field,
+body[data-ds-dark-theme] .wb-dashboard .wbd-head .wb-page-tabs.is-pill,
+body[data-ds-dark-theme] .wbd-date-nav,
+body[data-ds-dark-theme] .wbd-plan-tabs,
+body[data-ds-dark-theme] .wbd-mini-pill:not(.is-dark),
+body[data-ds-dark-theme] .wbd-pet-action,
+body[data-ds-dark-theme] .rsi-back-link,
+body[data-ds-dark-theme] .rsi-meta-chip,
+body[data-ds-dark-theme] .rsi-scope-switch,
+body[data-ds-dark-theme][data-page="agents"] .ec-search,
+body[data-ds-dark-theme][data-page="agents"] .ec-category,
+body[data-ds-dark-theme][data-page="agents"] .ec-btn-clean.ghost,
+body[data-ds-dark-theme][data-page="application-center"] .application-pill,
+body[data-ds-dark-theme][data-page="application-center"] .application-search,
+body[data-ds-dark-theme][data-page="application-center"] .application-actions .btn-outline,
+body[data-ds-dark-theme][data-page="knowledge"] .km-filter-pill,
+body[data-ds-dark-theme][data-page="knowledge"] .km-search-capsule,
+body[data-ds-dark-theme][data-page="knowledge"] .km-perm-config-btn,
+body[data-ds-dark-theme][data-page="knowledge"] .km-rel-link,
+body[data-ds-dark-theme][data-page="memory"] .gm2-inline-status-filters,
+body[data-ds-dark-theme][data-page="memory"] .gm2-capsule-select,
+body[data-ds-dark-theme][data-page="memory"] .gm2-sort-capsule,
+body[data-ds-dark-theme][data-page="settings"] .st-select,
+body[data-ds-dark-theme][data-page="settings"] .st-input,
+body[data-ds-dark-theme][data-page="settings"] .st-button {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px -8px rgba(0, 0, 0, 0.42);
+}
+
+.wbd-pill-btn:hover,
+.wbd-more-pill:hover,
+.rsi-back-link:hover,
+.wbd-mini-pill:not(.is-dark):hover,
+.wbd-pet-action:hover,
+body[data-page="agents"] .ec-category:hover,
+body[data-page="agents"] .ec-btn-clean.ghost:hover,
+body[data-page="application-center"] .application-pill:hover,
+body[data-page="application-center"] .application-actions .btn-outline:hover,
+body[data-page="knowledge"] .km-filter-pill:hover,
+body[data-page="knowledge"] .km-perm-config-btn:hover,
+body[data-page="knowledge"] .km-rel-link:hover,
+body[data-page="memory"] .gm2-inline-stat-btn:hover,
+body[data-page="connectors"] .km-filter-pill:hover,
+body[data-page="settings"] .st-button:hover {
+  background: var(--xg-pill-hover);
+  color: var(--ink);
+}
+
+.wb-dashboard .wbd-head .wb-page-tabs.is-pill .wb-page-tab.active,
+.wbd-plan-tab.active,
+body[data-page="application-run"] .segmented button.active,
+body[data-page="application-run"] .ent-crm-switch [aria-pressed="true"],
+body[data-page="memory"] .gm2-inline-stat-btn.is-active,
+body[data-page="settings"] .st-nav-cell.is-active,
+body[data-page="settings"] .st-add-modes button[aria-selected="true"] {
+  background: var(--xg-pill-active);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 2px 6px rgba(24, 42, 60, 0.08);
+}
+
+body[data-ds-dark-theme] .wb-dashboard .wbd-head .wb-page-tabs.is-pill .wb-page-tab.active,
+body[data-ds-dark-theme] .wbd-plan-tab.active,
+body[data-ds-dark-theme][data-page="application-run"] .segmented button.active,
+body[data-ds-dark-theme][data-page="application-run"] .ent-crm-switch [aria-pressed="true"],
+body[data-ds-dark-theme][data-page="memory"] .gm2-inline-stat-btn.is-active,
+body[data-ds-dark-theme][data-page="settings"] .st-nav-cell.is-active,
+body[data-ds-dark-theme][data-page="settings"] .st-add-modes button[aria-selected="true"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* 统一选中蓝玻璃胶囊态 */
+.wbd-rsi-btn,
+.rsi-loop-active:not(.is-done),
+.rsi-compare-badge.is-evo,
+.rsi-scope-opt.is-active,
+body[data-page="agents"] .ec-category.active,
+body[data-page="agents"] .wb-agents .wb-tab-badge,
+body[data-page="application-center"] .application-pill.is-active,
+body[data-page="application-center"] .application-tab[aria-selected="true"] .application-tab-badge,
+body[data-page="knowledge"] .km-filter-pill.is-active,
+body[data-page="memory"] .km-filter-pill.is-active,
+body[data-page="memory"] .em-toolbar-pill.is-active,
+body[data-page="memory"] .gm2-page .gm2-row.is-selected,
+body[data-page="connectors"] .km-filter-pill.is-active {
+  background: var(--xg-blue-glass);
+  border-color: var(--xg-blue-border);
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="memory"] .gm2-page .gm2-row.is-selected {
+  color: var(--ink);
+}
+
+.wbd-rsi-btn.is-applied,
+.rsi-evo-pill.is-applied,
+.rsi-loop-active.is-done,
+.rsi-applied-pill {
+  background: var(--xg-green-glass);
+}
+
+.wbd-plan-input {
+  background: var(--xg-pill-bg);
+  border-color: var(--xg-pill-border);
+}
+
+.wbd-plan-input:focus {
+  background: var(--xg-pill-active);
+}
+
+.wbd-plan-row:hover,
+.wbd-quick-item:hover {
+  background: var(--xg-tile-bg);
+}
+
+.wbd-brief-thumb {
+  background: var(--xg-inner-bg);
+  border-color: var(--xg-inner-border);
+}
+
+/* ==========================================================================
+ * 5. 各页面专项可读性与明暗对比度修复（WCAG AA >= 4.5:1）
+ * ========================================================================== */
+
+/* --- 5a. workbench 工作总览、团队省时与全局弹窗状态徽标 --- */
+body[data-page="workbench"] .wb-decision-badge.is-pending,
+body[data-page="workbench"] .wb-status-review {
+  color: var(--xg-amber-ink);
+}
+body[data-page="workbench"] .v3-slot-status.is-active,
+body[data-page="workbench"] .v3-slot-metric.is-active,
+body[data-page="workbench"] .v3-slot-done-pill,
+body[data-page="workbench"] .wb-confirmed {
+  color: var(--xg-green-ink);
+}
+
+/* --- 5b. agents.html 全部 4 个 Tab --- */
+body[data-page="agents"] .wb-agents .wb-heading p,
+body[data-page="agents"] .wb-agents .wb-page-tab:not(.active),
+body[data-page="agents"] .wb-agents .ec-hero-copy > p,
+body[data-page="agents"] .wb-agents .ec-hero-steps,
+body[data-page="agents"] .wb-agents .ec-catalog-count,
+body[data-page="agents"] .wb-agents .ec-card.ec-slim-card .ec-card-identity > span,
+body[data-page="agents"] .wb-agents .ec-card.ec-slim-card .ec-card-purpose,
+body[data-page="agents"] .wb-agents .ec-card-purpose,
+body[data-page="agents"] .wb-agents .ec-metric-left,
+body[data-page="agents"] .wb-agents .ec-prompt-pill {
+  color: var(--xg-ink-secondary);
+}
+
+body[data-page="agents"] .wb-agents .wb-page-tab.active,
+body[data-page="agents"] .wb-agents .wb-link {
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="agents"] .wb-agents .wb-page-tab.active::after {
+  background: var(--xg-blue-ink);
+}
+
+body[data-page="agents"] .wb-agents .wb-primary,
+body[data-page="agents"] .wb-agents .ec-btn-clean.primary {
+  background: var(--xg-blue-ink) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+
+body[data-ds-dark-theme][data-page="agents"] .wb-agents .wb-primary,
+body[data-ds-dark-theme][data-page="agents"] .wb-agents .ec-btn-clean.primary {
+  background: var(--xg-blue-ink) !important;
+  color: #101319 !important;
+}
+
+body[data-page="agents"] .wb-agents .ec-btn-clean.ghost,
+body[data-page="agents"] .wb-agents .ec-category:not(.active) {
+  color: var(--ink);
+}
+
+body[data-page="agents"] .wb-agents .ec-pulse-badge.is-running {
+  background: var(--xg-blue-glass);
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="agents"] .wb-agents .ec-pulse-badge.is-review {
+  background: var(--xg-amber-glass);
+  color: var(--xg-amber-ink);
+}
+
+body[data-page="agents"] .wb-agents .ec-pulse-badge.is-idle {
+  background: var(--xg-tile-bg);
+  color: var(--xg-ink-secondary);
+}
+
+body[data-page="agents"] .wb-agents .ec-official-tag {
+  background: var(--xg-blue-glass);
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="agents"] .wb-agents .ec-official-tag.is-added {
+  background: var(--xg-green-glass);
+  color: var(--xg-green-ink);
+}
+
+body[data-page="agents"] .wb-agents .ec-hero-steps li > span {
+  background: var(--xg-blue-glass);
+  color: var(--xg-blue-ink);
+}
+
+/* --- 5d. application-center.html --- */
+body[data-page="application-center"] .application-pill {
+  color: var(--xg-ink-secondary);
+}
+
+body[data-page="application-center"] .application-summary-counts,
+body[data-page="application-center"] .application-card-dept,
+body[data-page="application-center"] .application-search .icon,
+body[data-page="application-center"] .application-empty .icon {
+  color: var(--xg-ink-secondary);
+}
+
+body[data-page="application-center"] .application-tab[aria-selected="true"] {
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="application-center"] .application-tab[aria-selected="true"]::after {
+  background: var(--xg-blue-ink);
+}
+
+body[data-page="application-center"] .application-status {
+  background: var(--xg-green-glass);
+  color: var(--xg-green-ink);
+}
+
+body[data-page="application-center"] .application-status.draft {
+  background: var(--xg-tile-bg);
+  color: var(--xg-ink-secondary);
+}
+
+body[data-page="application-center"] .application-status.is-featured {
+  background: var(--xg-blue-glass);
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="application-center"] .application-actions .btn-outline {
+  color: var(--ink);
+}
+
+body[data-ds-dark-theme][data-page="application-center"] .application-icon {
+  background: var(--xg-tile-bg);
+  color: var(--xg-blue-ink);
+}
+
+body[data-ds-dark-theme][data-page="application-center"] .application-dialog-actions .btn-primary {
+  background: #f4f6fb;
+  color: #101319;
+}
+
+/* --- 5e. application-run.html --- */
+body[data-page="application-run"] .enterprise-app,
+body[data-page="application-run"] .ent-dialog,
+body[data-ds-dark-theme][data-page="application-run"] .enterprise-app,
+body[data-ds-dark-theme][data-page="application-run"] .ent-dialog {
+  --ent-blue: var(--xg-blue-ink);
+  --ent-green: var(--xg-green-ink);
+  --ent-orange: var(--xg-amber-ink);
+  --ent-red: var(--xg-rose-ink);
+  --ent-purple: var(--xg-purple-ink);
+}
+
+body[data-page="application-run"] .runtime-status,
+body[data-page="application-run"] .ent-badge-green,
+body[data-page="application-run"] .ent-badge-success {
+  background: var(--xg-green-glass);
+  color: var(--xg-green-ink);
+}
+
+body[data-page="application-run"] .runtime-status.is-preview,
+body[data-page="application-run"] .ent-badge-blue,
+body[data-page="application-run"] .intent-low,
+body[data-page="application-run"] .priority-c,
+body[data-page="application-run"] .risk-low,
+body[data-page="application-run"] .customer-avatar,
+body[data-page="application-run"] .profile-tags span,
+body[data-page="application-run"] .answer-sources button,
+body[data-page="application-run"] .note-date,
+body[data-page="application-run"] .note-section h4 span,
+body[data-page="application-run"] .report-icon,
+body[data-page="application-run"] .document-icon.doc {
+  background: var(--xg-blue-glass);
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="application-run"] .ent-badge-purple,
+body[data-page="application-run"] .report-icon.purple {
+  background: var(--xg-purple-glass);
+  color: var(--xg-purple-ink);
+}
+
+body[data-page="application-run"] .ent-badge-orange,
+body[data-page="application-run"] .ent-badge-warning,
+body[data-page="application-run"] .intent-mid,
+body[data-page="application-run"] .priority-b,
+body[data-page="application-run"] .risk-mid,
+body[data-page="application-run"] .profile-insight,
+body[data-page="application-run"] .saas-internal-note {
+  background: var(--xg-amber-glass);
+  color: var(--xg-amber-ink);
+}
+
+body[data-page="application-run"] .ent-badge-red,
+body[data-page="application-run"] .ent-badge-danger,
+body[data-page="application-run"] .intent-high,
+body[data-page="application-run"] .priority-a,
+body[data-page="application-run"] .risk-high {
+  background: var(--xg-rose-glass);
+  color: var(--xg-rose-ink);
+}
+
+body[data-page="application-run"] .runtime-metric small,
+body[data-page="application-run"] .status-dot {
+  color: var(--xg-green-ink) !important;
+}
+
+body[data-page="application-run"] .runtime-metric.tone-purple small {
+  color: var(--xg-purple-ink) !important;
+}
+
+body[data-page="application-run"] .runtime-metric.tone-orange small {
+  color: var(--xg-amber-ink) !important;
+}
+
+body[data-page="application-run"] .runtime-snapshot {
+  color: var(--xg-ink-secondary);
+}
+
+body[data-page="application-run"] .text-button,
+body[data-page="application-run"] .suggested-question,
+body[data-page="application-run"] .ent-link,
+body[data-page="application-run"] .testing-link,
+body[data-page="application-run"] .review-score strong {
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="application-run"] .ent-crm-task-due.is-overdue,
+body[data-page="application-run"] .ent-recruit-rule-note .is-invalid,
+body[data-page="application-run"] [data-recruit-rule-error],
+body[data-page="application-run"] .testing-result-count .is-fail {
+  color: var(--xg-rose-ink);
+}
+
+body[data-ds-dark-theme][data-page="application-run"] .runtime-app-icon,
+body[data-ds-dark-theme][data-page="application-run"] .customer-avatar,
+body[data-ds-dark-theme][data-page="application-run"] .report-icon,
+body[data-ds-dark-theme][data-page="application-run"] .document-icon,
+body[data-ds-dark-theme][data-page="application-run"] .note-date,
+body[data-ds-dark-theme][data-page="application-run"] .answer-avatar,
+body[data-ds-dark-theme][data-page="application-run"] .contract-drop-icon {
+  background: var(--xg-tile-bg);
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="application-run"] .ent-dialog .dialog-actions {
+  background: transparent;
+}
+
+/* --- 5f. knowledge / memory / connectors 统一「资料与记忆」三页 --- */
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-tab:not(.is-active) {
+  color: var(--xg-ink-secondary);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-tab.is-active {
+  color: var(--xg-blue-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-tab.is-active::after {
+  background: var(--xg-blue-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-badge,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-tab.is-active .km-seg-badge,
+body[data-ds-dark-theme]:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-tab.is-active .km-seg-badge {
+  background: var(--xg-blue-glass);
+  color: var(--xg-blue-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-badge.is-warn,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-tab.is-active .km-seg-badge.is-warn,
+body[data-ds-dark-theme]:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-seg-tab.is-active .km-seg-badge.is-warn {
+  background: var(--xg-amber-glass);
+  color: var(--xg-amber-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-perm-pill.is-public,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-online-pill:not(.is-off),
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-health-safe-pill,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-extract-pill.is-done,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .gm2-status-pill.is-confirmed {
+  background: var(--xg-green-glass);
+  border-color: transparent;
+  color: var(--xg-green-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-perm-pill.is-internal,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-impact-box,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-extract-pill.is-ready,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .gm2-status-pill.is-review,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .gm2-type-amber {
+  background: var(--xg-amber-glass);
+  border-color: transparent;
+  color: var(--xg-amber-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-perm-pill.is-restricted,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-extract-pill.is-scored,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .gm2-type-blue {
+  background: var(--xg-blue-glass);
+  border-color: transparent;
+  color: var(--xg-blue-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .gm2-status-pill.is-paused,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .gm2-type-slate,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-privacy-pill,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-source-chip,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-online-pill.is-off {
+  background: var(--xg-tile-bg);
+  color: var(--xg-ink-secondary);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-lib-health,
+body[data-page="knowledge"] .knowledge-health-score p {
+  color: var(--xg-green-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-lib-health.is-working {
+  color: var(--xg-amber-ink);
+}
+
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-btn-outline-sm,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-btn-outline-blue-sm,
+body:is([data-page="knowledge"], [data-page="memory"], [data-page="connectors"]) .km-rel-link {
+  color: var(--xg-blue-ink);
+}
+body[data-page="knowledge"] .knowledge-health-large {
+  background: var(--xg-blue-glass);
+  color: var(--xg-blue-ink);
+}
+
+body[data-page="knowledge"] .knowledge-check-icon {
+  background: var(--xg-amber-glass);
+  color: var(--xg-amber-ink);
+}
+
+body[data-page="knowledge"] .knowledge-check-icon.ok {
+  background: var(--xg-green-glass);
+  color: var(--xg-green-ink);
+}
+
+/* --- 5g. settings.html 弹窗与次要文字可读性 --- */
+body[data-page="settings"] .dsh-settings {
+  --dsw-alias-label-tertiary: var(--xg-ink-secondary);
+  --dsw-alias-border-l2: var(--xg-divider);
+  --dsw-alias-border-l3: var(--xg-divider);
+  --v3-blue: var(--xg-blue-ink);
+  --v3-emerald: var(--xg-green-ink);
+  --v3-muted: var(--xg-ink-secondary);
+}
+
+/* ==========================================================================
+ * 6. 气泡、弹窗、设置主窗与移动端底部操作栏高可读玻璃
+ * ========================================================================== */
+.wbd-attention-popover,
+.rsi-mobile-bar,
+body:is(
+  [data-page="workbench"],
+  [data-page="rsi-report"],
+  [data-page="agents"],
+  [data-page="application-center"],
+  [data-page="application-run"],
+  [data-page="knowledge"],
+  [data-page="memory"],
+  [data-page="connectors"],
+  [data-page="settings"]
+) :is(
+  .wb-dialog,
+  .secondary-modal,
+  .application-dialog,
+  .generic-dialog,
+  .popup-menu,
+  .st-modal,
+  .st-shortcuts-dialog,
+  .st-reader-dialog,
+  .st-login-dialog
+) {
+  background: var(--xg-popover-bg);
+  border: 1px solid var(--xg-outer-border);
+  box-shadow: var(--xg-popover-shadow);
+  -webkit-backdrop-filter: var(--xg-blur);
+  backdrop-filter: var(--xg-blur);
+}
+
+.wbd-attention-item:hover {
+  background: var(--xg-tile-bg);
+}
+
+body:is(
+  [data-page="workbench"],
+  [data-page="rsi-report"],
+  [data-page="agents"],
+  [data-page="application-center"],
+  [data-page="application-run"],
+  [data-page="knowledge"],
+  [data-page="memory"],
+  [data-page="connectors"],
+  [data-page="settings"]
+) :is(
+  .wb-dialog-backdrop,
+  .secondary-modal-overlay,
+  .application-dialog-backdrop,
+  .runtime-overlay,
+  .ent-overlay,
+  .generic-shade,
+  .ab-workspace-backdrop,
+  .st-mask,
+  .st-submask
+) {
+  background: rgba(18, 28, 38, 0.28);
+  -webkit-backdrop-filter: var(--xg-backdrop-blur);
+  backdrop-filter: var(--xg-backdrop-blur);
+}
+
+body[data-ds-dark-theme]:is(
+  [data-page="workbench"],
+  [data-page="rsi-report"],
+  [data-page="agents"],
+  [data-page="application-center"],
+  [data-page="application-run"],
+  [data-page="knowledge"],
+  [data-page="memory"],
+  [data-page="connectors"],
+  [data-page="settings"]
+) :is(
+  .wb-dialog-backdrop,
+  .secondary-modal-overlay,
+  .application-dialog-backdrop,
+  .runtime-overlay,
+  .ent-overlay,
+  .generic-shade,
+  .ab-workspace-backdrop,
+  .st-mask,
+  .st-submask
+) {
+  background: rgba(6, 9, 14, 0.56);
+}
+
+/* ==========================================================================
+ * 7. 无障碍降级（减少透明或不支持 backdrop-filter）
+ * ========================================================================== */
+@media (prefers-reduced-transparency: reduce) {
+  body:is(
+    [data-page="workbench"],
+    [data-page="rsi-report"],
+    [data-page="agents"],
+    [data-page="application-center"],
+    [data-page="application-run"],
+    [data-page="knowledge"],
+    [data-page="memory"],
+    [data-page="connectors"],
+    [data-page="settings"]
+  ) {
+    --xg-outer-bg: #f3f6f8;
+    --xg-inner-bg: #ffffff;
+    --xg-inner-hover: #f8fafc;
+    --xg-pill-bg: #ffffff;
+    --xg-popover-bg: #ffffff;
+    --xg-blur: none;
+    --xg-blur-soft: none;
+    --xg-backdrop-blur: none;
+  }
+
+  body[data-ds-dark-theme]:is(
+    [data-page="workbench"],
+    [data-page="rsi-report"],
+    [data-page="agents"],
+    [data-page="application-center"],
+    [data-page="application-run"],
+    [data-page="knowledge"],
+    [data-page="memory"],
+    [data-page="connectors"],
+    [data-page="settings"]
+  ) {
+    --xg-outer-bg: #222630;
+    --xg-inner-bg: #1a1d24;
+    --xg-inner-hover: #252a36;
+    --xg-pill-bg: #242934;
+    --xg-popover-bg: #1c2029;
+  }
+
+  body:is(
+    [data-page="workbench"],
+    [data-page="rsi-report"],
+    [data-page="agents"],
+    [data-page="application-center"],
+    [data-page="application-run"],
+    [data-page="knowledge"],
+    [data-page="memory"],
+    [data-page="connectors"],
+    [data-page="settings"]
+  ) :is(
+    .wb-dialog-backdrop,
+    .secondary-modal-overlay,
+    .application-dialog-backdrop,
+    .runtime-overlay,
+    .ent-overlay,
+    .generic-shade,
+    .ab-workspace-backdrop,
+    .st-mask,
+    .st-submask
+  ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  body:is(
+    [data-page="workbench"],
+    [data-page="rsi-report"],
+    [data-page="agents"],
+    [data-page="application-center"],
+    [data-page="application-run"],
+    [data-page="knowledge"],
+    [data-page="memory"],
+    [data-page="connectors"],
+    [data-page="settings"]
+  ) {
+    --xg-outer-bg: rgba(244, 247, 249, 0.96);
+    --xg-inner-bg: #ffffff;
+    --xg-popover-bg: #ffffff;
+  }
+
+  body[data-ds-dark-theme]:is(
+    [data-page="workbench"],
+    [data-page="rsi-report"],
+    [data-page="agents"],
+    [data-page="application-center"],
+    [data-page="application-run"],
+    [data-page="knowledge"],
+    [data-page="memory"],
+    [data-page="connectors"],
+    [data-page="settings"]
+  ) {
+    --xg-outer-bg: rgba(34, 38, 48, 0.96);
+    --xg-inner-bg: #1b1f27;
+    --xg-popover-bg: #1c2029;
+  }
+}

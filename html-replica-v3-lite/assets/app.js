@@ -102,6 +102,13 @@
   D.applySettings();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (theme === 'system') setTheme('system'); });
 
+  document.addEventListener('input', function (event) {
+    if (!event.target.matches('input[data-iso-date]')) return;
+    var value = event.target.value;
+    var date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + 'T12:00:00Z') : null;
+    event.target.setCustomValidity(value && (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) ? '请输入有效日期，格式为 YYYY-MM-DD' : '');
+  });
+
   var nav = [
     ['workbench', '待我确认', 'gauge-outline'],
     ['agents', '数字同事', 'agent-preset-outline'],
@@ -160,6 +167,19 @@
     if (box) box.innerHTML = renderRecentSessionRows();
   };
 
+  function pendingConfirmationCount() {
+    var wb = window.DSH_WORKBENCH;
+    if (wb && typeof wb.allTasks === 'function') return wb.allTasks().filter(function (task) { return task.status === 'review'; }).length;
+    var stored = Number(D.read('dsh-replica.pending-confirmations', '4'));
+    return Number.isFinite(stored) && stored >= 0 ? stored : 4;
+  }
+  D.refreshPendingConfirmationCount = function () {
+    var count = pendingConfirmationCount();
+    document.querySelectorAll('[data-pending-confirmation-count]').forEach(function (node) { node.textContent = count; });
+  };
+  window.addEventListener('workbench-data-change', D.refreshPendingConfirmationCount);
+  window.addEventListener('storage', D.refreshPendingConfirmationCount);
+
   function sidebar() {
     var startPage = 'index.html';
     var productName = 'mem-loop';
@@ -171,7 +191,7 @@
           (item[0] === 'agents' && ['agents', 'agent-builder'].indexOf(pageKey) >= 0) ||
           (item[0] === 'application-center' && ['application-run', 'automations'].indexOf(pageKey) >= 0) ||
           (item[0] === 'knowledge' && ['knowledge', 'skills', 'memory', 'memory-bear', 'memory-library', 'memory-profile', 'connectors'].indexOf(pageKey) >= 0);
-        var badge = item[0] === 'workbench' ? '<span style="margin-left:auto;padding:1px 7px;border-radius:999px;background:var(--v3-amber-soft);color:var(--v3-amber);font-size:11px;font-weight:700">3</span>' : '';
+        var badge = item[0] === 'workbench' ? '<span data-pending-confirmation-count style="margin-left:auto;padding:1px 7px;border-radius:999px;background:var(--v3-amber-soft);color:var(--v3-amber);font-size:11px;font-weight:500">' + pendingConfirmationCount() + '</span>' : '';
         return '<a class="nav-item' + (active ? ' active' : '') + '" href="' + item[0] + '.html" title="' + item[1] + '"' + (active ? ' aria-current="page"' : '') + '>' + I(item[2], 16) + '<span class="nav-label">' + item[1] + '</span>' + badge + '</a>';
       }).join('') +
       '</nav>' +
@@ -213,7 +233,7 @@
   }
 
   function assistantMessage(content) {
-    return '<article class="message assistant-message"><div class="assistant-identity">' + D.fish(22, 'assistant') + '<span>Super Bear · FDE 组织顾问</span></div><div class="assistant-content">' + content + '</div><div class="message-actions">' + iconButton('copy-outline', '复制回复', 'copy-message') + iconButton('like-outline', '采纳', 'like-message') + iconButton('dislike-outline', '纠偏反馈（记入沉淀层）', 'dislike-message') + iconButton('refresh-outline', '重新整理', 'regenerate-message') + '</div></article>';
+    return '<article class="message assistant-message"><div class="assistant-identity">' + D.fish(22, 'assistant') + '<span>Super Bear · 组织能力顾问</span></div><div class="assistant-content">' + content + '</div><div class="message-actions">' + iconButton('copy-outline', '复制回复', 'copy-message') + iconButton('like-outline', '采纳', 'like-message') + iconButton('dislike-outline', '纠偏反馈（记入沉淀层）', 'dislike-message') + iconButton('refresh-outline', '重新整理', 'regenerate-message') + '</div></article>';
   }
   function userMessage(content, attachments) {
     return '<article class="message user-message"><div class="user-bubble">' + E(content) + (attachments && attachments.length ? '<div class="sent-attachments">' + attachments.map(function (name) { return '<span>' + I('paperclip-outline', 12) + E(name) + '</span>'; }).join('') + '</div>' : '') + '</div></article>';
@@ -246,10 +266,10 @@
         : params.get('mode') === 'app-run'
           ? (modeNames[params.get('app')] || '能力包协作')
           : params.get('mode') === 'app-builder'
-            ? 'FDE 顾问式能力包构建'
+            ? '组织顾问式能力包构建'
             : '产品岗简历初筛能力包共创';
 
-    return '<section class="chat-page"><header class="chat-header"><div class="chat-title-row"><button class="selector" data-action="workspace-menu">' + E(workspace) + '</button><span>/</span><span class="current" id="chat-title">' + E(modeTitle) + '</span>' + iconButton('ellipsis-outline', '会话菜单', 'session-menu') + '<button class="v3-role-pill-btn" type="button" data-action="right-toggle" style="margin-left:auto">' + I('shield-outline', 14) + '<span>透明依据与产物柜</span></button></div>' +
+    return '<section class="chat-page"><header class="chat-header"><div class="chat-title-row"><button class="selector" data-action="workspace-menu">' + E(workspace) + '</button><span>/</span><span class="current" id="chat-title">' + E(modeTitle) + '</span>' + iconButton('ellipsis-outline', '更多会话操作', 'session-menu') + '<button class="v3-role-pill-btn" type="button" data-action="right-toggle" style="margin-left:auto">' + I('shield-outline', 14) + '<span>透明依据与产物柜</span></button></div>' +
       '<nav class="chat-tabs" aria-label="会话视图"><button class="active" data-action="chat-view" data-view="conversation">协作对话</button><button data-action="chat-view" data-view="pack-layers">能力包四层透视</button><button data-action="chat-view" data-view="trajectory">执行与核验记录</button></nav></header><div class="chat-transcript" id="chat-transcript">' +
       turns.map(function (turn) { return userMessage(turn.user, turn.attachments) + assistantMessage(turn.html); }).join('') + '</div><div class="chat-composer-dock">' + composer(true) + '</div></section>';
   }
@@ -257,7 +277,7 @@
   /* Upgraded skills.html -> L2 可视化业务方法与 SOP 规则库（彻底替代 /browser, /review 极客斜杠命令） */
   function skills() {
     var packs = ORG ? ORG.getAllPacks() : [];
-    return '<section class="page-content"><header class="page-head"><div><h1>业务方法与 SOP 规则库（L2）</h1><p>把岗位隐性经验沉淀为非技术人员可读、可改的业务 SOP 卡；同一份 SOP 挂载执行体即升为 L3 数字同事，无需写提示词</p></div><div style="display:flex;gap:8px"><a class="btn" href="knowledge.html">' + I('browse-outline', 15) + ' 切换至企业知识库（L1）</a><a class="btn btn-primary" href="agent-builder.html">' + I('plus-outline', 15) + ' 用对话新建业务 SOP</a></div></header>' +
+    return '<section class="page-content"><header class="page-head"><div><h1>业务方法与 SOP 规则库（L2）</h1><p>把岗位隐性经验沉淀为非技术人员可读、可改的业务 SOP 卡；同一份 SOP 挂载数字同事即升为 L3 数字同事，无需写提示词</p></div><div style="display:flex;gap:8px"><a class="btn" href="knowledge.html">' + I('browse-outline', 15) + ' 切换至企业知识库（L1）</a><a class="btn btn-primary" href="agent-builder.html">' + I('plus-outline', 15) + ' 用对话新建业务 SOP</a></div></header>' +
       '<div class="search-input">' + I('search', 16) + '<input type="search" placeholder="搜索人事、行政、商城业务 SOP 规则卡…" aria-label="搜索业务 SOP" data-filter="skills"></div>' +
       '<div class="v3-sop-grid">' +
       packs.map(function (p) {
@@ -283,11 +303,11 @@
       ['workbench', '今日工作（安灯绳纠偏 + 组织 AI 地图）', 'gauge-outline'],
       ['application-center', '能力包与看板中心（L1–L4 + 个人脱敏升部门）', 'apps-add-outline'],
       ['application-run', '三大试点结构化业务看板（人事/行政/商城）', 'layers-outline'],
-      ['agent-builder', 'FDE 顾问式单窗口能力包工坊', 'agent-preset-outline'],
+      ['agent-builder', '组织顾问式单窗口能力包工坊', 'agent-preset-outline'],
       ['agents', '数字同事目录（人 + Agent 协作）', 'users-outline'],
-      ['connectors', '数据源与合规中心（触点层 + L0 原始收件箱）', 'database-outline'],
+      ['connectors', '数据源与合规中心（触点层 + 原始记录收件箱）', 'database-outline'],
       ['memory', '多级长期记忆（个人 / 部门 / 企业）', 'personalization-outline'],
-      ['knowledge', '企业知识库（Memory Wiki 两段式权限）', 'browse-outline'],
+      ['knowledge', '企业知识库（企业资料库 两段式权限）', 'browse-outline'],
       ['skills', '业务方法与 SOP 规则库（L2）', 'checklist-outline'],
       ['automations', '定时巡检与主动推送规则', 'clock-outline'],
       ['settings', '系统设置与记忆引擎诊断（管理员）', 'settings-outline']
@@ -307,19 +327,19 @@
 
     if (tab === 'outlets') {
       return '<div class="v3-drawer-section">' +
-        '<h3>多态出口与主动推送</h3>' +
+        '<h3>交付渠道与主动推送</h3>' +
         '<div class="v3-im-push-card">' +
           '<div class="v3-im-push-header"><span>' + E(pack.surfaces.imChannel) + '</span><span>AI 主动找人</span></div>' +
           '<p class="v3-im-push-title">' + E(pack.surfaces.imTitle) + '</p>' +
           '<p class="v3-im-push-body">' + E(pack.surfaces.imBody) + '</p>' +
         '</div>' +
-        '<div class="v3-evidence-card"><strong>结构化业务看板</strong><small>' + E(pack.surfaces.boardName) + '</small><a class="btn" style="margin-top:6px" href="' + E(pack.surfaces.boardUrl) + '">打开业务看板 →</a></div>' +
-        '<div class="v3-evidence-card"><strong>标准化生态出口</strong><small>' + E(pack.surfaces.apiMcp) + '</small></div>' +
+        '<div class="v3-evidence-card"><strong>结构化业务看板</strong><small>' + E(pack.surfaces.boardName) + '</small><a class="btn" style="margin-top:6px" href="' + E(pack.surfaces.boardUrl) + '">打开业务看板' + I('right-up-outline', 14) + '</a></div>' +
+        '<div class="v3-evidence-card"><strong>业务系统接入</strong><small>' + E(pack.surfaces.apiMcp) + '</small></div>' +
       '</div>';
     }
     if (tab === 'trust') {
       return '<div class="v3-drawer-section">' +
-        '<h3>伴飞信任刻度与沉淀回路</h3>' +
+        '<h3>协作信任与经验积累</h3>' +
         '<div class="v3-evidence-card">' +
           '<strong>当前成熟度：' + E(pack.level) + '（目标 ' + E(pack.nextLevel) + '）</strong>' +
           '<small>连续无修改确认：' + E(pack.trustStreak) + ' / ' + E(pack.trustTarget) + ' 次</small>' +
@@ -328,19 +348,19 @@
         (ORG.getSediments().slice(0, 3).map(function (s) {
           return '<div class="v3-evidence-card"><strong>' + E(s.layer) + ' · ' + E(s.tag) + '</strong><small>' + E(s.title) + '（' + E(s.time) + '）</small></div>';
         }).join('')) +
-        '<a class="btn" href="workbench.html">前往今日工作裁决进化建议 →</a>' +
+        '<a class="btn" href="workbench.html">查看待确认的进化建议' + I('right-up-outline', 14) + '</a>' +
       '</div>';
     }
     return '<div class="v3-drawer-section">' +
       '<h3>本轮调用记忆与制度依据</h3>' +
-      '<p style="margin:0;font-size:12px;color:var(--v3-muted)">当前身份视角：<strong>' + E(role.name) + '</strong> · 通过记忆调取文档原文（不把长文档硬塞进记忆）</p>' +
+      '<p style="margin:0;font-size:12px;color:var(--v3-muted)">当前身份视角：<strong>' + E(role.name) + '</strong> · 按你的授权范围，查看关联记忆与资料原文</p>' +
       pack.grounding.memories.map(function (m) {
-        return '<div class="v3-evidence-card"><strong>✓ 已召回授权记忆（Memory Note）</strong><small>' + E(m) + '</small></div>';
+        return '<div class="v3-evidence-card"><strong>' + I('check-outline', 15) + '已召回授权记忆</strong><small>' + E(m) + '</small></div>';
       }).join('') +
       pack.grounding.wikis.map(function (w) {
-        return '<div class="v3-evidence-card"><strong>📄 关联知识库：《' + E(w.title) + '》</strong><div style="margin-top:4px">' + ORG.permBadge(w.perm, w.permLabel) + '</div></div>';
+        return '<div class="v3-evidence-card"><strong>' + I('deliver-doc', 15) + ' 关联知识库：《' + E(w.title) + '》</strong><div style="margin-top:4px">' + ORG.permBadge(w.perm, w.permLabel) + '</div></div>';
       }).join('') +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="memory.html">管理记忆</a><a class="btn" href="knowledge.html">两段式知识权限</a></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="memory.html">管理记忆</a><a class="btn" href="knowledge.html">两层保密与引用权限</a></div>' +
     '</div>';
   }
 
@@ -388,7 +408,7 @@
       button.setAttribute('aria-expanded', 'false');
     });
     var sbLiveTitle = isSuperBearSessionActive() && typeof window.DSH_SUPER_BEAR_ENTRY.getSessionTitle === 'function' ? window.DSH_SUPER_BEAR_ENTRY.getSessionTitle() : '';
-    var sessionTitle = sbLiveTitle || (params.get('session') === 'meeting-demo' ? '人事行政周会录音转行动项' : params.get('session') === 'mall-demo' ? '商城客诉两段式权限核验' : params.get('mode') === 'app-builder' ? 'FDE 顾问式能力包构建' : params.get('mode') === 'app-run' ? (modeNames[params.get('app')] || '能力包协作') : D.read('dsh-replica-chat-title', '产品岗简历初筛能力包共创'));
+    var sessionTitle = sbLiveTitle || (params.get('session') === 'meeting-demo' ? '人事行政周会录音转行动项' : params.get('session') === 'mall-demo' ? '商城客诉两段式权限核验' : params.get('mode') === 'app-builder' ? '组织顾问式能力包构建' : params.get('mode') === 'app-run' ? (modeNames[params.get('app')] || '能力包协作') : D.read('dsh-replica-chat-title', '产品岗简历初筛能力包共创'));
     var chatTitle = document.getElementById('chat-title');
     if (chatTitle) chatTitle.textContent = sessionTitle;
     var sidebarTitle = document.getElementById('sidebar-chat-title');
@@ -489,19 +509,37 @@
     var attachments = pendingAttachments.slice();
     pendingAttachments = [];
     renderAttachments();
-    transcript.insertAdjacentHTML('beforeend', userMessage(message, attachments) + '<article class="message assistant-message" id="reply-pending"><div class="assistant-identity">' + D.fish(22, 'assistant') + '<span>Super Bear · FDE 组织顾问</span></div><p class="demo-inline">正在结合授权记忆与业务 SOP 整理方案…</p></article>');
+    var answer = (sbContext && window.DSH_SUPER_BEAR_ENTRY && typeof window.DSH_SUPER_BEAR_ENTRY.formatChatReply === 'function')
+      ? window.DSH_SUPER_BEAR_ENTRY.formatChatReply(message, sbContext)
+      : '<p>已收到你的业务调整指令：<strong>' + E(message) + '</strong></p><p>已同步更新当前能力包的业务规则卡，外发与正式台账写入门禁保持由你确认。</p>';
+    turns.push({ user: message, html: answer, attachments: attachments }); saveChat();
+    transcript.insertAdjacentHTML('beforeend', userMessage(message, attachments) + assistantMessage(answer));
     transcript.scrollTop = transcript.scrollHeight;
     var input = document.getElementById('composer-input');
     input.value = ''; updateComposer(input); D.save(draftStorageKey(), '');
-    setTimeout(function () {
-      var answer = (sbContext && window.DSH_SUPER_BEAR_ENTRY && typeof window.DSH_SUPER_BEAR_ENTRY.formatChatReply === 'function')
-        ? window.DSH_SUPER_BEAR_ENTRY.formatChatReply(message, sbContext)
-        : '<p>已收到你的业务调整指令：<strong>' + E(message) + '</strong></p><p>已同步更新当前能力包的 L2 业务 SOP 规则卡，外发与正式台账写入门禁保持由你确认。</p>';
-      turns.push({ user: message, html: answer, attachments: attachments }); saveChat();
-      var pending = document.getElementById('reply-pending'); if (pending) pending.outerHTML = assistantMessage(answer);
-      isReplying = false; updateComposer(input);
-      transcript.scrollTop = transcript.scrollHeight;
-    }, 520);
+    var liveTranscript = document.getElementById('chat-transcript');
+    var settle = function () {
+      isReplying = false;
+      var liveInput = document.getElementById('composer-input');
+      if (liveInput && liveInput.isConnected) updateComposer(liveInput);
+      if (liveTranscript && liveTranscript.isConnected) liveTranscript.scrollTop = liveTranscript.scrollHeight;
+    };
+    if (liveTranscript) {
+      var liveArticle = liveTranscript.lastElementChild;
+      var liveContent = liveArticle && liveArticle.classList.contains('assistant-message') ? liveArticle.querySelector('.assistant-content') : null;
+      if (liveContent && window.DSH_STREAM && typeof window.DSH_STREAM.streamInto === 'function') {
+        liveTranscript.scrollTop = liveTranscript.scrollHeight;
+        window.DSH_STREAM.streamInto(liveContent, {
+          scroll: liveTranscript,
+          thinkMs: 0,
+          thinking: ['理解你的问题与当前会话上下文', '调取业务资料、规则口径与授权记忆', '组织回复并核对可执行范围'],
+          onDone: settle,
+          onCancel: settle
+        });
+        return;
+      }
+    }
+    settle();
   }
 
   var kmTabPages = { 'knowledge.html': 'knowledge', 'memory.html': 'memory', 'connectors.html': 'connectors' };
@@ -572,7 +610,7 @@
       showMenu(el,
         menuLink('定时巡检与主动推送', 'clock-outline', 'automations.html') +
         menuLink('业务 SOP 规则库（L2）', 'checklist-outline', 'skills.html') +
-        menuLink('FDE 顾问式能力包工坊', 'agent-preset-outline', 'agent-builder.html') +
+        menuLink('组织顾问式能力包工坊', 'agent-preset-outline', 'agent-builder.html') +
         '<div class="menu-separator"></div>' +
         menuLink('全景原型导航目录', 'flat-list-outline', 'pages.html')
       );
@@ -641,6 +679,12 @@
       }
       var transcriptEl = document.getElementById('chat-transcript');
       if (!transcriptEl) return;
+      if (window.DSH_STREAM && typeof window.DSH_STREAM.cancelAll === 'function') window.DSH_STREAM.cancelAll();
+      if (isReplying) {
+        isReplying = false;
+        var liveComposerInput = document.getElementById('composer-input');
+        if (liveComposerInput) updateComposer(liveComposerInput);
+      }
       if (el.dataset.view === 'conversation') {
         transcriptEl.innerHTML = turns.map(function (turn) { return userMessage(turn.user, turn.attachments) + assistantMessage(turn.html); }).join('');
       } else if (el.dataset.view === 'pack-layers' && ORG) {

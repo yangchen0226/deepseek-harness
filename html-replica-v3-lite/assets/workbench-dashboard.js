@@ -1,10 +1,10 @@
 /* ==========================================================================
  * 待我确认 & 数字同事进化日报 (workbench-dashboard.js)
- * 完整体现文档中的「数字同事进化日报」与「基于记忆的执行体进化」五步闭环：
+ * 完整体现文档中的「数字同事进化日报」与「基于记忆的数字同事进化」五步闭环：
  * 1. 信号采集（人工反馈 + 已授权记忆）
  * 2. 类型化变更提案（带 Diff、证据引用、不越权声明）
- * 3. 历史样本影子回放评估（Shadow Evaluation：20条历史简历/12份会议纪要回放验证）
- * 4. 由人批准升级版本（v1.2 → v1.3，执行体永不自我批准）
+ * 3. 历史样本验证（Shadow Evaluation：20条历史简历/12份会议纪要回放验证）
+ * 4. 由人批准升级版本（v1.2 → v1.3，数字同事永不自我批准）
  * 5. 任意版本一键回滚
  * 同时支持在「待我确认 (workbench.html)」与「数字同事 → 进化日报 (agents.html?tab=report)」直接查看与审批
  * ========================================================================== */
@@ -300,7 +300,7 @@
           ? sample.map(function (item) {
               return '<button type="button" data-wb-action="delivery-detail" data-id="' + E(item.id) + '"><span>' + E(item.artifact + ' · ' + item.title) + '</span>' + I('right-up-outline', 13) + '</button>';
             }).join('')
-          : '<p class="wb-muted">这一天的示例成果已汇总至运行明细</p>') +
+          : '<p class="wb-muted">这一天的成果已汇总至运行明细</p>') +
       '</div>' +
       '<p class="wb-dialog-note">执行记录只保存度量、引用与纠偏信号，不复制私有会话转录内容</p>',
       button('关闭日报', 'close-dialog'),
@@ -320,23 +320,23 @@
         ? result('已一键回滚至 ' + item.fromVersion + '。提案与证据链仍保留，可重新审核。')
         : '';
     var history = (item.history || []).slice(0, 4).map(function (entry) {
-      return '<p class="wb-dialog-note">' + E(entry.action === 'applied' ? '批准进化' : '回滚版本') + ' · ' + E(entry.fromVersion + ' → ' + entry.toVersion) + ' · ' + E(new Date(entry.time).toLocaleString('zh-CN', { hour12: false })) + '</p>';
+      return '<p class="wb-dialog-note">' + E(entry.action === 'applied' ? '批准进化' : '回滚版本') + ' · ' + E(entry.fromVersion + ' → ' + entry.toVersion) + ' · ' + E(entry.time.slice(0, 10) + ' ' + new Date(entry.time).toLocaleTimeString('zh-CN', { hour12: false })) + '</p>';
     }).join('');
     UI.open(person.name + ' · 进化报告',
       '<div class="wb-source-meta">' + stateBadge(item) + '<span>' + E(item.scopeLabel) + '</span><span>仅读取已授权记忆 · 审批权归负责人</span></div>' +
       '<h3 class="wbd-dialog-title">' + E(item.title) + '</h3>' +
       '<p class="wb-dialog-lead">' + E(item.description) + '</p>' +
       '<div class="wbd-version"><span>当前版本</span><strong>' + E(item.currentVersion) + '</strong><span>' + (applied ? '已完成进化' : '批准后升级为 ' + item.toVersion) + '</span></div>' +
-      '<h3 class="wb-dialog-subheading">提案变更内容（Diff）</h3>' + list(item.changes) +
+      '<h3 class="wb-dialog-subheading">规则变更对比</h3>' + list(item.changes) +
       '<h3 class="wb-dialog-subheading">它不会改什么（权限边界声明）</h3>' +
       list(['不改变该数字同事的知识库授权范围与记忆可见层级', '不绕过现有的负责人最终确认节点']) +
       '<h3 class="wb-dialog-subheading">证据引用（记录与记忆）</h3>' +
       '<p class="wb-dialog-lead">来自 ' + item.feedbackCount + ' 次重复出现的人工纠正信号，结合 ' + item.memoryCount + ' 条已授权记忆</p>' +
       link('查看授权记忆与原文依据', 'dashboard-evidence', id) +
-      '<h3 class="wb-dialog-subheading">影子评估（Shadow Evaluation）</h3>' + list(item.checks) +
+      '<h3 class="wb-dialog-subheading">历史样本验证</h3>' + list(item.checks) +
       feedback + history +
       '<p class="wb-dialog-note">没有负责人批准过的进化报告，数字同事绝不会自行修改版本或扩大授权</p>',
-      button('稍后处理', 'close-dialog') + button(applied ? '一键回滚至 ' + item.fromVersion : item.status === 'rolled-back' ? '重新批准进化' : '批准并启动影子验证', applied ? 'dashboard-rollback' : 'dashboard-confirm', id, !applied),
+      button('稍后处理', 'close-dialog') + button(applied ? '一键回滚至 ' + item.fromVersion : item.status === 'rolled-back' ? '重新批准进化' : '批准并启动历史样本验证', applied ? 'dashboard-rollback' : 'dashboard-confirm', id, !applied),
       true
     );
   }
@@ -372,12 +372,12 @@
   function confirmEvolution(id) {
     var item = evolution(id); if (!item || item.status === 'applied') return;
     UI.open('批准数字同事进化报告',
-      '<p class="wb-dialog-lead">' + E(actor(item.agent).name) + '将从 ' + E(item.currentVersion) + ' 升级至 ' + E(item.toVersion) + '。批准后将先在历史录屏样本上执行影子回放评估，全部通过后才启用新版本。</p>' +
+      '<p class="wb-dialog-lead">' + E(actor(item.agent).name) + '将从 ' + E(item.currentVersion) + ' 升级至 ' + E(item.toVersion) + '。批准后将先在历史录屏样本上执行历史样本验证，全部通过后才启用新版本。</p>' +
       list(item.changes) +
       '<form id="wbd-confirm-form" class="wbd-settings-form" data-wbd-form="confirm" data-id="' + E(id) + '">' +
         '<label class="wbd-check-row"><input type="checkbox" name="approved" required><span>我已核对变更内容与授权证据链，批准在' + E(item.scopeLabel) + '的该数字同事中发布新版本（本人为批准人）</span></label>' +
       '</form>' +
-      '<p class="wb-dialog-note">影子评估过程中关闭窗口会取消本次操作，当前版本保持有效</p>',
+      '<p class="wb-dialog-note">历史样本验证过程中关闭窗口会取消本次操作，当前版本保持有效</p>',
       button('返回进化报告', 'dashboard-evolution', id) + '<button type="submit" class="btn wb-primary" form="wbd-confirm-form">批准并执行影子回放</button>',
       true
     );
@@ -385,7 +385,7 @@
 
   function runEvolution(id) {
     var item = evolution(id); if (!item || item.status === 'applied') return;
-    UI.open('正在执行影子评估（Shadow Evaluation）',
+    UI.open('正在执行历史样本验证',
       '<div class="wbd-validation" data-wbd-run="' + E(id) + '" aria-live="polite">' +
         '<p class="wb-dialog-lead">正在历史录屏会话上回放验证，确保变更未超出声明的影响半径</p>' +
         '<ol class="wb-progress-steps">' +
@@ -393,7 +393,7 @@
             return '<li class="' + (index === 0 ? 'current' : '') + '"><span>' + (index + 1) + '</span><div><strong>' + E(text) + '</strong><small>' + (index === 0 ? '正在处理' : '等待上一项完成') + '</small></div></li>';
           }).join('') +
         '</ol>' +
-        '<p class="wb-dialog-note">影子评估不通过的报告将自动退回审核，绝不部分生效</p>' +
+        '<p class="wb-dialog-note">历史样本验证不通过的报告将自动退回审核，绝不部分生效</p>' +
       '</div>',
       button('取消本次进化', 'close-dialog'),
       true
@@ -417,7 +417,7 @@
       }
       refresh();
       evolutionDetail(id);
-      D.toast('影子评估通过，' + actor(item.agent).name + '已进化至 ' + item.toVersion);
+      D.toast('历史样本验证通过，' + actor(item.agent).name + '已进化至 ' + item.toVersion);
     }
     window.setTimeout(advance, 550);
   }
@@ -443,7 +443,7 @@
         '</div>' +
         '<small>日报汇总当日执行记录、交付成果与记忆驱动的进化提案，进化操作须由负责人批准。</small>' +
       '</form>' +
-      '<p class="wb-dialog-note">演示设置保存在当前浏览器</p>',
+      '<p class="wb-dialog-note">设置已保存在当前浏览器</p>',
       button('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="wbd-push-form">保存设置</button>'
     );
   }

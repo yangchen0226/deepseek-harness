@@ -17,7 +17,11 @@
   function metric(label, value, note, tone) { return '<div class="ent-metric"><span>' + E(label) + '</span><strong>' + E(value) + '</strong><small class="ent-color-' + E(tone || 'slate') + '">' + E(note || '') + '</small></div>'; }
   function empty(title, description) { return '<div class="ent-empty">' + D.icon('search-outline', 26) + '<h3>' + E(title) + '</h3><p>' + E(description || '调整筛选条件后重试') + '</p></div>'; }
   function tabs(items, active) { return '<nav class="ent-tabs" aria-label="应用模块">' + items.map(function (item) { return '<button type="button" data-ent-view="' + E(item.id) + '" class="ent-tab' + (item.id === active ? ' is-active' : '') + '" aria-pressed="' + String(item.id === active) + '">' + E(item.label) + (item.count == null ? '' : '<span>' + E(item.count) + '</span>') + '</button>'; }).join('') + '</nav>'; }
-  function field(label, name, value, type, extra) { return '<label class="ent-field">' + E(label) + '<input class="field" name="' + E(name) + '" type="' + E(type || 'text') + '" value="' + E(value == null ? '' : value) + '" ' + (extra == null ? 'required maxlength="160"' : extra) + '></label>'; }
+  function field(label, name, value, type, extra) {
+    var date = type === 'date';
+    var control = '<input class="field" name="' + E(name) + '" type="' + E(date ? 'text' : type || 'text') + '" value="' + E(value == null ? '' : value) + '" ' + (extra == null ? 'required maxlength="160"' : extra) + (date ? ' data-iso-date placeholder="YYYY-MM-DD" inputmode="numeric" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" maxlength="10" aria-label="' + E(label) + '（YYYY-MM-DD）"' : '') + '>';
+    return '<label class="ent-field">' + E(label) + (date ? '<span class="ent-date-control">' + control + D.icon('calendar-outline', 16) + '</span>' : control) + '</label>';
+  }
   function select(label, name, options, value) { return '<label class="ent-field">' + E(label) + '<select class="field" name="' + E(name) + '">' + options.map(function (option) { var v = typeof option === 'object' ? option.value : option; var text = typeof option === 'object' ? option.label : option; return '<option value="' + E(v) + '"' + (String(v) === String(value) ? ' selected' : '') + '>' + E(text) + '</option>'; }).join('') + '</select></label>'; }
   function closeModal() {
     var overlay = document.querySelector('[data-ent-overlay]');

@@ -79,7 +79,7 @@
           '优先看有没有完整的项目落地经验（周宁平时的筛人习惯）'
         ],
         wikis: [
-          { title: '产品经理与核心岗位招聘要求', perm: 'restricted', permLabel: '🔒 仅人事与主管可见' }
+          { title: '产品经理与核心岗位招聘要求', perm: 'restricted', permLabel: '仅人事与主管可见' }
         ]
       },
       methods: [
@@ -121,7 +121,7 @@
           '入职日期变动时，第一时间同步给 IT 和直属导师'
         ],
         wikis: [
-          { title: '新员工入职办理指南', perm: 'public', permLabel: '🟢 可直接发给新员工' }
+          { title: '新员工入职办理指南', perm: 'public', permLabel: '可直接发给新员工' }
         ]
       },
       methods: [
@@ -162,7 +162,7 @@
           '每条待办必须写清具体负责人和截止日期，会上没定下来的单独提醒我补齐'
         ],
         wikis: [
-          { title: '会议室录音工牌原声记录', perm: 'restricted', permLabel: '🔒 仅参会同事可听回放' }
+          { title: '会议室录音工牌原声记录', perm: 'restricted', permLabel: '仅参会同事可听回放' }
         ]
       },
       methods: [
@@ -204,8 +204,8 @@
           '先安抚买家情绪并给20元关怀券方案，绝不向买家透露内部成本价和最高赔付比例'
         ],
         wikis: [
-          { title: '商城商品规格与公开保修说明', perm: 'public', permLabel: '🟢 可直接发给买家看' },
-          { title: '内部客诉赔付底线与成本表', perm: 'internal', permLabel: '🔒 仅内部参考 · 严禁发给买家' }
+          { title: '商城商品规格与公开保修说明', perm: 'public', permLabel: '可直接发给买家看' },
+          { title: '内部客诉赔付底线与成本表', perm: 'internal', permLabel: '仅内部参考 · 严禁发给买家' }
         ]
       },
       methods: [
@@ -248,7 +248,7 @@
           '汇报喜欢先写 3 句核心结果，再列延期风险'
         ],
         wikis: [
-          { title: '我的平时周会随手记（含私聊记录）', perm: 'restricted', permLabel: '🔒 个人私密 · 分享时自动抹除' }
+          { title: '我的平时周会随手记（含私聊记录）', perm: 'restricted', permLabel: '个人私密 · 分享时自动抹除' }
         ]
       },
       methods: [
@@ -491,7 +491,7 @@
     var shade = document.createElement('div');
     shade.className = 'generic-shade v3-pack-modal-shade';
     shade.innerHTML =
-      '<div class="generic-dialog" role="dialog" aria-modal="true" aria-label="' + E(p.name) + '" style="max-width:680px;width:92vw">' +
+      '<div class="generic-dialog" role="dialog" aria-modal="true" aria-label="' + E(p.name) + '" style="max-width:640px;width:92vw">' +
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px">' +
           '<div>' +
             '<h2 style="margin:0;font-size:18px">' + E(p.name) + '</h2>' +
@@ -518,7 +518,7 @@
     var shade = document.createElement('div');
     shade.className = 'generic-shade v3-pack-modal-shade';
     shade.innerHTML =
-      '<div class="generic-dialog" role="dialog" aria-modal="true" aria-label="脱敏发布到企业应用" style="max-width:620px;width:92vw">' +
+      '<div class="generic-dialog" role="dialog" aria-modal="true" aria-label="脱敏发布到企业应用" style="max-width:640px;width:92vw">' +
         '<h2 style="margin:0 0 6px">将个人应用脱敏发布至部门共享</h2>' +
         '<p style="margin:0 0 10px;font-size:13px;color:var(--v3-muted)">系统已自动过滤个人会话原文、具体人名与敏感数值，仅保留通用业务流转规则：</p>' +
         '<div class="v3-redact-diff">' +
@@ -675,10 +675,8 @@
     var counts = getKmSummaryCounts(o.counts);
     var subtitle = o.subtitle || '统一管理团队业务资料、个人协作习惯与消息接入';
     var actionsHtml = o.actionsHtml || '';
-    var memBadgeText = counts.memReview > 0
-      ? (counts.memTotal + ' · ' + counts.memReview + '待核对')
-      : String(counts.memTotal);
-    var memBadgeCls = counts.memReview > 0 ? ' is-warn' : '';
+    var memBadgeText = String(counts.memTotal);
+    var memBadgeCls = '';
 
     return (
       '<div class="km-shell-top">' +

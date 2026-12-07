@@ -20,7 +20,7 @@
   function I(name, size) { return C().I(name, size || 16); }
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
   function timestamp() { return new Date().toISOString(); }
-  function dateText(value) { var date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }); }
+  function dateText(value) { if (!value) return '未设置'; return String(value).slice(0, 10); }
   function storeKey(ctx) { return 'dsh-enterprise-recruitment-' + (ctx.app.id || 'recruitment-suite') + (ctx.preview ? '-preview' : ''); }
   function initialData() {
     var jobs = [

@@ -58,12 +58,12 @@
     var threshold = preference('vector-threshold', '0.78');
     return '<section class="st-section" aria-label="记忆引擎诊断（管理员）">' +
       '<h2 class="st-section-title st-section-title-large">记忆引擎诊断（管理员与算法运维）</h2>' +
-      '<p class="st-section-intro">面向平台管理员排查多级记忆同步队列、向量检索召回阈值及 Memory Note → Memory Wiki 引用命中率（默认对普通业务人员隐藏，保障“五个零”极简体验）。</p>' +
+      '<p class="st-section-intro">面向平台管理员排查多级记忆同步队列、向量检索召回阈值及 记忆条目 → 企业资料库 引用命中率（默认对普通业务人员隐藏，保障“五个零”极简体验）。</p>' +
       '<div class="v3-pack-four-layers" style="margin-bottom:14px">' +
-        '<div class="v3-layer-box"><strong>L0 原始沉淀同步队列</strong><div style="font-size:20px;font-weight:700;color:var(--v3-emerald)">0 积压 · 正常</div><small style="color:var(--v3-muted)">企微会话存档 / 拾音工牌 / 本地网关入库延迟 180ms</small></div>' +
-        '<div class="v3-layer-box"><strong>知识库两跳引用命中率（P2专项）</strong><div style="font-size:20px;font-weight:700;color:var(--v3-blue)">94.8%</div><small style="color:var(--v3-muted)">商城两段式权限敏感原文外露拦截率：100%（0 泄漏）</small></div>' +
+        '<div class="v3-layer-box"><strong>原始记录归档同步队列</strong><div style="font-size:20px;font-weight:700;color:var(--v3-emerald)">0 积压 · 正常</div><small style="color:var(--v3-muted)">企微会话存档 / 拾音工牌 / 本地网关入库延迟 180ms</small></div>' +
+        '<div class="v3-layer-box"><strong>知识库关联引用命中率（P2专项）</strong><div style="font-size:20px;font-weight:700;color:var(--v3-blue)">94.8%</div><small style="color:var(--v3-muted)">商城两段式权限敏感原文外露拦截率：100%（0 泄漏）</small></div>' +
       '</div>' +
-      row('向量召回相似度阈值', '调整 Memory Note 语义召回下限（默认 0.78，过高可能漏召回，过低易引入无关背景）', selectControl('vector-threshold', '向量召回阈值', [['0.78', '0.78（推荐平衡）'], ['0.85', '0.85（严格精准）'], ['0.70', '0.70（广谱召回）']])) +
+      row('向量召回相似度阈值', '调整 记忆条目 语义召回下限（默认 0.78，过高可能漏召回，过低易引入无关背景）', selectControl('vector-threshold', '向量召回阈值', [['0.78', '0.78（推荐平衡）'], ['0.85', '0.85（严格精准）'], ['0.70', '0.70（广谱召回）']])) +
       row('两段式权限强制复检门禁', '当知识库标记为「仅限内部推理」时，输出前强制运行字面脱敏校验', switchControl('two-stage-guard', '两段式权限强制复检门禁', true)) +
       row('记忆熊算法调试控制台', '打开完整的按记忆 ID 追踪、数据库队列排查与场景召回沙盒', '<a class="st-button st-button-primary" href="memory-system.html">打开记忆熊调试台 →</a>') +
     '</section>';
@@ -174,7 +174,7 @@
   function plugins() {
     return '<section class="st-section st-inventory"><h2 class="st-section-title st-section-title-large">内置插件</h2><p class="st-section-intro">查看内置部署的插件列表</p>' +
       '<label class="st-search">' + icon('search-outline', 16) + '<input type="search" placeholder="搜索插件" aria-label="搜索插件" data-search="plugin-inventory"></label>' +
-      '<p class="st-demo-note">内置插件列表示例</p>' +
+      '<p class="st-demo-note">已安装的插件与协作能力</p>' +
       '<div class="st-inventory-group"><div class="st-group-head"><div><h3>会话插件</h3><p>由 Agent 预设按会话组成</p></div>' + selectControl('inventory-preset', '选择要查看的 Agent 预设', [['standard', '标准模式（默认）'], ['ptc', 'PTC 模式'], ['minimal', '极简模式'], ['cordis', '创造模式']]) + '</div><div class="st-inventory-grid">' + inventory.filter(function (plugin) { return plugin[3] === 'session'; }).map(inventoryCard).join('') + '</div></div>' +
       '<div class="st-inventory-group"><div class="st-group-head"><div><h3>全局插件</h3><p>系统与所有会话共用</p></div></div><div class="st-inventory-grid">' + inventory.filter(function (plugin) { return plugin[3] === 'global'; }).map(inventoryCard).join('') + '</div></div>' +
       '<p class="st-search-empty" hidden>没有匹配的插件。</p>' +

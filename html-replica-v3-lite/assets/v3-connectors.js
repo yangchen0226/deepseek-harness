@@ -1,10 +1,10 @@
 /* ==========================================================================
- * 数据源与合规中心（触点层 + L0 统一原始沉淀层 + 隐私撤回控制）(v3-connectors.js)
+ * 数据源与合规中心（触点层 + 原始记录归档 + 隐私撤回控制）(v3-connectors.js)
  * 严格落地《组织智能全景方案 v2》第 5 节（触点层/统一原始沉淀层）与第 11 节（风险与合规）：
  * - 放弃未经授权的第三方插件扒取 IM 聊天记录路线
  * - 企微/钉钉/飞书仅走官方开放接口（企业开通并告知员工）
  * - 本地网关仅采集本人设备、本人授权的 AI 请求，提供可见开关与一键清空
- * - 硬件外设（录音卡/拾音工牌）明确提示被录音方，先入 L0 原始收件箱再提取待确认记忆
+ * - 硬件外设（录音卡/拾音工牌）明确提示被录音方，先入 原始记录收件箱再提取待确认记忆
  * ========================================================================== */
 (function () {
   'use strict';
@@ -133,7 +133,7 @@
     var ruleMap = {
       'raw-101': {
         title: '周会纪要涉及入职与采购事项须绑定唯一负责人与截止期',
-        content: '从拾音工牌 L0 录音提炼：凡跨部门周会行动项未明确唯一负责人的，一律标为待指派并在会后 2 小时内推送企微卡片补齐',
+        content: '从拾音工牌 原始录音提炼：凡跨部门周会行动项未明确唯一负责人的，一律标为待指派并在会后 2 小时内推送企微卡片补齐',
         kind: '工作习惯',
         doc: 'minutes',
         project: '人事行政周会'
@@ -162,7 +162,7 @@
     };
     var tpl = ruleMap[rawItem.id] || {
       title: '从「' + rawItem.title.slice(0, 24) + '」提炼的协作约定',
-      content: '源自 ' + rawItem.source + ' 的 L0 原始沉淀提取：保留关键决议、行动负责人与制度条款两跳引用',
+      content: '源自 ' + rawItem.source + ' 的 原始记录归档提取：保留关键决议、行动负责人与制度条款关联引用',
       kind: '工作经验',
       doc: 'minutes',
       project: '跨部门协同'
@@ -175,16 +175,16 @@
         status: 'pending',
         title: tpl.title,
         content: tpl.content,
-        quote: 'L0 原件《' + rawItem.title + '》（' + rawItem.compliance + '）：' + tpl.content,
-        source: 'L0 原始沉淀 · ' + rawItem.source,
+        quote: '原始记录《' + rawItem.title + '》（' + rawItem.compliance + '）：' + tpl.content,
+        source: '原始记录归档 · ' + rawItem.source,
         doc: tpl.doc,
         sourceTime: rawItem.time || '刚刚',
         dateLabel: '刚刚',
         hits: 1,
         project: tpl.project,
-        scopeNote: '从 L0 原始沉淀层提取 · 待本人核对确认后启用',
+        scopeNote: '从 原始记录归档提取 · 待本人核对确认后启用',
         allowedAgents: ['Super Bear', '会议秘书', '商城售后助手'],
-        lastUsed: { time: '刚刚提取', summary: '由 L0 统一原始沉淀收件箱提取，等待核对启用' }
+        lastUsed: { time: '刚刚提取', summary: '由原始记录收件箱提取，等待核对启用' }
       });
       memStore.logs.unshift({
         id: 'log-l0-' + Date.now(),
@@ -192,7 +192,7 @@
         memoryId: memId,
         title: tpl.title,
         time: '刚刚',
-        detail: '从 L0 原始沉淀「' + rawItem.title + '」提取为待确认记忆（保留原件与资料库两跳索引）'
+        detail: '从 原始记录归档「' + rawItem.title + '」提取为待确认记忆（保留原件与资料库关联索引）'
       });
       D.save(memKey, JSON.stringify(memStore));
     }
@@ -307,6 +307,7 @@
                 '</div>' +
               '</article>' +
             '</div>' +
+            '<div class="km-sync-summary"><strong>' + I('shield-outline', 15) + ' 同步健康度</strong><p>' + [st.wecomOfficial, st.hardwareBadge, st.localGateway].filter(Boolean).length + ' / 3 个记录渠道在线 · 无积压记录</p><small>最近接入：' + E(visibleInbox.length ? visibleInbox[0].time : '暂无记录') + ' · 仅处理已授权范围</small></div>' +
           '</aside>' +
 
           '<section class="km-conn-inbox-panel" aria-label="原始记录收件箱">' +
@@ -348,7 +349,7 @@
                       '</div>' +
                       '<div class="km-inbox-actions">' +
                         (!item.extracted
-                          ? '<button type="button" class="km-btn km-btn-outline-blue-sm" data-conn-action="extract-memory" data-id="' + E(item.id) + '">提炼为工作习惯</button>'
+                          ? '<button type="button" class="km-btn km-btn-primary-sm" data-conn-action="extract-memory" data-id="' + E(item.id) + '">提炼为工作习惯</button>'
                           : (item.id !== 'raw-102'
                               ? '<a class="km-btn km-btn-primary-sm" href="memory.html?filter=review&id=' + encodeURIComponent(memId) + '"><span>前往确认</span>' + I('arrow-right', 12) + '</a>'
                               : '')) +
@@ -409,24 +410,24 @@
           source: '物理硬件 · 拾音工牌 #B-104',
           title: '商城与行政跨部门协同短会录音转写（18分40秒）',
           time: '刚刚',
-          compliance: '参会 4 人已获录音亮灯告知 · 原件已写入 L0 沉淀层',
+          compliance: '参会 4 人已获录音亮灯告知 · 原件已写入 原始记录归档',
           status: '待提取会议结论与行动项',
           extracted: false,
           targetHref: 'application-run.html?app=admin-meeting-suite'
         };
         st.rawInbox.unshift(newItem);
         saveState(st);
-        if (ORG) ORG.addSediment('L0 原始沉淀', '拾音工牌 #B-104 上传《商城与行政跨部门协同短会》原声流', '触点层入库');
+        if (ORG) ORG.addSediment('原始记录归档', '拾音工牌 #B-104 上传《商城与行政跨部门协同短会》原声流', '触点层入库');
         rerender();
-        D.toast('已从拾音工牌将会议原声写入 L0 统一原始沉淀层');
+        D.toast('已从拾音工牌将会议原声写入 原始记录归档');
       } else if (act === 'extract-memory') {
         var target = st.rawInbox.filter(function (x) { return x.id === btn.dataset.id; })[0];
         if (target) {
           target.extracted = true;
           var newMemId = pushExtractedMemoryToStore(target);
-          target.status = '已提取至「长期记忆 · 待核对」队列（编号 ' + newMemId + ' · 含原件与资料库两跳索引）';
+          target.status = '已提取至「长期记忆 · 待核对」队列（编号 ' + newMemId + ' · 含原件与资料库关联索引）';
           saveState(st);
-          if (ORG) ORG.addSediment('记忆提取（L0→Memory Note）', '从「' + target.title + '」提取待确认记忆摘要并保留原件两跳引用', '待本人确认');
+          if (ORG) ORG.addSediment('记忆提取（原始记录→记忆条目）', '从「' + target.title + '」提取待确认记忆摘要并保留原件关联引用', '待本人确认');
           rerender();
           D.toast('已写入长期记忆「待核对」队列，点击右侧按钮可直接前往核对启用');
         }
@@ -435,7 +436,7 @@
         st.rawInbox = st.rawInbox.filter(function (x) { return x.id !== delId; });
         saveState(st);
         rerender();
-        D.toast('已撤回授权并从 L0 原始沉淀层彻底销毁该原件');
+        D.toast('已撤回授权并从 原始记录归档彻底销毁该原件');
       }
     });
   }

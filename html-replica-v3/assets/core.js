@@ -66,12 +66,12 @@
   function save(key, value) {
     var full = nsKey(key);
     var str = String(value);
-    memoryStore[full] = str;
     try {
       localStorage.setItem(full, str);
+      memoryStore[full] = str;
       return true;
     } catch (storageUnavailable) {
-      return true;
+      return false;
     }
   }
   function remove(key) {

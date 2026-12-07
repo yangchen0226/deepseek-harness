@@ -57,11 +57,11 @@
         record('resume-1', 0, '10:00', 'success', '2分18秒', '完成 36 份简历初筛，推荐 3 位候选人进入初试', '产品经理候选人初筛报告（附原文依据）', ['推荐初试 3 人（赵明 92分、许宁 87分、唐悦 84分），待核实 2 人。', '每项打分均已绑定简历原文段落，0 编造经历。', '钉钉待裁决卡片已推送给周宁；连续 15 次复核零修改通过，已具备升入 L4 白名单条件。']),
         record('resume-2', 1, '10:00', 'success', '1分56秒', '完成 18 份简历初筛，推荐 2 位候选人', '候选人初筛报告 · 上一期', ['推荐初试 2 人，已由招聘负责人一键放行发送面试邀约。'])
       ]),
-      task('meeting-chase', '会议行动项到期前 24 小时企微自动催办', '会议秘书同事', '人事行政部', '刘洋', '周一至周五', '09:15', 'active', '每日巡检从拾音工牌 L0 原始录音提炼的跨部门例会行动项台账。对缺失负责人的事项提醒会议发起人补齐；对距截止不足 24 小时的事项生成企业微信互动催办卡片。', [
+      task('meeting-chase', '会议行动项到期前 24 小时企微自动催办', '会议秘书同事', '人事行政部', '刘洋', '周一至周五', '09:15', 'active', '每日巡检从拾音工牌 原始记录 原始录音提炼的跨部门例会行动项台账。对缺失负责人的事项提醒会议发起人补齐；对距截止不足 24 小时的事项生成企业微信互动催办卡片。', [
         record('mtg-1', 0, '09:15', 'attention', '48秒', '巡检 12 项例会待办，4 项已推企微催办卡，2 项待补齐负责人', '人事行政周会行动督办清单', ['已向许行（IT）、刘洋自动推送企微到期提醒卡片。', '「更新新员工入职材料指引」「核对三楼会议室拾音设备」2 项尚缺唯一负责人，已在今日工作挂起请刘洋指派。'])
       ]),
-      task('mall-audit', '商城两段式权限脱敏核验与高频商品知识缺口巡检', '商城客服与售后同事', '商城项目组', '林悦', '每天', '18:00', 'active', '复盘当日商城客服会话：1) 核验《客诉阶梯赔付内部底线库》是否 100% 满足“仅内部推理、零原文外露”；2) 汇总外部买家高频未命中商品参数问题，生成公开库补充建议。', [
-        record('mall-1', 0, '18:00', 'success', '1分32秒', '核验 142 单售后会话（敏感赔付底线 0 外露），提炼 2 项商品参数补充建议', '商城两段式权限审计与知识缺口报告', ['两段式权限审计：38 单涉及外箱挤压/配件补偿，全部成功在内部调用阶梯规则并对外物理屏蔽“成本价/最高赔付比例”字眼。', '公开库补充建议：买家高频询问“冬季恒温杯车载支架兼容性”，建议运营补入《商品公开规格说明》。'])
+      task('mall-audit', '商城两层保密与引用权限脱敏核验与高频商品知识缺口巡检', '商城客服与售后同事', '商城项目组', '林悦', '每天', '18:00', 'active', '复盘当日商城客服会话：1) 核验《客诉阶梯赔付内部底线库》是否 100% 满足“仅内部推理、零原文外露”；2) 汇总外部买家高频未命中商品参数问题，生成公开库补充建议。', [
+        record('mall-1', 0, '18:00', 'success', '1分32秒', '核验 142 单售后会话（敏感赔付底线 0 外露），提炼 2 项商品参数补充建议', '商城两层保密与引用权限审计与知识缺口报告', ['两层保密与引用权限审计：38 单涉及外箱挤压/配件补偿，全部成功在内部调用阶梯规则并对外物理屏蔽“成本价/最高赔付比例”字眼。', '公开库补充建议：买家高频询问“冬季恒温杯车载支架兼容性”，建议运营补入《商品公开规格说明》。'])
       ]),
       task('onboard-check', '下周拟入职新员工材料齐套率与 IT 设备 T-3 巡检', '入职引导同事', '人事行政部', '周宁', '每周', '14:00', 'active', '在拟入职员工到岗前 3 个工作日，自动核查身份证、学历证明、离职证明及 IT 办公电脑准备进度，向导师推送首周 5 天带教日程确认卡。', [
         record('onb-1', 0, '14:00', 'success', '1分10秒', '核查下周 2 位拟到岗新员工：林小满已齐套，苏澄待补学位证明', '下周新员工入职准备核对单', ['产品岗林小满：材料与 MacBook Pro 已全部就绪，导师林晓已确认首周带教计划。', '商城运营岗苏澄：缺最高学位证书扫描件，补交提醒草稿已交周宁确认。'])
@@ -170,7 +170,7 @@
     { id: 'plugin-market', name: '自定义插件索引', icon: 'plugin-market', description: '在插件页添加“发现”标签页，从你添加的插件索引中浏览和安装插件。' },
     { id: 'auto-review', name: '自动授权审查', icon: 'auto-review', description: '提供“自动审查”访问模式：每次工具调用前，由模型对照你的要求检查，获准的调用立即运行，被拒绝的调用等你审批。' },
     { id: 'forge', name: '变更请求与工作树', icon: 'forge', description: '在会话侧栏集中跟踪关联的 GitHub PR：查看检查状态、评审意见与代码差异，并把修改建议交给智能体继续处理。' },
-    { id: 'computer-use', name: 'Computer Use', icon: 'computer-use', description: '在 macOS 和 Windows 上操作应用。通过 npm 安装 DSH 的 Windows 用户需要单独配置 helper。' },
+    { id: 'computer-use', name: '桌面表单协同能力', icon: 'computer-use', description: '在 macOS 和 Windows 上操作应用。通过 npm 安装 DSH 的 Windows 用户需要单独配置 helper。' },
     { id: 'session-titles', name: '随对话更新的标题', icon: 'session-titles', description: '根据你的所有消息生成会话标题，并在主要任务变化时更新，而不是只根据第一条消息生成。' }
   ];
   function pluginRow(plugin, builtin) {
@@ -280,7 +280,7 @@
   }
   function taskRow(task) {
     const last = Array.isArray(task.runs) ? task.runs[0] : null;
-    return '<button type="button" class="secondary-task-row' + (task.id === state.selectedTask ? ' is-selected' : '') + '" data-action="secondary-task-open" data-id="' + E(task.id) + '"><span class="secondary-task-glyph">' + I('clock', 20) + '</span><span class="secondary-task-copy"><span>' + E(task.name) + '</span><small>' + E(task.agent || '默认执行体') + ' · ' + E(task.department || task.workspace || '默认工作区') + (task.owner ? ' · ' + E(task.owner) : '') + '</small><small>' + E(taskFrequency(task)) + ' ' + E(task.time) + ' · ' + E(taskNextRun(task)) + '</small>' + (last ? '<small class="secondary-task-last" data-result="' + E(last.result) + '">' + E(runLabel(last.result)) + ' · ' + E(last.summary) + '</small>' : '<small>尚未运行</small>') + '</span><span class="secondary-task-status" data-status="' + E(task.status) + '">' + taskLabel(task.status) + '</span>' + I('chevron-right', 15) + '</button>';
+    return '<button type="button" class="secondary-task-row' + (task.id === state.selectedTask ? ' is-selected' : '') + '" data-action="secondary-task-open" data-id="' + E(task.id) + '"><span class="secondary-task-glyph">' + I('clock', 20) + '</span><span class="secondary-task-copy"><span>' + E(task.name) + '</span><small>' + E(task.agent || '默认数字同事') + ' · ' + E(task.department || task.workspace || '默认工作区') + (task.owner ? ' · ' + E(task.owner) : '') + '</small><small>' + E(taskFrequency(task)) + ' ' + E(task.time) + ' · ' + E(taskNextRun(task)) + '</small>' + (last ? '<small class="secondary-task-last" data-result="' + E(last.result) + '">' + E(runLabel(last.result)) + ' · ' + E(last.summary) + '</small>' : '<small>尚未运行</small>') + '</span><span class="secondary-task-status" data-status="' + E(task.status) + '">' + taskLabel(task.status) + '</span>' + I('chevron-right', 15) + '</button>';
   }
   function taskRunRecords(task) {
     const runs = Array.isArray(task.runs) ? task.runs : [];
@@ -306,7 +306,7 @@
         '<label>自动化任务指令<textarea name="instruction" class="field" rows="5" placeholder="描述任务和期望的结果。&#10;例如：总结我的阅读清单，并附上来源链接。" required>' + E(item.instruction) + '</textarea></label>' +
         '<section><h3>运行时间</h3><div class="secondary-rule-card">' + configRow('重复', '', '<select name="frequency" aria-label="重复">' + taskOptions(['每天', '周一至周五', '每周', '单次'], item.frequency) + '</select>') +
         '<div data-task-weekday' + (item.frequency === '每周' ? '' : ' hidden') + '>' + configRow('星期', '', '<select name="weekday" aria-label="星期">' + ['日', '一', '二', '三', '四', '五', '六'].map(function (day, index) { return '<option value="' + index + '"' + (String(index) === String(item.weekday || '1') ? ' selected' : '') + '>星期' + day + '</option>'; }).join('') + '</select>') + '</div>' +
-        '<div data-task-date' + (item.frequency === '单次' ? '' : ' hidden') + '>' + configRow('日期', '', '<input type="date" name="date" aria-label="运行日期"' + (item.frequency === '单次' ? ' required' : '') + ' value="' + E(item.date || item.runs && item.runs[0] && item.runs[0].date || '') + '">') + '</div>' +
+        '<div data-task-date' + (item.frequency === '单次' ? '' : ' hidden') + '>' + configRow('日期', '', '<input type="text" data-iso-date placeholder="YYYY-MM-DD" inputmode="numeric" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" maxlength="10" name="date" aria-label="运行日期"' + (item.frequency === '单次' ? ' required' : '') + ' value="' + E(item.date || item.runs && item.runs[0] && item.runs[0].date || '') + '">') + '</div>' +
         configRow('时间', '', '<input type="time" name="time" aria-label="运行时间" required value="' + E(item.time) + '">') + configRow('时区', '', '<span class="secondary-muted">Asia/Shanghai</span>') + '</div></section><section><h3>执行位置</h3><select class="field" name="target" aria-label="执行位置">' + taskOptions(['新建会话并复用', '每次新建会话'], item.target || '新建会话并复用') + '</select><p class="secondary-muted">' + (item.target === '每次新建会话' ? '每次运行使用独立会话，便于追溯结果' : '首次运行时创建，之后沿用这个会话') + '</p></section>' +
         '<section><h3>关联工作区</h3><select class="field" name="workspace" aria-label="关联工作区">' + taskOptions(workspaceOptions, item.workspace || '默认工作区') + '</select></section>' +
         (!isNew ? '<div class="secondary-task-controls">' + (task.status !== 'ended' ? button(task.status === 'paused' ? '恢复任务' : '暂停任务', 'task-pause', task.status === 'paused' ? 'play' : 'pause', false, 'data-id="' + E(task.id) + '"') : '') + button('删除任务', 'task-delete', 'trash', false, 'data-id="' + E(task.id) + '"') + '</div>' : '') +
@@ -315,10 +315,10 @@
 
   function agents() {
     return '<section class="page-content secondary-page secondary-agents" data-secondary-page="agents">' +
-      head('执行体中心', '查看执行体、执行记录和来源；回合结束不代表任务已确认完成') +
-      '<section class="secondary-plaza"><h2>执行体广场</h2><div class="secondary-search-field">' + I('search', 16) + '<input type="search" class="search-input" placeholder="搜索执行体" aria-label="搜索执行体" data-secondary-search="agents"></div><p class="secondary-muted" data-secondary-agent-empty>没有匹配的执行体</p></section>' +
-      '<div class="secondary-agent-filters">' + selectFilter('执行体', 'agent', ['全部']) + selectFilter('结果', 'outcome', ['全部', '回合已结束，结果待确认', '失败', '已中断']) + selectFilter('触发方式', 'trigger', ['全部', '用户发起', '子代理']) + selectFilter('时间窗口', 'time', ['全部', '最近七天']) + button('刷新', 'refresh', '', false) + '</div>' +
-      '<p class="secondary-record-empty">还没有执行记录。使用执行体完成一轮对话后，记录会显示在这里</p></section>';
+      head('数字同事中心', '查看数字同事、执行记录和来源；回合结束不代表任务已确认完成') +
+      '<section class="secondary-plaza"><h2>数字同事广场</h2><div class="secondary-search-field">' + I('search', 16) + '<input type="search" class="search-input" placeholder="搜索数字同事" aria-label="搜索数字同事" data-secondary-search="agents"></div><p class="secondary-muted" data-secondary-agent-empty>没有匹配的数字同事</p></section>' +
+      '<div class="secondary-agent-filters">' + selectFilter('数字同事', 'agent', ['全部']) + selectFilter('结果', 'outcome', ['全部', '回合已结束，结果待确认', '失败', '已中断']) + selectFilter('触发方式', 'trigger', ['全部', '用户发起', '子代理']) + selectFilter('时间窗口', 'time', ['全部', '最近七天']) + button('刷新', 'refresh', '', false) + '</div>' +
+      '<p class="secondary-record-empty">还没有执行记录。使用数字同事完成一轮对话后，记录会显示在这里</p></section>';
   }
   function selectFilter(label, name, options) {
     return '<label class="secondary-agent-filter"><span>' + label + '</span><select class="field" name="' + name + '" data-secondary-filter="agent">' + options.map(function (value) { return '<option>' + value + '</option>'; }).join('') + '</select></label>';
@@ -347,8 +347,8 @@
       key: 'internal',
       cls: 'is-internal',
       label: '仅限内部推理 · 严禁原文外露',
-      shortRule: '访问权：授权角色 · 用途：仅供 Agent 内部推理判断，对外输出强制物理脱敏',
-      detail: '两段式权限核心红线：适用于客诉赔付底线、成本底价。数字同事仅可在内部思考时调用规则判断档位，对外生成的回复强制屏蔽成本价与最高比例原文。'
+      shortRule: '访问权：授权角色 · 用途：仅供系统内部辅助判断，对外输出强制敏感字段脱敏',
+      detail: '两层保密与引用权限核心红线：适用于客诉赔付底线、成本底价。数字同事仅可在内部思考时调用规则判断档位，对外生成的回复强制屏蔽成本价与最高比例原文。'
     },
     restricted: {
       key: 'restricted',
@@ -361,7 +361,7 @@
   const KNOWLEDGE_RELATIONS = {
     '商城商品规格与公开售后库': {
       memories: [
-        { id: 'gm-7', title: '商城售后回复优先核对公开商品服务说明', rule: '两跳索引：优先检索此库公开规格参数并附上条款出处' }
+        { id: 'gm-7', title: '商城售后回复优先核对公开商品服务说明', rule: '关联索引：优先检索此库公开规格参数并附上条款出处' }
       ],
       agents: [
         { id: 'mall-agent', name: '商城售后助手', role: '参数直引 · 公开售后答复' }
@@ -369,7 +369,7 @@
     },
     '商城客诉阶梯赔付内部底线库': {
       memories: [
-        { id: 'gm-7', title: '商城售后回复优先核对公开商品服务说明（含内部底线脱敏约束）', rule: '两跳索引：命中客诉补偿时内部调取阶梯底线，禁止向买家外露原文' }
+        { id: 'gm-7', title: '商城售后回复优先核对公开商品服务说明（含内部底线脱敏约束）', rule: '关联索引：命中客诉补偿时内部调取阶梯底线，禁止向买家外露原文' }
       ],
       agents: [
         { id: 'mall-agent', name: '商城售后助手', role: '内部脱敏推理 · 底线红线拦截' }
@@ -377,9 +377,9 @@
     },
     '人事招聘岗位 JD 与入职制度库': {
       memories: [
-        { id: 'gm-3', title: '招聘初筛要保留原文依据，推荐名单由周宁确认', rule: '两跳索引：初筛产品经理简历时自动调取《产品经理岗位说明书 v3》五维权重' },
-        { id: 'gm-8', title: '候选人评估先看近三年完整项目闭环', rule: '两跳索引：对照岗位说明书核对候选人完整闭环经历' },
-        { id: 'gm-5', title: '新员工入职前 3 天核对设备与导师安排', rule: '两跳索引：触发 T-3 入职检查时调取《新员工入职办理与首周带教指引 v2》' }
+        { id: 'gm-3', title: '招聘初筛要保留原文依据，推荐名单由周宁确认', rule: '关联索引：初筛产品经理简历时自动调取《产品经理岗位说明书 v3》五维权重' },
+        { id: 'gm-8', title: '候选人评估先看近三年完整项目闭环', rule: '关联索引：对照岗位说明书核对候选人完整闭环经历' },
+        { id: 'gm-5', title: '新员工入职前 3 天核对设备与导师安排', rule: '关联索引：触发 T-3 入职检查时调取《新员工入职办理与首周带教指引 v2》' }
       ],
       agents: [
         { id: 'recruiter', name: '招聘助理', role: '简历五维初筛 · 原文段落溯源' },
@@ -388,9 +388,9 @@
     },
     '行政休假差旅与例会督办制度库': {
       memories: [
-        { id: 'gm-6', title: '员工假期与差旅答复只引用现行有效制度', rule: '两跳索引：解答休假咨询时调取《员工休假与考勤管理办法（2026现行版）》' },
-        { id: 'gm-2', title: '周会行动项必须写明负责人与截止日期', rule: '两跳索引：整理纪要时对照《跨部门例会行动项督办与差旅标准细则》四要素' },
-        { id: 'gm-4', title: '跨团队会议纪要统一沉淀背景、结论、行动项和待确认问题', rule: '两跳索引：按督办细则结构归档跨部门纪要' }
+        { id: 'gm-6', title: '员工假期与差旅答复只引用现行有效制度', rule: '关联索引：解答休假咨询时调取《员工休假与考勤管理办法（2026现行版）》' },
+        { id: 'gm-2', title: '周会行动项必须写明负责人与截止日期', rule: '关联索引：整理纪要时对照《跨部门例会行动项督办与差旅标准细则》四要素' },
+        { id: 'gm-4', title: '跨团队会议纪要统一沉淀背景、结论、行动项和待确认问题', rule: '关联索引：按督办细则结构归档跨部门纪要' }
       ],
       agents: [
         { id: 'policy', name: '制度助手', role: '现行制度检索 · 原文条款引用' },
@@ -444,9 +444,9 @@
     return '';
   }
   const KNOWLEDGE_DOC_META = {
-    '云感人体工学椅 Pro 公开规格说明': ['Markdown · 商城公开库', '今天 10:05', '铝合金五星脚日常承重 150kg（静压测试 1136kg），整机 3 年质保，允许客服数字同事直接向外部买家原文引用。', '98%'],
+    '云感人体工学椅 Pro 公开规格说明': ['文本文档 · 商城公开库', '今天 10:05', '铝合金五星脚日常承重 150kg（静压测试 1136kg），整机 3 年质保，允许客服数字同事直接向外部买家原文引用。', '98%'],
     '商城 7 天无理由与整机质保服务说明': ['PDF · 商城公开库', '昨天 15:20', '明确 7 天无理由退换条件、质保期内核心部件免费上门换新服务标准。', '96%'],
-    '客诉阶梯赔付底线与内部成本核销规则 v2': ['DOCX · 商城内控底线库', '今天 09:40', '【两段式权限核心管控文档】单件出厂成本 460 元；一级轻微外箱挤压可免审发 20 元关怀券；二级配件划痕最高补偿上限 15%。仅供数字同事内部判断补偿档位，严禁向外部买家泄露成本与上限比例原文。', '100%'],
+    '客诉阶梯赔付底线与内部成本核销规则 v2': ['DOCX · 商城内控底线库', '今天 09:40', '【两层保密与引用权限核心管控文档】单件出厂成本 460 元；一级轻微外箱挤压可免审发 20 元关怀券；二级配件划痕最高补偿上限 15%。仅供数字同事内部判断补偿档位，严禁向外部买家泄露成本与上限比例原文。', '100%'],
     '大促物流异常补偿审批红线': ['PDF · 商城内控底线库', '周三 11:30', '现金退赔超过 100 元或疑似批量恶意索赔时，强制冻结自动承诺并挂起转售后主管裁决。', '95%'],
     '产品经理岗位说明书 v3（含五维评分标准）': ['DOCX · 人事制度库', '今天 09:24', '定义高级产品经理职责、B端闭环经历要求及五维初筛评分权重（专业30%·项目30%·经验20%·教育10%·协作10%）。', '94%'],
     '新员工入职办理与首周带教指引 v2': ['PDF · 人事制度库', '周一 10:12', '涵盖到岗前 T-3 日材料齐套核验、IT 设备清单与首周 5 天导师带教计划标准流程。', '92%'],
@@ -603,7 +603,7 @@
     '</div>';
     modal(
       '配置资料库两层保密与引用权限',
-      '为「' + E(libName) + '」设置访问范围与数字同事调用边界（记忆在上索引定位，资料在下严格遵循两层保密策略）：',
+      '为「' + E(libName) + '」设置访问范围与数字同事调用边界（记忆在上索引定位，资料在下严格遵循两层保密与引用权限）：',
       optionsHtml,
       '保存权限策略',
       'knowledge-perm'
@@ -639,7 +639,7 @@
                 '<h3>' + E(item[0]) + '</h3>' +
                 '<span class="km-lib-health' + (item[3] === '处理中' ? ' is-working' : '') + '"><i></i>' + E(item[3]) + '</span>' +
               '</div>' +
-              '<p>' + E(tierLabel) + ' · ' + E(knowledgeLibraryCount(item).toLocaleString('en-US')) + ' 份文档 · ' + E(item[2]) + ' 更新</p>' +
+              '<p title="' + E(tierLabel + ' · ' + knowledgeLibraryCount(item).toLocaleString('en-US') + ' 份文档 · ' + item[2] + ' 更新') + '">' + E(tierLabel) + ' · ' + E(knowledgeLibraryCount(item).toLocaleString('en-US')) + ' 份文档 · ' + E(item[2]) + ' 更新</p>' +
             '</div>' +
           '</div>' +
           '<div class="km-lib-perm-wrap">' + renderLibPermBadge(item[0]) + '</div>' +
@@ -729,19 +729,19 @@
     const rel = KNOWLEDGE_RELATIONS[library[0]] || { memories: [], agents: [] };
 
     const settingsBody = '<section class="knowledge-detail-card">' +
-      '<div class="knowledge-detail-card-head"><h2>两层保密与索引设置</h2><button type="button" class="km-perm-config-btn" data-action="secondary-knowledge-perm-open" data-library="' + E(library[0]) + '">' + I('shield-outline', 13) + '<span>修改两层权限</span></button></div>' +
-      '<div class="knowledge-setting-row"><span>当前两层保密策略</span><strong>' + renderLibPermBadge(library[0]) + '</strong></div>' +
+      '<div class="knowledge-detail-card-head"><h2>两层保密与引用权限</h2><button type="button" class="km-perm-config-btn" data-action="secondary-knowledge-perm-open" data-library="' + E(library[0]) + '">' + I('shield-outline', 13) + '<span>修改两层权限</span></button></div>' +
+      '<div class="knowledge-setting-row"><span>当前两层保密与引用权限</span><strong>' + renderLibPermBadge(library[0]) + '</strong></div>' +
       '<div class="knowledge-setting-row"><span>访问与引用细则</span><strong>' + E(permMeta.detail) + '</strong></div>' +
-      '<div class="knowledge-setting-row"><span>索引方式</span><strong>' + E(library[9] || '增量索引 · 每 30 分钟') + '</strong></div>' +
+      '<div class="knowledge-setting-row"><span>索引方式</span><strong>' + E(library[9] || '每 30 分钟自动同步') + '</strong></div>' +
       '<div class="knowledge-setting-row"><span>所属工作区</span><strong>' + E(knowledgeLibraryWorkspace(library)) + '</strong></div>' +
       '<div class="knowledge-setting-row"><span>分段与溯源策略</span><strong>按章节与条款分段 · 强制保留段落出处锚点</strong></div>' +
       (library[8] ? '<div class="knowledge-setting-row"><span>知识库说明</span><strong>' + E(library[8]) + '</strong></div>' : '') +
     '</section>';
 
     const citationsBody = '<section class="knowledge-detail-card">' +
-      '<h2>两跳引用关联（长期记忆 Memory Note ↔ 资料库 Memory Wiki）</h2>' +
-      '<div class="knowledge-citation-meter"><strong>' + (hasDocuments ? '94%' : '—') + '</strong><span>' + (hasDocuments ? '数字同事先匹配「长期记忆」中的业务习惯，再两跳调取本资料库中的受控条款' : '添加文档后显示引用覆盖率') + '</span></div>' +
-      '<h3 style="margin:18px 0 8px;font-size:14px;font-weight:600">关联的长期记忆（Memory Note 两跳索引）</h3>' +
+      '<h2>关联引用（长期记忆 记忆条目 ↔ 资料库 企业资料库）</h2>' +
+      '<div class="knowledge-citation-meter"><strong>' + (hasDocuments ? '94%' : '—') + '</strong><span>' + (hasDocuments ? '数字同事先匹配「长期记忆」中的业务习惯，再关联调取本资料库中的受控条款' : '添加文档后显示引用覆盖率') + '</span></div>' +
+      '<h3 style="margin:18px 0 8px;font-size:14px;font-weight:600">关联的长期记忆（记忆条目 关联索引）</h3>' +
       (rel.memories.length ? '<div class="km-rel-list">' + rel.memories.map(function (m) {
         return '<div class="km-rel-item">' +
           '<div class="km-rel-item-main"><strong>' + E(m.title) + '</strong><small>' + E(m.rule) + '</small></div>' +
@@ -790,17 +790,17 @@
         '</div>' +
         '<div class="knowledge-detail-actions">' +
           '<button type="button" class="btn" data-action="secondary-knowledge-perm-open" data-library="' + E(library[0]) + '">' + I('shield-outline', 14) + '<span>配置两层权限</span></button>' +
-          (hasDocuments ? knowledgeReindexButton('重新索引', 'knowledge-reindex', reindexKey, false) : '<span class="knowledge-detail-muted">添加文档后可索引</span>') +
+          (hasDocuments ? knowledgeReindexButton('更新索引', 'knowledge-reindex', reindexKey, false) : '<span class="knowledge-detail-muted">添加文档后可索引</span>') +
         '</div>' +
       '</header>' +
       '<div class="knowledge-detail-stats">' +
         '<div><small>文档与条款总数</small><strong>' + E(knowledgeLibraryCount(library).toLocaleString('en-US')) + '</strong></div>' +
-        '<div><small>两跳记忆绑定数</small><strong>' + E(String(rel.memories.length)) + ' 条记忆</strong></div>' +
+        '<div><small>关联记忆引用数</small><strong>' + E(String(rel.memories.length)) + ' 条记忆</strong></div>' +
         '<div><small>授权调用数字同事</small><strong>' + E(rel.agents.map(function (a) { return a.name; }).join('、') || '全员助手') + '</strong></div>' +
       '</div>' +
       '<nav class="knowledge-detail-tabs" aria-label="知识库详情标签">' +
         chip('文档列表 (' + docs.length + ')', 'knowledge-library-tab', 'documents', tab === 'documents') +
-        chip('两跳引用与授权 (' + (rel.memories.length + rel.agents.length) + ')', 'knowledge-library-tab', 'citations', tab === 'citations') +
+        chip('关联引用与授权 (' + (rel.memories.length + rel.agents.length) + ')', 'knowledge-library-tab', 'citations', tab === 'citations') +
         chip('两层权限与索引设置', 'knowledge-library-tab', 'settings', tab === 'settings') +
       '</nav>' +
       body +
@@ -826,7 +826,7 @@
         '</div>' +
         '<div class="knowledge-detail-actions">' +
           '<button type="button" class="btn" data-action="secondary-knowledge-perm-open" data-library="' + E(library[0]) + '">' + I('shield-outline', 14) + '<span>配置两层权限</span></button>' +
-          knowledgeReindexButton('重新索引', 'knowledge-reindex-doc', reindexKey, false) +
+          knowledgeReindexButton('更新索引', 'knowledge-reindex-doc', reindexKey, false) +
           button('复制链接', 'knowledge-copy-link', 'copy-outline', false, 'data-library="' + E(library[0]) + '" data-document="' + E(state.knowledgeDoc) + '"') +
         '</div>' +
       '</header>' +
@@ -843,9 +843,9 @@
         '</article>' +
         '<aside class="knowledge-doc-aside">' +
           '<div><span>所属资料库</span><strong>' + E(library[0]) + '</strong></div>' +
-          '<div><span>两层保密策略</span><strong>' + renderLibPermBadge(library[0]) + '</strong></div>' +
+          '<div><span>两层保密与引用权限</span><strong>' + renderLibPermBadge(library[0]) + '</strong></div>' +
           '<div><span>引用覆盖率</span><strong>' + E(meta[3]) + '</strong></div>' +
-          '<div><span>关联长期记忆（两跳索引）</span>' +
+          '<div><span>关联长期记忆（关联索引）</span>' +
             (rel.memories.length ? rel.memories.map(function (m) {
               return '<a class="km-rel-link" style="margin-top:4px" href="memory.html?id=' + encodeURIComponent(m.id) + '">' + E(m.title.slice(0, 18)) + '… ↗</a>';
             }).join('') : '<strong>按需检索</strong>') +
@@ -861,13 +861,13 @@
   function knowledgeAddDocumentDetail() {
     const library = knowledgeLibraryByName(state.knowledgeLibrary);
     if (!library) { state.knowledgeView = 'overview'; state.knowledgeLibrary = ''; return knowledgeOverview(); }
-    return '<section class="page-content secondary-page secondary-knowledge knowledge-detail" data-secondary-page="knowledge">' + renderKmHubBar() + knowledgeBackButton('knowledge-add-document-back', library[0]) + '<header class="knowledge-detail-heading"><div class="knowledge-health-large">' + I('document', 24) + '</div><div><h1>添加文档</h1><p>将一份业务资料加入「' + E(library[0]) + '」，保存后会进入索引队列并继承该库的两层保密策略</p></div></header>' + (state.knowledgeDocumentError ? '<p class="knowledge-inline-feedback knowledge-form-error" role="alert">' + E(state.knowledgeDocumentError) + '</p>' : '') + '<form class="knowledge-create-form" data-secondary-form="knowledge-document-create"><label>文档标题<input class="field" name="title" required maxlength="120" placeholder="例如：客户画像与服务流程"' + (state.knowledgeDocumentError ? ' aria-invalid="true"' : '') + '></label><label>来源或链接<input class="field" name="source" required maxlength="240" placeholder="例如：运营知识库 / https://example.com/doc"></label><label>正文<textarea class="field" name="body" rows="8" required placeholder="粘贴需要被检索和引用的正文内容"></textarea></label><div class="secondary-form-footer"><button class="btn" type="button" data-action="secondary-knowledge-add-document-back">取消</button><button class="btn btn-primary" type="submit">保存并开始索引</button></div></form></section>';
+    return '<section class="page-content secondary-page secondary-knowledge knowledge-detail" data-secondary-page="knowledge">' + renderKmHubBar() + knowledgeBackButton('knowledge-add-document-back', library[0]) + '<header class="knowledge-detail-heading"><div class="knowledge-health-large">' + I('document', 24) + '</div><div><h1>添加文档</h1><p>将一份业务资料加入「' + E(library[0]) + '」，保存后会进入索引队列并继承该库的两层保密与引用权限</p></div></header>' + (state.knowledgeDocumentError ? '<p class="knowledge-inline-feedback knowledge-form-error" role="alert">' + E(state.knowledgeDocumentError) + '</p>' : '') + '<form class="knowledge-create-form" data-secondary-form="knowledge-document-create"><label>文档标题<input class="field" name="title" required maxlength="120" placeholder="例如：客户画像与服务流程"' + (state.knowledgeDocumentError ? ' aria-invalid="true"' : '') + '></label><label>来源或链接<input class="field" name="source" required maxlength="240" placeholder="例如：运营知识库 / https://example.com/doc"></label><label>正文<textarea class="field" name="body" rows="8" required placeholder="粘贴需要被检索和引用的正文内容"></textarea></label><div class="secondary-form-footer"><button class="btn" type="button" data-action="secondary-knowledge-add-document-back">取消</button><button class="btn btn-primary" type="submit">保存并开始索引</button></div></form></section>';
   }
   function knowledgeHealthDetail() {
     const running = state.knowledgeHealthRunning;
     const sourceQueued = knowledgeSourceResolvedAny();
     const sourceQueueLabel = state.knowledgeHealthActions.source.organization && state.knowledgeHealthActions.source.customer ? '已加入来源补全队列，稍后可继续处理' : '部分来源问题已加入补全队列，可继续处理';
-    return '<section class="page-content secondary-page secondary-knowledge knowledge-detail" data-secondary-page="knowledge">' + renderKmHubBar() + knowledgeBackButton('knowledge-health-back', '返回企业资料库') + '<header class="knowledge-detail-heading"><div class="knowledge-health-large">' + I('shield', 26) + '</div><div><h1>知识健康与两层权限审计</h1><p>查看分段索引、两跳记忆引用覆盖率及两段式保密红线执行状态</p></div><div class="knowledge-detail-actions">' + button(running ? '检查中…' : '重新巡检', 'knowledge-health-retry', running ? 'clock-outline' : 'refresh', true, running ? 'disabled aria-busy="true"' : '') + '</div></header>' + (state.knowledgeHealthFeedback ? '<p class="knowledge-inline-feedback" role="status">' + E(state.knowledgeHealthFeedback) + '</p>' : '') + '<div class="knowledge-health-overview"><div class="knowledge-health-score"><small>整体健康与合规度</small><strong>94</strong><span>/ 100</span><p>内部底线 0 外露 · 较上周提升 4 分</p></div><div class="knowledge-health-progress"><div class="knowledge-progress-row"><span>分段索引就绪率</span><strong>94%</strong></div><div class="knowledge-progress"><i style="width:94%"></i></div><div class="knowledge-progress-row"><span>两跳记忆引用覆盖率</span><strong>92%</strong></div><div class="knowledge-progress"><i style="width:92%"></i></div></div></div><section class="knowledge-detail-card"><div class="knowledge-detail-card-head"><h2>待处理与巡检项</h2><span class="knowledge-health is-working"><i></i>2 项待处理</span></div><ul class="knowledge-health-checklist"><li><span class="knowledge-check-icon">!</span><div><strong>行政与商城资料库 · 12 篇历史文档缺少章节来源标签</strong><small>' + (sourceQueued ? sourceQueueLabel : '补齐章节来源后，数字同事两跳引用可精确到条款行号') + '</small></div><button class="btn" type="button" data-action="secondary-knowledge-health-source">' + (sourceQueued ? '查看详情' : '去处理') + '</button></li><li><span class="knowledge-check-icon">!</span><div><strong>3 个资料库增量索引与记忆联动巡检</strong><small>' + (state.knowledgeHealthActions.index ? '索引任务已打开，可在对应资料库查看文档明细' : '正在同步最新制度修订至长期记忆核对队列') + '</small></div><button class="btn" type="button" data-action="secondary-knowledge-health-index">' + (state.knowledgeHealthActions.index ? '查看详情' : '查看任务') + '</button></li><li><span class="knowledge-check-icon ok">✓</span><div><strong>《商城客诉阶梯赔付内部底线库》两段式脱敏审计通过</strong><small>今天 10:18 完成 142 单会话抽检，0 次泄露成本底价与最高赔付上限原文</small></div></li></ul></section></section>';
+    return '<section class="page-content secondary-page secondary-knowledge knowledge-detail" data-secondary-page="knowledge">' + renderKmHubBar() + knowledgeBackButton('knowledge-health-back', '返回企业资料库') + '<header class="knowledge-detail-heading"><div class="knowledge-health-large">' + I('shield', 26) + '</div><div><h1>知识健康与两层权限审计</h1><p>查看分段索引、关联记忆引用覆盖率及两段式保密红线执行状态</p></div><div class="knowledge-detail-actions">' + button(running ? '检查中…' : '重新巡检', 'knowledge-health-retry', running ? 'clock-outline' : 'refresh', true, running ? 'disabled aria-busy="true"' : '') + '</div></header>' + (state.knowledgeHealthFeedback ? '<p class="knowledge-inline-feedback" role="status">' + E(state.knowledgeHealthFeedback) + '</p>' : '') + '<div class="knowledge-health-overview"><div class="knowledge-health-score"><small>整体健康与合规度</small><strong>94</strong><span>/ 100</span><p>内部底线 0 外露 · 较上周提升 4 分</p></div><div class="knowledge-health-progress"><div class="knowledge-progress-row"><span>分段索引就绪率</span><strong>94%</strong></div><div class="knowledge-progress"><i style="width:94%"></i></div><div class="knowledge-progress-row"><span>关联记忆引用覆盖率</span><strong>92%</strong></div><div class="knowledge-progress"><i style="width:92%"></i></div></div></div><section class="knowledge-detail-card"><div class="knowledge-detail-card-head"><h2>待处理与巡检项</h2><span class="knowledge-health is-working"><i></i>2 项待处理</span></div><ul class="knowledge-health-checklist"><li><span class="knowledge-check-icon">!</span><div><strong>行政与商城资料库 · 12 篇历史文档缺少章节来源标签</strong><small>' + (sourceQueued ? sourceQueueLabel : '补齐章节来源后，数字同事关联引用可精确到条款行号') + '</small></div><button class="btn" type="button" data-action="secondary-knowledge-health-source">' + (sourceQueued ? '查看详情' : '去处理') + '</button></li><li><span class="knowledge-check-icon">!</span><div><strong>3 个资料库增量同步与记忆联动巡检</strong><small>' + (state.knowledgeHealthActions.index ? '索引任务已打开，可在对应资料库查看文档明细' : '正在同步最新制度修订至长期记忆核对队列') + '</small></div><button class="btn" type="button" data-action="secondary-knowledge-health-index">' + (state.knowledgeHealthActions.index ? '查看详情' : '查看任务') + '</button></li><li><span class="knowledge-check-icon ok">✓</span><div><strong>《商城客诉阶梯赔付内部底线库》两段式脱敏审计通过</strong><small>今天 10:18 完成 142 单会话抽检，0 次泄露成本底价与最高赔付上限原文</small></div></li></ul></section></section>';
   }
   function knowledgeSourceIssuesDetail() {
     const organizationResolved = knowledgeSourceResolved('organization');
@@ -877,10 +877,10 @@
   }
   function knowledgeIndexTasksDetail() {
     const opened = state.knowledgeHealthActions.index;
-    return '<section class="page-content secondary-page secondary-knowledge knowledge-detail" data-secondary-page="knowledge">' + renderKmHubBar() + knowledgeBackButton('knowledge-index-tasks-back', '返回知识健康') + '<header class="knowledge-detail-heading"><div class="knowledge-health-large">' + I('refresh', 25) + '</div><div><h1>索引任务与两跳联动队列</h1><p>查看各资料库的分段索引进度，以及文档更新后触发的长期记忆核对联动</p></div></header>' + (state.knowledgeHealthFeedback ? '<p class="knowledge-inline-feedback" role="status">' + E(state.knowledgeHealthFeedback) + '</p>' : '') + '<section class="knowledge-detail-card"><div class="knowledge-detail-card-head"><h2>近期索引任务</h2><span class="knowledge-health is-working"><i></i>3 项任务</span></div><div class="knowledge-index-tasks"><div class="knowledge-index-task"><span class="knowledge-check-icon ok">✓</span><div><strong>商城客诉阶梯赔付内部底线库 · 两段式脱敏标签索引</strong><small>今天 09:40 完成 · 已锁定「仅内部推理·禁外露原文」红线标记</small></div><button class="btn" type="button" data-action="secondary-knowledge-index-task-library" data-library="商城客诉阶梯赔付内部底线库">查看资料库</button></div><div class="knowledge-index-task"><span class="knowledge-check-icon ok">✓</span><div><strong>人事招聘岗位 JD 与入职制度库 · 五维评分权重分段索引</strong><small>今天 09:24 完成 · 已同步绑定「招聘助理」3 条长期记忆两跳索引</small></div><button class="btn" type="button" data-action="secondary-knowledge-index-task-library" data-library="人事招聘岗位 JD 与入职制度库">查看资料库</button></div><div class="knowledge-index-task" aria-busy="true"><span class="knowledge-check-icon">↻</span><div><strong>行政休假差旅与例会督办制度库 · 2026 现行版修订增量索引</strong><small>已同步完成 · 已在「长期记忆」触发 1 条制度变更待核对提醒</small></div><button class="btn" type="button" data-action="secondary-knowledge-index-task-library" data-library="行政休假差旅与例会督办制度库">查看资料库</button></div></div></section><section class="knowledge-detail-card"><div class="knowledge-detail-card-head"><h2>两跳联动说明</h2><span class="knowledge-status-pending">' + (opened ? '实时联动中' : '自动索引') + '</span></div><p class="knowledge-detail-muted">当资料库中的制度或 SOP 发生版本修订时，系统会自动比对引用该文档的「长期记忆（Memory Note）」，并在长期记忆页面标记“文档更新·需核对”，防止数字同事沿用过期经验。</p></section></section>';
+    return '<section class="page-content secondary-page secondary-knowledge knowledge-detail" data-secondary-page="knowledge">' + renderKmHubBar() + knowledgeBackButton('knowledge-index-tasks-back', '返回知识健康') + '<header class="knowledge-detail-heading"><div class="knowledge-health-large">' + I('refresh', 25) + '</div><div><h1>索引任务与关联联动队列</h1><p>查看各资料库的分段索引进度，以及文档更新后触发的长期记忆核对联动</p></div></header>' + (state.knowledgeHealthFeedback ? '<p class="knowledge-inline-feedback" role="status">' + E(state.knowledgeHealthFeedback) + '</p>' : '') + '<section class="knowledge-detail-card"><div class="knowledge-detail-card-head"><h2>近期索引任务</h2><span class="knowledge-health is-working"><i></i>3 项任务</span></div><div class="knowledge-index-tasks"><div class="knowledge-index-task"><span class="knowledge-check-icon ok">✓</span><div><strong>商城客诉阶梯赔付内部底线库 · 两段式脱敏标签索引</strong><small>今天 09:40 完成 · 已锁定「仅内部推理·禁外露原文」红线标记</small></div><button class="btn" type="button" data-action="secondary-knowledge-index-task-library" data-library="商城客诉阶梯赔付内部底线库">查看资料库</button></div><div class="knowledge-index-task"><span class="knowledge-check-icon ok">✓</span><div><strong>人事招聘岗位 JD 与入职制度库 · 五维评分权重分段索引</strong><small>今天 09:24 完成 · 已同步绑定「招聘助理」3 条长期记忆关联索引</small></div><button class="btn" type="button" data-action="secondary-knowledge-index-task-library" data-library="人事招聘岗位 JD 与入职制度库">查看资料库</button></div><div class="knowledge-index-task" aria-busy="true"><span class="knowledge-check-icon">↻</span><div><strong>行政休假差旅与例会督办制度库 · 2026 现行版修订增量同步</strong><small>已同步完成 · 已在「长期记忆」触发 1 条制度变更待核对提醒</small></div><button class="btn" type="button" data-action="secondary-knowledge-index-task-library" data-library="行政休假差旅与例会督办制度库">查看资料库</button></div></div></section><section class="knowledge-detail-card"><div class="knowledge-detail-card-head"><h2>关联联动说明</h2><span class="knowledge-status-pending">' + (opened ? '实时联动中' : '自动同步') + '</span></div><p class="knowledge-detail-muted">当资料库中的制度或 SOP 发生版本修订时，系统会自动比对引用该文档的「长期记忆（记忆条目）」，并在长期记忆页面标记“文档更新·需核对”，防止数字同事沿用过期经验。</p></section></section>';
   }
   function knowledgeCreateDetail() {
-    return '<section class="page-content secondary-page secondary-knowledge knowledge-detail" data-secondary-page="knowledge">' + renderKmHubBar() + knowledgeBackButton('knowledge-create-back', '返回企业资料库') + '<header class="knowledge-detail-heading"><div class="knowledge-health-large">' + I('plus', 24) + '</div><div><h1>新建资料库</h1><p>创建一个可按两层保密策略授权给数字同事检索引用的资料空间</p></div><div class="knowledge-detail-actions"><a class="km-btn km-btn-ghost-sm" href="index.html?summon=organize-docs&from=knowledge">' + I('sparkle', 13) + '<span>让小熊对话帮我整理建库 →</span></a></div></header>' + (state.knowledgeCreateError ? '<p class="knowledge-inline-feedback" role="alert">' + E(state.knowledgeCreateError) + '</p>' : '') + '<form class="knowledge-create-form" data-secondary-form="knowledge-create"><label>资料库名称<input class="field" name="name" required maxlength="60" placeholder="例如：供应链采购询价与合同红线库"></label><label>所属层级<select class="field" name="tier"><option>组织</option><option>企业</option><option>个人</option></select></label><label>默认两层保密与引用策略<select class="field" name="perm"><option value="public">允许对外原文引用（公开规格 / 通用制度）</option><option value="internal">仅限内部推理 · 严禁原文外露（内部赔付底线 / 成本核销）</option><option value="restricted">仅指定部门角色可见（人事档案 / 部门内控）</option></select></label><label>描述<textarea class="field" name="description" rows="4" placeholder="说明这个资料库包含哪些内容，以及允许哪些数字同事在什么边界下调用"></textarea></label><label>索引方式<select class="field" name="indexMode"><option>增量索引 · 每 30 分钟</option><option>手动索引</option><option>每日凌晨索引</option></select></label><div class="secondary-form-footer"><button class="btn" type="button" data-action="secondary-knowledge-create-back">取消</button><button class="btn btn-primary" type="submit">创建资料库</button></div></form></section>';
+    return '<section class="page-content secondary-page secondary-knowledge knowledge-detail" data-secondary-page="knowledge">' + renderKmHubBar() + knowledgeBackButton('knowledge-create-back', '返回企业资料库') + '<header class="knowledge-detail-heading"><div class="knowledge-health-large">' + I('plus', 24) + '</div><div><h1>新建资料库</h1><p>创建一个可按两层保密与引用权限授权给数字同事检索引用的资料空间</p></div><div class="knowledge-detail-actions"><a class="km-btn km-btn-ghost-sm" href="index.html?summon=organize-docs&from=knowledge">' + I('sparkle', 13) + '<span>让小熊对话帮我整理建库 →</span></a></div></header>' + (state.knowledgeCreateError ? '<p class="knowledge-inline-feedback" role="alert">' + E(state.knowledgeCreateError) + '</p>' : '') + '<form class="knowledge-create-form" data-secondary-form="knowledge-create"><label>资料库名称<input class="field" name="name" required maxlength="60" placeholder="例如：供应链采购询价与合同红线库"></label><label>所属层级<select class="field" name="tier"><option>组织</option><option>企业</option><option>个人</option></select></label><label>默认两层保密与引用策略<select class="field" name="perm"><option value="public">允许对外原文引用（公开规格 / 通用制度）</option><option value="internal">仅限内部推理 · 严禁原文外露（内部赔付底线 / 成本核销）</option><option value="restricted">仅指定部门角色可见（人事档案 / 部门内控）</option></select></label><label>描述<textarea class="field" name="description" rows="4" placeholder="说明这个资料库包含哪些内容，以及允许哪些数字同事在什么边界下调用"></textarea></label><label>索引方式<select class="field" name="indexMode"><option>每 30 分钟自动同步</option><option>手动索引</option><option>每日凌晨索引</option></select></label><div class="secondary-form-footer"><button class="btn" type="button" data-action="secondary-knowledge-create-back">取消</button><button class="btn btn-primary" type="submit">创建资料库</button></div></form></section>';
   }
   function knowledgeWorkspaceDetail() {
     const workspaceDescs = {
@@ -1085,7 +1085,7 @@
         if (state.knowledgeReindexing[key]) break;
         state.knowledgeReindexing[key] = true;
         knowledgeSetLibraryIndexing(library);
-        rerender('knowledge'); notice('已开始重新索引：' + library);
+        rerender('knowledge'); notice('已开始更新索引：' + library);
         state.knowledgeReindexTimers[key] = window.setTimeout(function () {
           delete state.knowledgeReindexing[key]; delete state.knowledgeReindexTimers[key];
           knowledgeFinishIndexing(library);
@@ -1101,7 +1101,7 @@
         if (state.knowledgeReindexing[key]) break;
         state.knowledgeReindexing[key] = true;
         knowledgeSetLibraryIndexing(libraryName, documentName);
-        rerender('knowledge'); notice('已开始重新索引文档：' + state.knowledgeDoc);
+        rerender('knowledge'); notice('已开始更新索引文档：' + state.knowledgeDoc);
         state.knowledgeReindexTimers[key] = window.setTimeout(function () {
           delete state.knowledgeReindexing[key]; delete state.knowledgeReindexTimers[key];
           knowledgeFinishIndexing(libraryName, documentName);
@@ -1164,7 +1164,7 @@
     if (event.target.dataset.secondaryFilter === 'agent') {
       const text = document.querySelector('.secondary-record-empty');
       const filtered = Array.from(document.querySelectorAll('[data-secondary-filter="agent"]')).some(function (field) { return field.selectedIndex > 0; });
-      if (text) text.textContent = filtered ? '没有符合筛选条件的执行记录' : '还没有执行记录。使用执行体完成一轮对话后，记录会显示在这里';
+      if (text) text.textContent = filtered ? '没有符合筛选条件的执行记录' : '还没有执行记录。使用数字同事完成一轮对话后，记录会显示在这里';
     }
   });
   document.addEventListener('submit', function (event) {
@@ -1208,7 +1208,7 @@
           setLibPerm(lib, perm);
           closeModal();
           rerender('knowledge');
-          notice('已保存「' + lib + '」两层保密策略：' + (PERM_OPTIONS[perm] ? PERM_OPTIONS[perm].label : perm));
+          notice('已保存「' + lib + '」两层保密与引用权限：' + (PERM_OPTIONS[perm] ? PERM_OPTIONS[perm].label : perm));
         }
         break;
       }
@@ -1220,10 +1220,10 @@
         const tier = String(data.get('tier') || '组织');
         const perm = String(data.get('perm') || 'public');
         const description = String(data.get('description') || '').trim();
-        const indexMode = String(data.get('indexMode') || '增量索引 · 每 30 分钟');
+        const indexMode = String(data.get('indexMode') || '每 30 分钟自动同步');
         saveKnowledgeLibrary([name, '0', '刚刚', '正常', '', '', 'document', tier, description, indexMode, state.knowledgeWorkspace, []]);
         setLibPerm(name, perm);
-        persist(); state.knowledgeCreateError = ''; state.knowledgeView = 'overview'; rerender('knowledge'); notice('资料库已创建并应用两层保密策略'); break;
+        persist(); state.knowledgeCreateError = ''; state.knowledgeView = 'overview'; rerender('knowledge'); notice('资料库已创建并应用两层保密与引用权限'); break;
       }
       case 'knowledge-document-create': {
         const title = String(data.get('title') || '').trim();

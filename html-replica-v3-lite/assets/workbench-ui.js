@@ -22,14 +22,18 @@
     }
     returnTarget = null;
   }
-  function open(title, content, footer, wide) {
+  function open(title, content, footer, wide, options) {
+    var opts = options || {};
+    var eyebrows = { memory: '长期记忆管理', knowledge: '企业资料库', connectors: '消息与录音接入', workbench: '数字同事协同', agents: '数字同事协同' };
+    var eyebrow = opts.eyebrow || eyebrows[document.body.dataset.page] || '业务详情';
+    var size = opts.size || (wide ? 'medium' : 'narrow');
     var previous = returnTarget;
     var active = document.activeElement;
     close(false);
     returnTarget = previous || { node: active, action: active.dataset && active.dataset.wbAction, id: active.dataset && active.dataset.id };
     var overlay = document.createElement('div');
     overlay.className = 'wb-dialog-backdrop';
-    overlay.innerHTML = '<section class="wb-dialog' + (wide ? ' wb-dialog-wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="wb-dialog-title" tabindex="-1"><header class="wb-dialog-heading"><div><span class="wb-eyebrow">数字同事协同详情</span><h2 id="wb-dialog-title">' + E(title) + '</h2></div><button type="button" class="icon-button" data-wb-action="close-dialog" aria-label="关闭详情" title="关闭详情">' + I('close-outline', 18) + '</button></header><div class="wb-dialog-body">' + content + '</div>' + (footer ? '<footer class="wb-dialog-footer">' + footer + '</footer>' : '') + '</section>';
+    overlay.innerHTML = '<section class="wb-dialog' + (size === 'wide' ? ' wb-dialog-wide' : size === 'medium' ? ' wb-dialog-medium' : '') + '" role="dialog" aria-modal="true" aria-labelledby="wb-dialog-title" tabindex="-1"><header class="wb-dialog-heading"><div><span class="wb-eyebrow">' + E(eyebrow) + '</span><h2 id="wb-dialog-title">' + E(title) + '</h2></div><button type="button" class="icon-button" data-wb-action="close-dialog" aria-label="关闭详情" title="关闭详情">' + I('close-outline', 18) + '</button></header><div class="wb-dialog-body">' + content + '</div>' + (footer ? '<footer class="wb-dialog-footer">' + footer + '</footer>' : '') + '</section>';
     document.body.appendChild(overlay);
     overlay.querySelector('.wb-dialog').focus({ preventScroll: true });
   }
@@ -43,13 +47,13 @@
         return item.title === id || item.content === id;
       });
       if (!sourceMemory) {
-        if (D.toast) D.toast('这条来源暂时没有可查看的演示原文');
+        if (D.toast) D.toast('这条来源暂时没有可查看的原文');
         return;
       }
       open('会话来源', '<div class="wb-source-meta">' + tag('会话记录') + '<span>' + E(sourceMemory.date + ' ' + (sourceMemory.time || '')) + '</span><span>' + I('shield-outline', 13) + '仅自己可见</span></div><article class="wb-document"><p>' + E(sourceMemory.content) + '</p></article><p class="wb-note">这是记忆提取时保留的摘要；原始会话由工作区管理</p>', button('返回', 'close-dialog'));
       return;
     }
-    open(doc.title, '<div class="wb-source-meta">' + tag('示例文档') + '<span>' + E(doc.date) + '</span><span>' + I('shield-outline', 13) + E(doc.scope) + '</span></div><article class="wb-document">' + doc.paragraphs.map(function (p) { return '<p>' + E(p) + '</p>'; }).join('') + '</article><p class="wb-note">此处展示记忆引用的原文片段，原始文档由知识中心管理</p>', button('返回', 'close-dialog'));
+    open(doc.title, '<div class="wb-source-meta">' + tag('业务文档') + '<span>' + E(doc.date) + '</span><span>' + I('shield-outline', 13) + E(doc.scope) + '</span></div><article class="wb-document">' + doc.paragraphs.map(function (p) { return '<p>' + E(p) + '</p>'; }).join('') + '</article><p class="wb-note">此处展示记忆引用的原文片段，原始文档由知识中心管理</p>', button('返回', 'close-dialog'));
   }
   document.addEventListener('click', function (event) {
     if (event.target.classList.contains('wb-dialog-backdrop')) close();

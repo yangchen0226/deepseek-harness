@@ -1,7 +1,7 @@
 /* ==========================================================================
  * 业务应用中心 (application-center.js)
  * 与「数字同事 (agents.html)」彻底分离：
- * - 数字同事专注对话式执行体（我的同事 / 官方内置 / 能力模板）
+ * - 数字同事专注对话式数字同事（我的同事 / 官方内置 / 能力模板）
  * - 业务应用专注可视化业务系统、台账看板与流程工具（企业应用 / 个人应用 / 应用广场）
  * ========================================================================== */
 (function () {
@@ -259,7 +259,7 @@
         secondaryBtn = '<button class="btn btn-outline" type="button" data-ac-action="desensitize" data-app-action="share-enterprise" data-app-id="' + E(app.id) + '" data-pack-id="' + E(app.packId) + '">脱敏发布到企业</button>';
       }
     } else if (app.catalog === 'square') {
-      primaryBtn = '<button class="btn btn-primary" type="button" data-app-action="use-app" data-app-id="' + E(app.id) + '">试用应用</button>';
+      primaryBtn = '<button class="btn btn-primary" type="button" data-app-action="use-app" data-app-id="' + E(app.id) + '">' + (app.installedToPersonal ? '打开应用' : '试用应用') + '</button>';
       if (!app.installedToPersonal) {
         secondaryBtn = '<button class="btn btn-outline" type="button" data-app-action="install-square" data-app-id="' + E(app.id) + '">添加到个人</button>';
       } else {
@@ -277,7 +277,7 @@
             '<h2>' + E(app.name) + '</h2>' +
             '<span class="application-card-dept">' + E(app.department) + ' · ' + E(app.version) + '</span>' +
           '</div>' +
-          '<span class="application-status' + (draft ? ' draft' : '') + '">' + E(statusLabels[app.status] || '已启用') + '</span>' +
+          '<span class="application-status' + (draft ? ' draft' : app.catalog === 'square' && !app.installedToPersonal ? ' is-featured' : '') + '">' + E(app.catalog === 'square' ? (app.installedToPersonal ? '已添加' : '官方精选') : statusLabels[app.status] || '已启用') + '</span>' +
         '</div>' +
 
         '<p class="application-description">' + E(app.description) + '</p>' +
@@ -336,9 +336,6 @@
     grid.hidden = list.length === 0;
     empty.hidden = list.length > 0;
 
-    var entCount = countByTab('enterprise');
-    var perCount = countByTab('personal');
-    var sqCount = countByTab('square');
     var summary = document.getElementById('application-summary-text');
     if (summary) {
       var spaceDesc = state.tab === 'enterprise'
@@ -346,10 +343,7 @@
         : state.tab === 'personal'
           ? '你个人搭建或从广场添加的业务应用，默认仅自己可见，成熟后可一键脱敏发布到企业'
           : '官方与行业标杆业务系统模板，支持在线试用或一键添加到你的个人应用空间';
-      summary.innerHTML =
-        '<strong>' + E(tabLabels[state.tab]) + '（' + list.length + '）</strong>&nbsp; · &nbsp;' +
-        E(spaceDesc) +
-        '&nbsp;&nbsp;<span class="application-summary-counts">企业 ' + entCount + ' / 个人 ' + perCount + ' / 广场 ' + sqCount + '</span>';
+      summary.textContent = spaceDesc;
     }
 
     document.querySelectorAll('.application-tab').forEach(function (tab) {
@@ -383,7 +377,7 @@
           '<span class="application-icon tone-' + E(app.tone || 'blue') + '">' + I(app.icon || 'apps-add-outline', 26) + '</span>' +
           '<div class="application-dialog-heading">' +
             '<h2 id="application-dialog-title">' + E(app.name) + '</h2>' +
-            '<p>' + E(statusLabels[app.status] || '已启用') + ' · ' + E(app.department) + ' · ' + E(app.version) + '</p>' +
+            '<p>' + E(app.catalog === 'square' ? (app.installedToPersonal ? '已添加' : '官方精选') : statusLabels[app.status] || '已启用') + ' · ' + E(app.department) + ' · ' + E(app.version) + '</p>' +
           '</div>' +
           '<button type="button" class="icon-button application-dialog-close" aria-label="关闭详情" data-app-action="dialog-close">' + I('close-outline', 17) + '</button>' +
         '</div>' +
@@ -401,7 +395,7 @@
         '</div>' +
         '<div class="application-dialog-actions">' +
           '<button class="btn" type="button" data-app-action="dialog-close">关闭</button>' +
-          '<button class="btn btn-primary" type="button" data-app-action="' + (draft ? 'continue-app' : 'use-app') + '" data-app-id="' + E(app.id) + '">' + (draft ? '继续搭建' : '打开应用') + '</button>' +
+          '<button class="btn btn-primary" type="button" data-app-action="' + (draft ? 'continue-app' : 'use-app') + '" data-app-id="' + E(app.id) + '">' + (draft ? '继续搭建' : app.catalog === 'square' && !app.installedToPersonal ? '试用应用' : '打开应用') + '</button>' +
         '</div>' +
       '</section>';
     document.body.appendChild(dialog);

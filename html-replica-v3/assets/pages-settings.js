@@ -46,45 +46,89 @@
   }
 
   var navigation = [
-    ['settings-account', 'user-outline', '账号与席位'],
-    ['settings', 'settings-outline', '通用设置（五个零）'],
-    ['settings-memory-ops', 'gauge-outline', '记忆引擎诊断（管理员）'],
-    ['settings-models', 'data-outline', '模型路由（管理员）'],
-    ['settings-plugins', 'personalization-outline', '内置插件（专家）'],
-    ['settings-presets', 'agent-preset-outline', 'Agent 预设（专家）']
+    ['account', 'user-outline', '账号与席位'],
+    ['general', 'settings-outline', '通用设置（五个零）'],
+    ['memory-ops', 'gauge-outline', '记忆引擎诊断（管理员）'],
+    ['models', 'data-outline', '模型路由（管理员）'],
+    ['plugins', 'personalization-outline', '内置插件（专家）'],
+    ['presets', 'agent-preset-outline', '运行模式预设（专家）']
   ];
 
+  var tabTitles = {
+    account: '账号与席位',
+    general: '通用设置',
+    'memory-ops': '记忆引擎诊断',
+    models: '模型路由',
+    plugins: '内置插件',
+    presets: '运行模式预设'
+  };
+
+  function normalizeTab(raw) {
+    var map = {
+      account: 'account',
+      'settings-account': 'account',
+      general: 'general',
+      settings: 'general',
+      'memory-ops': 'memory-ops',
+      'settings-memory-ops': 'memory-ops',
+      models: 'models',
+      'settings-models': 'models',
+      plugins: 'plugins',
+      'settings-plugins': 'plugins',
+      presets: 'presets',
+      'settings-presets': 'presets'
+    };
+    return map[String(raw || '').trim()] || 'general';
+  }
+
+  function currentTabFromUrl() {
+    try {
+      return normalizeTab(new URLSearchParams(window.location.search).get('tab'));
+    } catch (ignoreUrl) {
+      return 'general';
+    }
+  }
+
+  function tabHref(tabKey) {
+    return tabKey === 'general' ? 'settings.html' : ('settings.html?tab=' + encodeURIComponent(tabKey));
+  }
+
+  function renderTabContent(tabKey) {
+    switch (tabKey) {
+      case 'account': return account();
+      case 'memory-ops': return memoryOpsDiagnostics();
+      case 'models': return models();
+      case 'plugins': return plugins();
+      case 'presets': return presetsSection();
+      default: return general();
+    }
+  }
+
   function memoryOpsDiagnostics() {
-    var threshold = preference('vector-threshold', '0.78');
     return '<section class="st-section" aria-label="记忆引擎诊断（管理员）">' +
       '<h2 class="st-section-title st-section-title-large">记忆引擎诊断（管理员与算法运维）</h2>' +
-      '<p class="st-section-intro">面向平台管理员排查多级记忆同步队列、向量检索召回阈值及 Memory Note → Memory Wiki 引用命中率（默认对普通业务人员隐藏，保障“五个零”极简体验）。</p>' +
+      '<p class="st-section-intro">面向平台管理员排查多级记忆同步队列、向量检索召回阈值及记忆条目与企业资料库的引用命中率（默认对普通业务人员隐藏，保障“五个零”极简体验）。</p>' +
       '<div class="v3-pack-four-layers" style="margin-bottom:14px">' +
-        '<div class="v3-layer-box"><strong>L0 原始沉淀同步队列</strong><div style="font-size:20px;font-weight:700;color:var(--v3-emerald)">0 积压 · 正常</div><small style="color:var(--v3-muted)">企微会话存档 / 拾音工牌 / 本地网关入库延迟 180ms</small></div>' +
-        '<div class="v3-layer-box"><strong>知识库两跳引用命中率（P2专项）</strong><div style="font-size:20px;font-weight:700;color:var(--v3-blue)">94.8%</div><small style="color:var(--v3-muted)">商城两段式权限敏感原文外露拦截率：100%（0 泄漏）</small></div>' +
+        '<div class="v3-layer-box"><strong>原始记录归档同步队列</strong><div style="font-size:20px;font-weight:700;color:var(--v3-emerald)">0 积压 · 正常</div><small style="color:var(--v3-muted)">企微会话存档 / 拾音工牌 / 本地网关入库延迟 180ms</small></div>' +
+        '<div class="v3-layer-box"><strong>知识库关联引用命中率</strong><div style="font-size:20px;font-weight:700;color:var(--v3-blue)">94.8%</div><small style="color:var(--v3-muted)">商城两段式权限敏感原文外露拦截率：100%（0 泄漏）</small></div>' +
       '</div>' +
-      row('向量召回相似度阈值', '调整 Memory Note 语义召回下限（默认 0.78，过高可能漏召回，过低易引入无关背景）', selectControl('vector-threshold', '向量召回阈值', [['0.78', '0.78（推荐平衡）'], ['0.85', '0.85（严格精准）'], ['0.70', '0.70（广谱召回）']])) +
+      row('向量召回相似度阈值', '调整记忆条目语义召回下限（默认 0.78，过高可能漏召回，过低易引入无关背景）', selectControl('vector-threshold', '向量召回阈值', [['0.78', '0.78（推荐平衡）'], ['0.85', '0.85（严格精准）'], ['0.70', '0.70（广谱召回）']])) +
       row('两段式权限强制复检门禁', '当知识库标记为「仅限内部推理」时，输出前强制运行字面脱敏校验', switchControl('two-stage-guard', '两段式权限强制复检门禁', true)) +
-      row('记忆熊算法调试控制台', '打开完整的按记忆 ID 追踪、数据库队列排查与场景召回沙盒', '<a class="st-button st-button-primary" href="memory-system.html">打开记忆熊调试台 →</a>') +
+      row('企业记忆与接入数据源', '直接前往统一资料与记忆工作台查看企业记忆全景图谱、待核对条目及渠道接入授权', '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="st-button st-button-primary" href="knowledge.html?tab=memory">打开企业记忆 →</a><a class="st-button" href="knowledge.html?tab=connectors">消息与录音接入</a></div>') +
     '</section>';
   }
 
-  function shell(active, content) {
-    var urlTab = new URLSearchParams(window.location.search).get('tab');
-    if (active === 'settings' && urlTab === 'memory-ops') {
-      active = 'settings-memory-ops';
-      content = memoryOpsDiagnostics();
-    }
+  function shell(activeTab) {
+    var active = normalizeTab(activeTab || currentTabFromUrl());
     return '<div class="dsh-settings" data-settings-page="' + active + '">' +
       '<a href="index.html" class="st-mask" aria-label="关闭设置" data-action="close-settings"></a>' +
       '<section class="st-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">' +
         '<div class="st-nav-title" id="settings-title">设置</div>' +
         '<nav class="st-nav" aria-label="设置分类"><div class="st-nav-list">' + navigation.map(function (item) {
-          var href = item[0] === 'settings-memory-ops' ? 'settings.html?tab=memory-ops' : (item[0] + '.html');
-          return '<a href="' + href + '" class="st-nav-cell' + (item[0] === active ? ' is-active' : '') + '"' + (item[0] === active ? ' aria-current="page"' : '') + '>' + icon(item[1], 16) + '<span>' + item[2] + '</span></a>';
+          return '<a href="' + tabHref(item[0]) + '" data-action="settings-tab" data-tab="' + item[0] + '" class="st-nav-cell' + (item[0] === active ? ' is-active' : '') + '"' + (item[0] === active ? ' aria-current="page"' : '') + '>' + icon(item[1], 16) + '<span>' + item[2] + '</span></a>';
         }).join('') + '</div></nav>' +
         '<div class="st-header"><a href="index.html" class="st-close" aria-label="关闭设置" title="关闭" data-action="close-settings">' + icon('close-outline', 14) + '</a></div>' +
-        '<div class="st-options">' + content + '</div>' +
+        '<div class="st-options">' + renderTabContent(active) + '</div>' +
       '</section>' + shortcutsDialog() + presetDialog() + loginDialog() +
     '</div>';
   }
@@ -153,7 +197,7 @@
         '<label class="st-field" data-model-custom hidden><span class="st-field-label">模型 ID</span><input class="st-input" name="model-id" aria-label="模型 ID" placeholder="例如：my-model"></label>' +
         '<div class="st-editor-footer">' + button('取消', 'model-add-cancel') + button('保存', 'model-add-save', '', 'st-button-primary') + '</div>' +
       '</form>' +
-      '<a href="settings-account.html" class="st-model-account">' + icon('user-outline', 15) + '<span>使用 Super Bear 账号</span>' + icon('chevron-right-outline', 13) + '</a>' +
+      '<a href="settings.html?tab=account" class="st-model-account" data-action="settings-tab" data-tab="account">' + icon('user-outline', 15) + '<span>使用 Super Bear 账号</span>' + icon('chevron-right-outline', 13) + '</a>' +
     '</section>';
   }
 
@@ -174,7 +218,7 @@
   function plugins() {
     return '<section class="st-section st-inventory"><h2 class="st-section-title st-section-title-large">内置插件</h2><p class="st-section-intro">查看内置部署的插件列表</p>' +
       '<label class="st-search">' + icon('search-outline', 16) + '<input type="search" placeholder="搜索插件" aria-label="搜索插件" data-search="plugin-inventory"></label>' +
-      '<p class="st-demo-note">内置插件列表示例</p>' +
+      '<p class="st-demo-note">已安装的插件与协作能力</p>' +
       '<div class="st-inventory-group"><div class="st-group-head"><div><h3>会话插件</h3><p>由 Agent 预设按会话组成</p></div>' + selectControl('inventory-preset', '选择要查看的 Agent 预设', [['standard', '标准模式（默认）'], ['ptc', 'PTC 模式'], ['minimal', '极简模式'], ['cordis', '创造模式']]) + '</div><div class="st-inventory-grid">' + inventory.filter(function (plugin) { return plugin[3] === 'session'; }).map(inventoryCard).join('') + '</div></div>' +
       '<div class="st-inventory-group"><div class="st-group-head"><div><h3>全局插件</h3><p>系统与所有会话共用</p></div></div><div class="st-inventory-grid">' + inventory.filter(function (plugin) { return plugin[3] === 'global'; }).map(inventoryCard).join('') + '</div></div>' +
       '<p class="st-search-empty" hidden>没有匹配的插件。</p>' +
@@ -218,7 +262,7 @@
     return '<div class="st-suboverlay" id="preset-dialog" hidden><button type="button" class="st-submask" data-action="close-settings-overlay" data-target="preset-dialog" aria-label="关闭配置"></button><section class="st-reader-dialog" role="dialog" aria-modal="true" aria-labelledby="preset-dialog-title"><header><h2 id="preset-dialog-title">标准模式</h2><button type="button" class="st-close" data-action="close-settings-overlay" data-target="preset-dialog" aria-label="关闭">' + icon('close-outline', 14) + '</button></header><div class="st-reader-body" data-preset-content></div></section></div>';
   }
   function loginDialog() {
-    return '<div class="st-suboverlay" id="login-dialog" hidden><button type="button" class="st-submask" data-action="close-settings-overlay" data-target="login-dialog" aria-label="关闭登录"></button><section class="st-login-dialog" role="dialog" aria-modal="true" aria-labelledby="login-dialog-title"><button type="button" class="st-close" data-action="close-settings-overlay" data-target="login-dialog" aria-label="关闭">' + icon('close-outline', 14) + '</button><div class="st-login-logo">' + window.DSH.fish(42) + '</div><h2 id="login-dialog-title">开始使用</h2><p>登录 Super Bear 账号，或添加 API Key，即可开始使用。你的项目和文件保存在本地。</p><div class="st-login-actions">' + button('登录 Super Bear 账号', 'account-login-demo', '', 'st-button-primary') + '<a href="settings-models.html" class="st-button">添加 API Key</a></div><small>此页面为本地界面演示</small></section></div>';
+    return '<div class="st-suboverlay" id="login-dialog" hidden><button type="button" class="st-submask" data-action="close-settings-overlay" data-target="login-dialog" aria-label="关闭登录"></button><section class="st-login-dialog" role="dialog" aria-modal="true" aria-labelledby="login-dialog-title"><button type="button" class="st-close" data-action="close-settings-overlay" data-target="login-dialog" aria-label="关闭">' + icon('close-outline', 14) + '</button><div class="st-login-logo">' + window.DSH.fish(42) + '</div><h2 id="login-dialog-title">开始使用</h2><p>登录 Super Bear 账号，或添加 API Key，即可开始使用。你的项目和文件保存在本地。</p><div class="st-login-actions">' + button('登录 Super Bear 账号', 'account-login-demo', '', 'st-button-primary') + '<a href="settings.html?tab=models" class="st-button" data-action="settings-tab" data-tab="models">添加 API Key</a></div><small>此页面为本地界面演示</small></section></div>';
   }
 
   var presetGuide = {
@@ -529,11 +573,46 @@
     toast('已恢复默认快捷键');
   }
 
+  function switchSettingsTab(tabKey, pushHistory) {
+    var settings = document.querySelector('.dsh-settings');
+    if (!settings) return false;
+    var active = normalizeTab(tabKey);
+    var openOverlayEl = settings.querySelector('.st-suboverlay:not([hidden])');
+    if (openOverlayEl) closeOverlay(openOverlayEl.id, false);
+    settings.setAttribute('data-settings-page', active);
+    settings.querySelectorAll('.st-nav-cell').forEach(function (cell) {
+      var match = cell.getAttribute('data-tab') === active;
+      cell.classList.toggle('is-active', match);
+      if (match) cell.setAttribute('aria-current', 'page');
+      else cell.removeAttribute('aria-current');
+    });
+    var optionsEl = settings.querySelector('.st-options');
+    if (optionsEl) {
+      optionsEl.innerHTML = renderTabContent(active);
+      optionsEl.scrollTop = 0;
+      optionsEl.querySelectorAll('input[data-setting]').forEach(function (input) {
+        input.value = preference(input.getAttribute('data-setting'), '');
+      });
+    }
+    document.title = (tabTitles[active] || '通用设置') + ' · mem-loop';
+    if (pushHistory !== false) {
+      try { history.pushState({ settingsTab: active }, '', tabHref(active)); } catch (ignoreSettingsHistory) {}
+    }
+    return true;
+  }
+
   function handleClick(event) {
     if (!event.target || typeof event.target.closest !== 'function') return;
     var button = event.target.closest('[data-action]');
     if (!button || !button.closest('.dsh-settings')) return;
     var action = button.getAttribute('data-action');
+    if (action === 'settings-tab') {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      switchSettingsTab(button.getAttribute('data-tab'), true);
+      return;
+    }
     if (action !== 'theme') event.stopPropagation();
     var value = button.getAttribute('data-value');
     var target = button.getAttribute('data-target');
@@ -727,20 +806,23 @@
       document.addEventListener('change', handleChange);
       document.addEventListener('input', handleInput);
       document.addEventListener('keydown', handleKeydown);
+      window.addEventListener('popstate', function () {
+        if (document.querySelector('.dsh-settings')) {
+          switchSettingsTab(currentTabFromUrl(), false);
+        }
+      });
     }
     if (settings.getAttribute('data-bound') === 'true') return;
     settings.setAttribute('data-bound', 'true');
     var frame = document.getElementById('app-frame');
     if (frame) frame.inert = true;
     settings.querySelectorAll('input[data-setting]').forEach(function (input) { input.value = preference(input.getAttribute('data-setting'), ''); });
+    var activeTab = normalizeTab(settings.getAttribute('data-settings-page'));
+    document.title = (tabTitles[activeTab] || '通用设置') + ' · mem-loop';
     if (new URLSearchParams(location.search).get('overlay') === 'shortcuts') openOverlay('shortcuts-dialog');
     else focusLater(settings.querySelector('.st-header .st-close'));
   }
 
-  pages.settings = { title: '通用设置', settings: true, render: function () { return shell('settings', general()); } };
-  pages['settings-models'] = { title: '模型', settings: true, render: function () { return shell('settings-models', models()); } };
-  pages['settings-plugins'] = { title: '内置插件', settings: true, render: function () { return shell('settings-plugins', plugins()); } };
-  pages['settings-presets'] = { title: 'Agent 预设', settings: true, render: function () { return shell('settings-presets', presetsSection()); } };
-  pages['settings-account'] = { title: '账号与余额', settings: true, render: function () { return shell('settings-account', account()); } };
-  window.DSH_SETTINGS = { presets: presets, shortcutsDialog: shortcutsDialog, initWith: bindInteractions, bind: bindInteractions };
+  pages.settings = { title: '通用设置', settings: true, render: function () { return shell(currentTabFromUrl()); } };
+  window.DSH_SETTINGS = { presets: presets, shortcutsDialog: shortcutsDialog, initWith: bindInteractions, bind: bindInteractions, switchTab: switchSettingsTab };
 }());

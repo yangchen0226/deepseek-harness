@@ -21,7 +21,7 @@
       content: '先说明结论，随后列出主要风险与下一步行动',
       quote: '先把结论说清楚，再告诉我风险和下一步。',
       source: '项目复盘会话',
-      sourceTime: '11月27日 10:20',
+      sourceTime: '2026-11-27 10:20',
       dateLabel: '今天 10:20',
       hits: 18,
       project: '跨工作区',
@@ -38,8 +38,8 @@
       content: '负责企业 AI 产品设计，主要协作对象为研发和运营',
       quote: '我主要负责企业 AI 产品设计，日常和研发、运营一起推进项目。',
       source: '个人介绍',
-      sourceTime: '11月20日 14:15',
-      dateLabel: '11月20日',
+      sourceTime: '2026-11-20 14:15',
+      dateLabel: '2026-11-20',
       hits: 12,
       project: '跨工作区',
       scopeNote: '仅用于本人发起的任务',
@@ -56,8 +56,8 @@
       quote: '推荐理由都要附上简历里的原文依据，没写清楚的标成待核实。',
       source: '招聘复盘',
       doc: 'jd',
-      sourceTime: '11月25日 16:40',
-      dateLabel: '11月25日',
+      sourceTime: '2026-11-25 16:40',
+      dateLabel: '2026-11-25',
       hits: 9,
       project: '适用于招聘项目',
       scopeNote: '仅在招聘相关工作区与任务中生效',
@@ -74,7 +74,7 @@
       quote: '每次周会整理行动项，记得把负责人和截止日期都列清楚。',
       source: '周会复盘',
       doc: 'minutes',
-      sourceTime: '11月27日 09:48',
+      sourceTime: '2026-11-27 09:48',
       dateLabel: '今天 09:48',
       hits: 0,
       project: '跨工作区',
@@ -91,7 +91,7 @@
       content: '发现两次不同表述，请选择当前适用规则',
       quote: '内部例会用简版三点结论；月度经营复盘需要附完整指标明细。',
       source: '2 次会话',
-      sourceTime: '11月26日 17:30',
+      sourceTime: '2026-11-26 17:30',
       dateLabel: '昨天 17:30',
       hits: 4,
       project: '跨工作区',
@@ -99,9 +99,9 @@
       allowedAgents: ['Super Bear', '文档助手'],
       conflicts: [
         { key: 'concise', label: '表述 A（最近）', text: '周报控制在 3 条核心进展与风险，不贴原始长表', meta: '部门周会会话 · 昨天 17:30' },
-        { key: 'detailed', label: '表述 B（较早）', text: '周报需附完整数据表与各项目阶段明细', meta: '经营复盘会话 · 11月19日 18:10' }
+        { key: 'detailed', label: '表述 B（较早）', text: '周报需附完整数据表与各项目阶段明细', meta: '经营复盘会话 · 2026-11-19 18:10' }
       ],
-      lastUsed: { time: '11月22日 17:50', summary: '文档助手用于「产品团队周报汇总」' }
+      lastUsed: { time: '2026-11-22 17:50', summary: '文档助手用于「产品团队周报汇总」' }
     },
     {
       id: 'gm-6',
@@ -114,8 +114,8 @@
       quote: '涉及员工年假具体天数时，先核对工龄与剩余额度，助手不直接作最终判断。',
       source: '员工休假管理办法',
       doc: 'leave',
-      sourceTime: '11月24日 11:00',
-      dateLabel: '11月24日',
+      sourceTime: '2026-11-24 11:00',
+      dateLabel: '2026-11-24',
       hits: 6,
       project: '适用于人事制度答复',
       scopeNote: '来源文档变更，核对后恢复调用',
@@ -132,7 +132,7 @@
       quote: '面试评价统一按项目经历、判断依据、待核实问题三块写，方便横向对比。',
       source: '招聘复盘会话',
       doc: 'jd',
-      sourceTime: '11月27日 09:15',
+      sourceTime: '2026-11-27 09:15',
       dateLabel: '今天 09:15',
       hits: 0,
       project: '适用于招聘项目',
@@ -173,8 +173,8 @@
     { id: 'log-1', kind: '召回', time: '今天 10:40', memoryId: 'gm-1', memoryTitle: '汇报先给结论，再列风险与行动', detail: '文档助手在「产品方案汇报」中调用该记忆生成结构化结论摘要', workbenchUrl: 'workbench.html' },
     { id: 'log-2', kind: '召回', time: '今天 10:40', memoryId: 'gm-3', memoryTitle: '招聘初筛要保留原文依据', detail: '招聘助理在「产品经理简历初筛」中附上了候选人简历原文出处', workbenchUrl: 'workbench.html' },
     { id: 'log-3', kind: '新增', time: '今天 09:48', memoryId: 'gm-4', memoryTitle: '会议行动项写明负责人和期限', detail: '从「周会复盘」自动提取为待确认记忆，确认前不会自动调用' },
-    { id: 'log-4', kind: '修正', time: '昨天 17:30', memoryId: 'gm-5', memoryTitle: '周报使用简版还是详细版', detail: '检测到与 11月19日表述不一致，已标记为「需核对」等待确认适用场景' },
-    { id: 'log-5', kind: '授权', time: '11月25日 16:45', memoryId: 'gm-3', memoryTitle: '招聘初筛要保留原文依据', detail: '允许「招聘助理」在本人发起的招聘项目任务中调用；记忆本身仍保持个人私有' }
+    { id: 'log-4', kind: '修正', time: '昨天 17:30', memoryId: 'gm-5', memoryTitle: '周报使用简版还是详细版', detail: '检测到与 2026-11-19表述不一致，已标记为「需核对」等待确认适用场景' },
+    { id: 'log-5', kind: '授权', time: '2026-11-25 16:45', memoryId: 'gm-3', memoryTitle: '招聘初筛要保留原文依据', detail: '允许「招聘助理」在本人发起的招聘项目任务中调用；记忆本身仍保持个人私有' }
   ];
 
   function loadStore() {
@@ -183,7 +183,7 @@
       added: [],
       forgotten: [],
       sharedRecords: [
-        { id: 'share-init-1', memoryId: 'gm-3', title: '招聘初筛要保留原文依据', kind: '项目约定', targetScope: 'department', targetLabel: '人事行政部', sharedAt: '11月25日 17:00', revoked: false }
+        { id: 'share-init-1', memoryId: 'gm-3', title: '招聘初筛要保留原文依据', kind: '项目约定', targetScope: 'department', targetLabel: '人事行政部', sharedAt: '2026-11-25 17:00', revoked: false }
       ],
       agentGlobalAllow: {
         'Super Bear': true,
@@ -905,9 +905,8 @@
         (isLib
           ? ('<span class="gm2-bar-sep" aria-hidden="true"></span>' +
              '<div class="gm2-inline-status-filters" role="group" aria-label="核对状态筛选">' +
-               '<button type="button" class="gm2-inline-stat-btn' + (uiState.statusFilter === 'all' ? ' is-active' : '') + '" data-gm2-action="status-filter" data-filter="all">全部 ' + all.length + '</button>' +
-               '<span class="gm2-inline-dot-sep" aria-hidden="true">·</span>' +
-               '<button type="button" class="gm2-inline-stat-btn' + (uiState.statusFilter === 'review' ? ' is-active' : '') + '" data-gm2-action="status-filter" data-filter="review"><span class="gm2-dot gm2-dot-pending"></span>待核对 ' + reviewCount + '</button>' +
+               '<button type="button" class="gm2-inline-stat-btn' + (uiState.statusFilter === 'all' ? ' is-active' : '') + '" data-gm2-action="status-filter" data-filter="all" aria-pressed="' + (uiState.statusFilter === 'all') + '">全部 <span class="gm2-filter-count">' + all.length + '</span></button>' +
+               '<button type="button" class="gm2-inline-stat-btn' + (uiState.statusFilter === 'review' ? ' is-active' : '') + '" data-gm2-action="status-filter" data-filter="review" aria-pressed="' + (uiState.statusFilter === 'review') + '">待核对 <span class="gm2-filter-count">' + reviewCount + '</span></button>' +
              '</div>')
           : '') +
         '<div class="gm2-bar-right">' +
@@ -1030,7 +1029,7 @@
       '<button type="button" role="menuitem" class="menu-item" data-gm2-action="share-item" data-id="' + E(item.id) + '">' + I('share-outline', 15) + '<span>授权分享至部门/企业…</span></button>' +
       '<button type="button" role="menuitem" class="menu-item" data-gm2-action="toggle-pause" data-id="' + E(item.id) + '">' + I(paused ? 'play-outline' : 'pause-outline', 15) + '<span>' + (paused ? '恢复使用' : '暂停使用') + '</span></button>' +
       '<div class="menu-separator"></div>' +
-      '<button type="button" role="menuitem" class="menu-item" data-gm2-action="forget-item" data-id="' + E(item.id) + '">' + I('archive-off-outline', 15) + '<span>遗忘这条记忆…</span></button>';
+      '<button type="button" role="menuitem" class="menu-item gm2-danger-action" data-gm2-action="forget-item" data-id="' + E(item.id) + '">' + I('archive-off-outline', 15) + '<span>遗忘这条记忆…</span></button>';
     document.body.appendChild(menu);
     rowPopup = menu;
     var rect = trigger.getBoundingClientRect();
@@ -1125,7 +1124,7 @@
       'gm-3': { agent: '招聘助理', proposal: 'v1.2 → v1.3 进化提案（简历未写明经历统一标待核实）', trait: '结果核对与边界 · 保留结果出处' },
       'gm-8': { agent: '招聘助理', proposal: 'v1.2 → v1.3 进化提案（候选人近三年完整项目闭环加权）', trait: '工作背景与重点 · 招聘初筛重点' },
       'gm-2': { agent: '会议秘书', proposal: 'v1.1 → v1.2 进化提案（纪要行动项缺失负责人自动挂起追问）', trait: '工作背景与重点 · 会议行动项规范' },
-      'gm-7': { agent: '商城售后助手', proposal: 'v1.1 → v1.2 进化提案（公开参数直引 + 内部底线物理脱敏）', trait: '结果核对与边界 · 两段式权限边界' }
+      'gm-7': { agent: '商城售后助手', proposal: 'v1.1 → v1.2 进化提案（公开参数直引 + 内部底线敏感字段脱敏）', trait: '结果核对与边界 · 两段式权限边界' }
     };
     var impact = evolutionImpactMap[item.id] || {
       agent: (item.allowedAgents && item.allowedAgents[0]) || '数字同事',
@@ -1140,14 +1139,14 @@
         '<ul class="km-impact-list">' +
           '<li><strong>受影响的数字同事进化提案：</strong>' + E(impact.agent) + ' · ' + E(impact.proposal) + '（<a href="agents.html?tab=report" style="color:#b45309;text-decoration:underline">查看进化日报 ↗</a>）</li>' +
           '<li><strong>受影响的协作画像维度：</strong>' + E(impact.trait) + '（将从画像依据链中移除）</li>' +
-          (wikiRef ? '<li><strong>两跳资料库关联解除：</strong>不再通过此记忆自动指向《' + E(wikiRef.docTitle) + '》，但不会删除企业资料库中的原始文档</li>' : '<li><strong>历史成果保留：</strong>不会删除知识中心原始文档或已归档的历史业务交付物</li>') +
+          (wikiRef ? '<li><strong>关联资料库关联解除：</strong>不再通过此记忆自动指向《' + E(wikiRef.docTitle) + '》，但不会删除企业资料库中的原始文档</li>' : '<li><strong>历史成果保留：</strong>不会删除知识中心原始文档或已归档的历史业务交付物</li>') +
         '</ul>' +
       '</div>' +
       '<div class="wb-review-box" style="margin-top:10px"><ul>' +
         '<li>立即停止所有数字同事（' + E((item.allowedAgents || ['Super Bear']).join('、')) + '）在后续任务中召回该记忆</li>' +
         '<li>本次遗忘操作会记入「使用记录 · 修正」审计日志</li>' +
       '</ul></div>',
-      UI.button('取消', 'close-dialog') + '<button type="button" class="btn wb-primary" data-gm2-action="confirm-forget" data-id="' + E(item.id) + '">确认遗忘并解除引用</button>'
+      UI.button('取消', 'close-dialog') + '<button type="button" class="btn gm2-danger-action" data-gm2-action="confirm-forget" data-id="' + E(item.id) + '">确认遗忘并解除引用</button>'
     );
   }
 
@@ -1158,14 +1157,14 @@
     if (doc && wikiRef) {
       var jumpHref = 'knowledge.html?library=' + encodeURIComponent(wikiRef.library) + '&doc=' + encodeURIComponent(wikiRef.docTitle);
       UI.open(
-        '两跳引用原文 · ' + wikiRef.docTitle,
+        '关联引用原文 · ' + wikiRef.docTitle,
         '<div class="wb-source-meta">' +
           UI.tag('企业资料库文档') +
           '<span>' + E(doc.date) + '</span>' +
           '<span>' + I('shield-outline', 13) + E(wikiRef.library + ' · ' + wikiRef.permLabel) + '</span>' +
         '</div>' +
         '<article class="wb-document">' + doc.paragraphs.map(function (p) { return '<p>' + E(p) + '</p>'; }).join('') + '</article>' +
-        '<p class="wb-note">两跳引用机制：数字同事先命中长期记忆「' + E(item.title) + '」，再调取企业资料库中的上述受控条款。</p>',
+        '<p class="wb-note">关联引用机制：数字同事先命中长期记忆「' + E(item.title) + '」，再调取企业资料库中的上述受控条款。</p>',
         UI.button('关闭', 'close-dialog') + '<a class="btn wb-primary" href="' + E(jumpHref) + '">在企业资料库中打开完整文档 ↗</a>'
       );
       return;
@@ -1173,13 +1172,13 @@
     UI.open(
       '原始依据 · ' + item.source,
       '<div class="wb-source-meta">' +
-        UI.tag(item.source.indexOf('L0') >= 0 ? 'L0 原始沉淀出处' : '会话出处') +
+        UI.tag(item.source.indexOf('原始记录') >= 0 ? '原始记录归档出处' : '会话出处') +
         '<span>' + E(item.sourceTime || item.dateLabel) + '</span>' +
         '<span>' + I('shield-outline', 13) + '仅自己可见</span>' +
       '</div>' +
       '<article class="wb-document"><p>“' + E(item.quote || item.content) + '”</p></article>' +
-      '<p class="wb-note">长期记忆仅保存背景摘要与出处索引，原始记录保存在 L0 统一沉淀层或对应工作区会话中</p>',
-      UI.button('关闭', 'close-dialog') + (item.source.indexOf('L0') >= 0 ? '<a class="btn wb-primary" href="connectors.html">前往 L0 原始沉淀查看原件 ↗</a>' : '')
+      '<p class="wb-note">长期记忆仅保存背景摘要与出处索引，原始记录保存在 原始记录归档或对应工作区会话中</p>',
+      UI.button('关闭', 'close-dialog') + (item.source.indexOf('原始记录') >= 0 ? '<a class="btn wb-primary" href="connectors.html">前往 原始记录归档查看原件 ↗</a>' : '')
     );
   }
 

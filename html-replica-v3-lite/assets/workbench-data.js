@@ -2,11 +2,11 @@
   'use strict';
   var D = window.DSH;
   var key = 'dsh-replica.workbench.v2';
-  var defaults = { decisions: {}, assignments: {}, feedback: false, added: [], edits: {}, shared: {}, accepted: [], activity: [], builtinAdded: [], customAgents: [], evolutions: {}, reportPush: {}, paused: {} };
+  var defaults = { decisions: {}, assignments: {}, feedback: false, added: [], edits: {}, shared: {}, accepted: [], activity: [], builtinAdded: [], customAgents: [], customTasks: [], evolutions: {}, reportPush: {}, paused: {} };
   var saved;
   try { saved = JSON.parse(D.read(key, '{}')); } catch (error) { saved = {}; }
   saved = Object.assign({}, defaults, saved && typeof saved === 'object' ? saved : {});
-  ['added', 'accepted', 'activity', 'builtinAdded', 'customAgents'].forEach(function (name) { if (!Array.isArray(saved[name])) saved[name] = []; });
+  ['added', 'accepted', 'activity', 'builtinAdded', 'customAgents', 'customTasks'].forEach(function (name) { if (!Array.isArray(saved[name])) saved[name] = []; });
   ['decisions', 'assignments', 'edits', 'shared', 'evolutions', 'reportPush', 'paused'].forEach(function (name) { if (!saved[name] || typeof saved[name] !== 'object' || Array.isArray(saved[name])) saved[name] = {}; });
 
   function commit(change) {
@@ -18,8 +18,14 @@
       return false;
     }
     saved = next;
+    D.save('dsh-replica.pending-confirmations', String(allTasks().filter(function (task) { return task.status === 'review'; }).length));
+    window.dispatchEvent(new Event('workbench-data-change'));
     return true;
   }
+  window.addEventListener('storage', function () {
+    try { saved = Object.assign({}, defaults, JSON.parse(D.read(key, '{}'))); } catch (error) { return; }
+    window.dispatchEvent(new Event('workbench-data-change'));
+  });
   function log(next, title, detail) { next.activity.unshift({ id: 'event-' + Date.now(), title: title, detail: detail, time: new Date().toISOString() }); }
   var agents = [
     { id: 'recruiter', packId: 'pack-hr-recruit', level: 'L3', summary: '按岗位要求初筛简历，列明评分与原文依据', example: '初筛这批产品岗简历，列出推荐名单', deliverable: '候选人评估看板 · 钉钉初筛卡', artwork: 'data', prompt: '我们是 200 人企业的人事团队，请帮我按高级产品经理岗位要求初筛简历，附上原文依据并生成待确认名单', name: '招聘助理', icon: 'users-outline', scope: '人事行政部', status: 'review', description: '按岗位评分 SOP 初筛简历，保留原文出处，把推荐名单交给你确认', skills: ['简历初筛', '原文溯源', '面试推荐'], source: '企业自建', measure: '本周初筛 86 份', statLabel: '本周初筛', statNum: '86', statUnit: '份', version: 'v1.2' },
@@ -119,26 +125,26 @@
     { id: 'meeting-run', title: '从今日会议录音提炼跨部门例会纪要', agent: 'secretary', status: 'running', summary: '整理拍板决议与行动项清单', step: 1, steps: ['归档原始会议录音', '提取拍板决议与行动项', '生成待办提醒草稿'], time: '今天 10:32', icon: 'checklist-outline' }
   ];
   var deliveries = [
-    { id: 'recruit-report', title: '整理本周招聘进展', agent: 'recruiter', artifact: '招聘进展报告', count: '1 份', time: '今天 09:30', day: '2026-11-26', icon: 'deliver-doc', summary: '已汇总 3 个在招岗位的招聘漏斗、面试进展和后续安排', result: { heading: '本周招聘进展 · 示例', points: ['招聘漏斗：本周收到 86 份简历，完成初筛 68 份，安排 12 场面试。', '产品经理：完成 36 份简历初筛；面试名单在独立审核任务中确认。', '客服与运营：已分别归档初筛记录和候选人对比，面试反馈按岗位汇总。', '后续安排：招聘负责人周宁于 11 月 27 日复核各岗位面试排期，保持每周更新。'] } },
+    { id: 'recruit-report', title: '整理本周招聘进展', agent: 'recruiter', artifact: '招聘进展报告', count: '1 份', time: '今天 09:30', day: '2026-11-26', icon: 'deliver-doc', summary: '已汇总 3 个在招岗位的招聘漏斗、面试进展和后续安排', result: { heading: '本周招聘进展', points: ['招聘漏斗：本周收到 86 份简历，完成初筛 68 份，安排 12 场面试。', '产品经理：完成 36 份简历初筛；面试名单在独立审核任务中确认。', '客服与运营：已分别归档初筛记录和候选人对比，面试反馈按岗位汇总。', '后续安排：招聘负责人周宁于 11 月 27 日复核各岗位面试排期，保持每周更新。'] } },
     { id: 'policy-answer', title: '解答员工假期问题', agent: 'policy', artifact: '制度答复', count: '附 2 处引用', time: '今天 09:18', day: '2026-11-26', icon: 'link-outline' },
     { id: 'onboarding-list', title: '生成入职准备清单', agent: 'onboarding', artifact: '入职准备清单', count: '8 项', time: '昨天 17:20', day: '2026-11-25', icon: 'checklist-outline' }
   ];
   [
-    { id: 'delivery-0', title: '整理客服岗位初筛记录', agent: 'recruiter', artifact: '客服岗位初筛记录', summary: '已整理 18 份客服简历，归档 4 位建议进入沟通环节的候选人记录', result: { heading: '客服岗位初筛 · 示例', points: ['筛选范围：18 份客服岗位简历，重点核对服务经验、问题处理能力与排班匹配度。', '周可 · 88 分：有 2 年电商客服经验，售后工单处理案例完整。', '林雨 · 85 分：有在线咨询经验，能够清楚说明客诉分级与转交流程。', '孟安 · 82 分、沈禾 · 80 分：分别具备门店服务和热线服务经验，排班意向已记录。', '归档说明：以上均为虚构候选人；本次交付为初筛记录，后续面试由招聘负责人安排。'] } },
-    { id: 'delivery-1', title: '汇总面试官反馈', agent: 'recruiter', artifact: '面试反馈摘要', summary: '已合并 3 位面试官的反馈，按岗位能力整理共识与分歧', result: { heading: '面试反馈摘要 · 示例', points: ['反馈范围：产品经理一面，3 位面试官的独立记录已汇总。', '共同结论：候选人的需求拆解和沟通表达达到一面预期，案例描述有明确背景。', '意见分歧：技术协作深度评价不一，已在二面提纲中单列追问问题。', '归档结果：反馈摘要与二面提纲已交付招聘负责人周宁；本记录不包含录用决定。'] } },
-    { id: 'delivery-2', title: '整理设计评审纪要', agent: 'secretary', artifact: '设计评审纪要', summary: '已归档客户看板评审的 3 项设计结论和 2 项跟进行动', result: { heading: '客户看板设计评审 · 示例', points: ['评审结论：统一筛选入口，默认展示本月数据；空状态增加创建指引，关键数据保留来源说明。', '行动 1：陈晨负责更新交互稿，截止 2026-11-27。', '行动 2：林晓负责核对指标口径，截止 2026-11-28。', '归档结果：设计结论、行动负责人和截止日期均已写入纪要，供下一轮评审核对。'] } },
-    { id: 'delivery-3', title: '生成访客接待制度指引', agent: 'policy', artifact: '访客接待制度指引', summary: '已整理预约、身份核验、陪同和离场的接待流程', result: { heading: '访客接待制度指引 · 示例', points: ['来访前：接待人登记来访单位、人数、访问时间与接待区域，将预约信息同步前台。', '到访时：前台核对预约与身份信息，发放访客证，并通知接待人到场。', '访问中：由接待人陪同进入预约区域，涉及受限区域时另行履行审批。', '离场时：前台回收访客证并记录离场时间；临时变更由接待人同步更新。'] } },
-    { id: 'delivery-4', title: '核对新员工设备需求', agent: 'onboarding', artifact: '设备需求核对单', summary: '已核对 2 位新员工的电脑、外设和账号需求，并整理交接安排', source: 'onboard', result: { heading: '新员工设备需求 · 示例', points: ['产品岗：笔记本电脑 1 台、显示器 1 台、键鼠 1 套，已与岗位需求核对。', '运营岗：笔记本电脑 1 台、键鼠 1 套，办公软件与业务账号范围已列明。', '交接安排：IT 同事许行于 11 月 27 日准备设备；行政同事周宁在到岗当天协助领取。', '归档结果：设备型号、数量与领取安排已形成核对单，本次未执行采购或自动开通权限。'] } },
-    { id: 'delivery-5', title: '整理员工制度问答', agent: 'policy', artifact: '员工制度问答汇编', summary: '已整理年假资格、申请路径和余额核对 3 类常见问题，并保留制度出处', source: 'leave', result: { heading: '员工制度问答 · 示例', points: ['年假资格：根据员工累计工作年限及公司现行制度确定资格与天数。', '申请路径：员工提交申请，由直属负责人确认工作安排后审批。', '余额核对：个案答复先核对累计工作年限与剩余假期，再由人事确认具体可休天数。', '归档结果：3 类问答均附现行休假办法出处，作为通用查询参考。'] } },
-    { id: 'delivery-6', title: '汇总会议行动项', agent: 'secretary', artifact: '会议行动清单', summary: '已汇总 4 项跨团队行动，负责人、截止日期与进展均已记录', result: { heading: '会议行动清单 · 示例', points: ['更新需求清单：林晓负责，截止 2026-11-27，已确认范围。', '补充验收用例：陈晨负责，截止 2026-11-28，执行中。', '确认培训名单：周宁负责，截止 2026-11-27，已完成。', '发布周度进展：林晓负责，截止 2026-11-30，按计划推进。'] } },
-    { id: 'delivery-7', title: '生成入职第一周安排', agent: 'onboarding', artifact: '入职首周计划', summary: '已形成从入职接待到周度回顾的 5 天安排，并明确每天的协作人', source: 'onboard', result: { heading: '入职第一周安排 · 示例', points: ['周一：行政周宁协助完成接待、设备领取与账号申请，直属负责人介绍岗位目标。', '周二至周三：导师林晓带领新人熟悉业务流程和现有项目，完成一项练习任务。', '周四：参与团队例会，与相关部门建立协作联系，了解需求和交付方式。', '周五：直属负责人组织首周回顾，确认下周目标，记录需要继续支持的事项。'] } },
-    { id: 'delivery-8', title: '整理运营岗位候选人', agent: 'recruiter', artifact: '运营岗位候选人对比', summary: '已从 15 份运营简历中整理 2 位重点候选人的能力对比', result: { heading: '运营岗位候选人对比 · 示例', points: ['筛选重点：内容策划、活动执行、数据复盘与跨团队协作。', '秦禾 · 89 分：有从策划到复盘的完整活动经验，能结合转化数据解释调整。', '苏澄 · 84 分：擅长内容选题与渠道协同，有持续维护内容日历的经验。', '归档说明：候选人均为虚构示例；对比结果与各自的面试问题已交付招聘负责人。'] } },
-    { id: 'delivery-9', title: '整理项目协调会议纪要', agent: 'secretary', artifact: '项目协调会议纪要', summary: '已记录上线范围、跨部门依赖和 2 项协调行动', result: { heading: '项目协调会议纪要 · 示例', points: ['会议结论：本轮上线范围以已确认需求清单为准，新增需求进入下一轮评估。', '产品对接：林晓于 2026-11-27 前同步接口字段与验收口径。', '设计对接：陈晨于 2026-11-28 前交付异常状态页面，研发并行补充联调用例。', '协作安排：次日例会核对接口与设计交付进度，纪要已同步项目成员。'] } },
-    { id: 'delivery-10', title: '整理项目复盘纪要', agent: 'secretary', artifact: '项目复盘纪要', summary: '已归档本轮项目复盘的 2 项经验和 2 项改进行动', result: { heading: '项目复盘纪要 · 示例', points: ['保留做法：上线前统一验收口径，关键接口保留联调记录。', '改进重点：需求变更集中登记，跨部门依赖在排期前明确。', '行动 1：林晓于 2026-11-27 前更新需求变更模板。', '行动 2：陈晨于 2026-11-28 前补充异常状态检查表，供下轮项目复用。'] } },
-    { id: 'delivery-11', title: '汇总试用期提醒', agent: 'onboarding', artifact: '试用期跟进清单', summary: '已整理 2 位员工的阶段回顾时间与直属负责人跟进安排', result: { heading: '试用期跟进清单 · 示例', points: ['员工 A：12 月 1 日进行阶段回顾，由直属负责人林晓确认岗位目标进展。', '员工 B：12 月 4 日进行阶段回顾，由直属负责人周宁收集导师反馈。', '沟通准备：已列出目标进度、培训支持与协作反馈 3 类沟通要点。', '归档说明：以上为匿名示例；清单仅提供跟进安排，转正决定由有权限的负责人完成。'] } },
-    { id: 'delivery-12', title: '整理员工制度答复反馈', agent: 'policy', artifact: '制度答复反馈摘要', summary: '已汇总 6 条年假查询反馈，并提炼 2 项答复改进建议', source: 'leave', result: { heading: '员工制度答复反馈 · 示例', points: ['反馈范围：6 条年假查询反馈，其中 4 条评价出处清楚，2 条希望申请步骤更明确。', '改进建议 1：先给申请路径，再分别解释资格与具体天数的核对方式。', '改进建议 2：涉及个案时提醒核对累计工作年限与剩余假期，避免直接推断可休天数。', '归档结果：反馈摘要已交付制度负责人，本次未修改任何生效制度。'] } }
+    { id: 'delivery-0', title: '整理客服岗位初筛记录', agent: 'recruiter', artifact: '客服岗位初筛记录', summary: '已整理 18 份客服简历，归档 4 位建议进入沟通环节的候选人记录', result: { heading: '客服岗位初筛', points: ['筛选范围：18 份客服岗位简历，重点核对服务经验、问题处理能力与排班匹配度。', '周可 · 88 分：有 2 年电商客服经验，售后工单处理案例完整。', '林雨 · 85 分：有在线咨询经验，能够清楚说明客诉分级与转交流程。', '孟安 · 82 分、沈禾 · 80 分：分别具备门店服务和热线服务经验，排班意向已记录。', '归档说明：本次交付为初筛记录，后续面试由招聘负责人安排。'] } },
+    { id: 'delivery-1', title: '汇总面试官反馈', agent: 'recruiter', artifact: '面试反馈摘要', summary: '已合并 3 位面试官的反馈，按岗位能力整理共识与分歧', result: { heading: '面试反馈摘要', points: ['反馈范围：产品经理一面，3 位面试官的独立记录已汇总。', '共同结论：候选人的需求拆解和沟通表达达到一面预期，案例描述有明确背景。', '意见分歧：技术协作深度评价不一，已在二面提纲中单列追问问题。', '归档结果：反馈摘要与二面提纲已交付招聘负责人周宁；本记录不包含录用决定。'] } },
+    { id: 'delivery-2', title: '整理设计评审纪要', agent: 'secretary', artifact: '设计评审纪要', summary: '已归档客户看板评审的 3 项设计结论和 2 项跟进行动', result: { heading: '客户看板设计评审', points: ['评审结论：统一筛选入口，默认展示本月数据；空状态增加创建指引，关键数据保留来源说明。', '行动 1：陈晨负责更新交互稿，截止 2026-11-27。', '行动 2：林晓负责核对指标口径，截止 2026-11-28。', '归档结果：设计结论、行动负责人和截止日期均已写入纪要，供下一轮评审核对。'] } },
+    { id: 'delivery-3', title: '生成访客接待制度指引', agent: 'policy', artifact: '访客接待制度指引', summary: '已整理预约、身份核验、陪同和离场的接待流程', result: { heading: '访客接待制度指引', points: ['来访前：接待人登记来访单位、人数、访问时间与接待区域，将预约信息同步前台。', '到访时：前台核对预约与身份信息，发放访客证，并通知接待人到场。', '访问中：由接待人陪同进入预约区域，涉及受限区域时另行履行审批。', '离场时：前台回收访客证并记录离场时间；临时变更由接待人同步更新。'] } },
+    { id: 'delivery-4', title: '核对新员工设备需求', agent: 'onboarding', artifact: '设备需求核对单', summary: '已核对 2 位新员工的电脑、外设和账号需求，并整理交接安排', source: 'onboard', result: { heading: '新员工设备需求', points: ['产品岗：笔记本电脑 1 台、显示器 1 台、键鼠 1 套，已与岗位需求核对。', '运营岗：笔记本电脑 1 台、键鼠 1 套，办公软件与业务账号范围已列明。', '交接安排：IT 同事许行于 11 月 27 日准备设备；行政同事周宁在到岗当天协助领取。', '归档结果：设备型号、数量与领取安排已形成核对单，本次未执行采购或自动开通权限。'] } },
+    { id: 'delivery-5', title: '整理员工制度问答', agent: 'policy', artifact: '员工制度问答汇编', summary: '已整理年假资格、申请路径和余额核对 3 类常见问题，并保留制度出处', source: 'leave', result: { heading: '员工制度问答', points: ['年假资格：根据员工累计工作年限及公司现行制度确定资格与天数。', '申请路径：员工提交申请，由直属负责人确认工作安排后审批。', '余额核对：个案答复先核对累计工作年限与剩余假期，再由人事确认具体可休天数。', '归档结果：3 类问答均附现行休假办法出处，作为通用查询参考。'] } },
+    { id: 'delivery-6', title: '汇总会议行动项', agent: 'secretary', artifact: '会议行动清单', summary: '已汇总 4 项跨团队行动，负责人、截止日期与进展均已记录', result: { heading: '会议行动清单', points: ['更新需求清单：林晓负责，截止 2026-11-27，已确认范围。', '补充验收用例：陈晨负责，截止 2026-11-28，执行中。', '确认培训名单：周宁负责，截止 2026-11-27，已完成。', '发布周度进展：林晓负责，截止 2026-11-30，按计划推进。'] } },
+    { id: 'delivery-7', title: '生成入职第一周安排', agent: 'onboarding', artifact: '入职首周计划', summary: '已形成从入职接待到周度回顾的 5 天安排，并明确每天的协作人', source: 'onboard', result: { heading: '入职第一周安排', points: ['周一：行政周宁协助完成接待、设备领取与账号申请，直属负责人介绍岗位目标。', '周二至周三：导师林晓带领新人熟悉业务流程和现有项目，完成一项练习任务。', '周四：参与团队例会，与相关部门建立协作联系，了解需求和交付方式。', '周五：直属负责人组织首周回顾，确认下周目标，记录需要继续支持的事项。'] } },
+    { id: 'delivery-8', title: '整理运营岗位候选人', agent: 'recruiter', artifact: '运营岗位候选人对比', summary: '已从 15 份运营简历中整理 2 位重点候选人的能力对比', result: { heading: '运营岗位候选人对比', points: ['筛选重点：内容策划、活动执行、数据复盘与跨团队协作。', '秦禾 · 89 分：有从策划到复盘的完整活动经验，能结合转化数据解释调整。', '苏澄 · 84 分：擅长内容选题与渠道协同，有持续维护内容日历的经验。', '归档说明：对比结果与各自的面试问题已交付招聘负责人。'] } },
+    { id: 'delivery-9', title: '整理项目协调会议纪要', agent: 'secretary', artifact: '项目协调会议纪要', summary: '已记录上线范围、跨部门依赖和 2 项协调行动', result: { heading: '项目协调会议纪要', points: ['会议结论：本轮上线范围以已确认需求清单为准，新增需求进入下一轮评估。', '产品对接：林晓于 2026-11-27 前同步接口字段与验收口径。', '设计对接：陈晨于 2026-11-28 前交付异常状态页面，研发并行补充联调用例。', '协作安排：次日例会核对接口与设计交付进度，纪要已同步项目成员。'] } },
+    { id: 'delivery-10', title: '整理项目复盘纪要', agent: 'secretary', artifact: '项目复盘纪要', summary: '已归档本轮项目复盘的 2 项经验和 2 项改进行动', result: { heading: '项目复盘纪要', points: ['保留做法：上线前统一验收口径，关键接口保留联调记录。', '改进重点：需求变更集中登记，跨部门依赖在排期前明确。', '行动 1：林晓于 2026-11-27 前更新需求变更模板。', '行动 2：陈晨于 2026-11-28 前补充异常状态检查表，供下轮项目复用。'] } },
+    { id: 'delivery-11', title: '汇总试用期提醒', agent: 'onboarding', artifact: '试用期跟进清单', summary: '已整理 2 位员工的阶段回顾时间与直属负责人跟进安排', result: { heading: '试用期跟进清单', points: ['员工 A：12 月 1 日进行阶段回顾，由直属负责人林晓确认岗位目标进展。', '员工 B：12 月 4 日进行阶段回顾，由直属负责人周宁收集导师反馈。', '沟通准备：已列出目标进度、培训支持与协作反馈 3 类沟通要点。', '归档说明：清单提供跟进安排，转正决定由有权限的负责人完成。'] } },
+    { id: 'delivery-12', title: '整理员工制度答复反馈', agent: 'policy', artifact: '制度答复反馈摘要', summary: '已汇总 6 条年假查询反馈，并提炼 2 项答复改进建议', source: 'leave', result: { heading: '员工制度答复反馈', points: ['反馈范围：6 条年假查询反馈，其中 4 条评价出处清楚，2 条希望申请步骤更明确。', '改进建议 1：先给申请路径，再分别解释资格与具体天数的核对方式。', '改进建议 2：涉及个案时提醒核对累计工作年限与剩余假期，避免直接推断可休天数。', '归档结果：反馈摘要已交付制度负责人，本次未修改任何生效制度。'] } }
   ].forEach(function (item, i) {
-    deliveries.push(Object.assign({ count: '1 份', time: i < 10 ? '今天 09:' + String(15 - i).padStart(2, '0') : '11月24日 16:20', day: i < 10 ? '2026-11-26' : '2026-11-24', icon: 'deliver-doc' }, item));
+    deliveries.push(Object.assign({ count: '1 份', time: i < 10 ? '今天 09:' + String(15 - i).padStart(2, '0') : '2026-11-24 16:20', day: i < 10 ? '2026-11-26' : '2026-11-24', icon: 'deliver-doc' }, item));
   });
   var templates = [
     { id: 'recruit', example: '为产品团队搭建简历初筛助手', artwork: 'data', name: '招聘初筛', scene: '人事', icon: 'users-outline', description: '从岗位要求出发，整理简历评分依据和推荐名单', result: '候选人看板 · 初筛报告', prompt: '我想创建一个招聘初筛助手，帮助【部门与岗位】按照【筛选重点】整理候选人推荐名单，所有名单由我确认。' },
@@ -148,16 +154,16 @@
     { id: 'rules', example: '为全体员工搭建制度问答助手', artwork: 'policy', name: '制度问答', scene: '行政', icon: 'shield-outline', description: '按适用范围引用现行制度，给出清楚可靠的答复', result: '制度答复 · 原文引用', prompt: '我想创建一个制度问答助手，为【使用对象】解答【制度范围】的问题，优先使用最新制度并保留引用。' }
   ];
   var documents = {
-    jd: { title: '产品经理岗位说明书 v3', date: '2026年11月19日', scope: '人事行政部 · 已授权引用', paragraphs: ['岗位目标：负责 B 端产品规划与落地，推动业务流程和用户体验改善。', '重点考察：B 端项目经验、从需求到上线的完整项目闭环，以及跨部门协作能力。', '评分建议：项目经验 40%、需求判断 35%、协作表达 25%。此权重为本次招聘沟通建议，需由招聘负责人确认。'] },
-    minutes: { title: '人事行政周会纪要', date: '2026年11月18日', scope: '人事行政部 · 已授权引用', paragraphs: ['议题：招聘进展、新员工入职准备和本周会议事项跟进。', '行动项统一记录事项、负责人、截止日期与进展；缺失字段在会后补齐。', '待补充：更新入职指引、核对会议室设备清单的负责人。'] },
-    leave: { title: '员工休假管理办法', date: '2026年10月01日', scope: '企业共享 · 全员可见', paragraphs: ['年假资格与天数根据员工累计工作年限及公司现行制度确定。', '申请流程：员工提出申请，由直属负责人确认工作安排后审批。', '具体个案需核对累计工作年限和剩余假期，助手不代替人事作出最终判断。'] },
-    onboard: { title: '新员工入职指引 v2', date: '2026年11月12日', scope: '人事行政部 · 已授权引用', paragraphs: ['入职前：核对已确认的入职名单、材料和设备需求。', '入职当天：安排接待、账号开通与制度说明。', '第一周：明确导师、岗位目标和必要的培训安排。'] },
-    faq: { title: '商城商品服务说明', date: '2026年11月15日', scope: '企业共享 · 已授权引用', paragraphs: ['回答商品规格、使用方式和售后问题时，引用当前有效的产品说明。', '没有资料支持的交付时间和优惠承诺，需转交业务人员确认。'] }
+    jd: { title: '产品经理岗位说明书 v3', date: '2026-11-19', scope: '人事行政部 · 已授权引用', paragraphs: ['岗位目标：负责 B 端产品规划与落地，推动业务流程和用户体验改善。', '重点考察：B 端项目经验、从需求到上线的完整项目闭环，以及跨部门协作能力。', '评分建议：项目经验 40%、需求判断 35%、协作表达 25%。此权重为本次招聘沟通建议，需由招聘负责人确认。'] },
+    minutes: { title: '人事行政周会纪要', date: '2026-11-18', scope: '人事行政部 · 已授权引用', paragraphs: ['议题：招聘进展、新员工入职准备和本周会议事项跟进。', '行动项统一记录事项、负责人、截止日期与进展；缺失字段在会后补齐。', '待补充：更新入职指引、核对会议室设备清单的负责人。'] },
+    leave: { title: '员工休假管理办法', date: '2026-10-01', scope: '企业共享 · 全员可见', paragraphs: ['年假资格与天数根据员工累计工作年限及公司现行制度确定。', '申请流程：员工提出申请，由直属负责人确认工作安排后审批。', '具体个案需核对累计工作年限和剩余假期，助手不代替人事作出最终判断。'] },
+    onboard: { title: '新员工入职指引 v2', date: '2026-11-12', scope: '人事行政部 · 已授权引用', paragraphs: ['入职前：核对已确认的入职名单、材料和设备需求。', '入职当天：安排接待、账号开通与制度说明。', '第一周：明确导师、岗位目标和必要的培训安排。'] },
+    faq: { title: '商城商品服务说明', date: '2026-11-15', scope: '企业共享 · 已授权引用', paragraphs: ['回答商品规格、使用方式和售后问题时，引用当前有效的产品说明。', '没有资料支持的交付时间和优惠承诺，需转交业务人员确认。'] }
   };
   var memories = [
-    { id: 'p-1', scope: 'personal', kind: '工作背景', title: '产品经理岗位的初筛重点', content: '优先考察 B 端项目经验、完整项目闭环和跨部门协作能力', date: '2026-11-19', time: '16:20', hits: 12, weekHits: 12, source: '岗位需求沟通 · 11/19', doc: 'jd' },
-    { id: 'p-2', scope: 'personal', kind: '工作习惯', title: '会议行动项的整理习惯', content: '每个行动项都写明负责人和截止时间，缺失的信息主动提醒补齐', date: '2026-11-18', time: '17:30', hits: 8, weekHits: 8, source: '人事行政周会 · 11/18', doc: 'minutes' },
-    { id: 'p-3', scope: 'personal', kind: '沟通偏好', title: '汇报先给结论，再列风险与行动', content: '用简短结论开头，保留关键依据，把下一步行动单独列出', date: '2026-11-16', time: '09:10', hits: 26, weekHits: 26, source: '与助理的会话 · 11/16' }
+    { id: 'p-1', scope: 'personal', kind: '工作背景', title: '产品经理岗位的初筛重点', content: '优先考察 B 端项目经验、完整项目闭环和跨部门协作能力', date: '2026-11-19', time: '16:20', hits: 12, weekHits: 12, source: '岗位需求沟通 · 2026-11-19', doc: 'jd' },
+    { id: 'p-2', scope: 'personal', kind: '工作习惯', title: '会议行动项的整理习惯', content: '每个行动项都写明负责人和截止时间，缺失的信息主动提醒补齐', date: '2026-11-18', time: '17:30', hits: 8, weekHits: 8, source: '人事行政周会 · 2026-11-18', doc: 'minutes' },
+    { id: 'p-3', scope: 'personal', kind: '沟通偏好', title: '汇报先给结论，再列风险与行动', content: '用简短结论开头，保留关键依据，把下一步行动单独列出', date: '2026-11-16', time: '09:10', hits: 26, weekHits: 26, source: '与助理的会话 · 2026-11-16' }
   ];
   var topics = ['产品经理招聘', '客服岗位招聘', '运营岗位招聘', '新员工入职', '人事行政周会', '项目例会', '员工制度问答', '会议设备准备', '访客接待', '商品知识问答', '新人第一周安排', '招聘渠道复盘', '试用期跟进', '培训材料整理', '供应商沟通', '部门周报'];
   var patterns = [
@@ -192,7 +198,7 @@
   };
   var reports = [
     {
-      date: '2026-11-26', label: '11月26日', weekday: '星期四', pushedAt: '09:00',
+      date: '2026-11-26', label: '2026-11-26', weekday: '星期四', pushedAt: '09:00',
       summary: '数字同事已完成近期常规协作，并根据你的审核修改整理出新的工作规则升级建议。',
       suggestionIds: ['evidence-check', 'meeting-clarify', 'mall-desensitize'],
       breakdown: [
@@ -204,8 +210,8 @@
       ]
     },
     {
-      date: '2026-11-25', label: '11月25日', weekday: '星期三', pushedAt: '18:00',
-      summary: '四个执行体完成常规协作任务，相关纠正已留在任务记录中。',
+      date: '2026-11-25', label: '2026-11-25', weekday: '星期三', pushedAt: '18:00',
+      summary: '四个数字同事完成常规协作任务，相关纠正已留在任务记录中。',
       suggestionIds: [],
       breakdown: [
         { agent: 'recruiter', tasks: 8, deliverables: 3, feedback: 1, detail: '完成8项招聘任务，交付3份候选人清单' },
@@ -215,7 +221,7 @@
       ]
     },
     {
-      date: '2026-11-24', label: '11月24日', weekday: '星期二', pushedAt: '18:00',
+      date: '2026-11-24', label: '2026-11-24', weekday: '星期二', pushedAt: '18:00',
       summary: '完成本周首批招聘、会议和制度查询任务，交付成果均已归档。',
       suggestionIds: [],
       breakdown: [
@@ -307,7 +313,7 @@
       var history = Array.isArray(previous.history) ? previous.history.slice() : [];
       history.unshift({ action: 'applied', time: now, fromVersion: item.fromVersion, toVersion: item.toVersion });
       next.evolutions[id] = { status: 'applied', confirmedAt: now, appliedAt: now, confirmedBy: '当前负责人', history: history, validation: item.validation };
-      logEvolution(next, '确认并完成执行体进化', item);
+      logEvolution(next, '确认并完成数字同事进化', item);
     });
   }
   function rollbackEvolution(id) {
@@ -318,7 +324,7 @@
       var history = Array.isArray(previous.history) ? previous.history.slice() : [];
       history.unshift({ action: 'rolled-back', time: now, fromVersion: item.toVersion, toVersion: item.fromVersion });
       next.evolutions[id] = Object.assign({}, previous, { status: 'rolled-back', rolledBackAt: now, history: history });
-      logEvolution(next, '回退执行体版本', item, true);
+      logEvolution(next, '回退数字同事版本', item, true);
     });
   }
   function logEvolution(next, title, item, rollback) {
@@ -355,8 +361,24 @@
     var ids = new Set();
     return values.filter(function (item) { if (ids.has(item.id)) return false; ids.add(item.id); return !scope || item.scope === scope; });
   }
+  function addCustomTask(record) {
+    if (!record || !record.id || !record.title) return false;
+    return commit(function (next) {
+      if (!Array.isArray(next.customTasks)) next.customTasks = [];
+      next.customTasks = next.customTasks.filter(function (item) { return item && item.id !== record.id; });
+      next.customTasks.unshift(Object.assign({
+        agent: 'recruiter',
+        status: 'review',
+        action: '审核并裁决',
+        time: '刚刚',
+        icon: 'checklist-outline'
+      }, record));
+      log(next, '写入待我确认工作台', record.title);
+    });
+  }
   function allTasks() {
-    return tasks.map(function (task) { return Object.assign({}, task, { status: saved.decisions[task.id] ? 'complete' : task.status === 'running' && saved.paused[task.id] ? 'paused' : task.status }); });
+    var extras = (Array.isArray(saved.customTasks) ? saved.customTasks : []).filter(function (item) { return item && item.id && item.title; });
+    return extras.concat(tasks).map(function (task) { return Object.assign({}, task, { status: saved.decisions[task.id] ? 'complete' : task.status === 'running' && saved.paused[task.id] ? 'paused' : task.status }); });
   }
   function setTaskPaused(id, paused) {
     var task = tasks.find(function (item) { return item.id === id; });
@@ -377,7 +399,7 @@
     reports: reports, reportScopes: reportScopes, reportFor: reportFor,
     evolutionSuggestions: evolutionSuggestions, evolutionsFor: evolutionsFor, applyEvolution: applyEvolution, rollbackEvolution: rollbackEvolution,
     pushSettings: pushSettings, savePushSettings: savePushSettings,
-    allTasks: allTasks, setTaskPaused: setTaskPaused, memories: allMemories, pendingMemories: pendingMemories, addMemory: addMemory,
+    allTasks: allTasks, addCustomTask: addCustomTask, setTaskPaused: setTaskPaused, memories: allMemories, pendingMemories: pendingMemories, addMemory: addMemory,
     state: function () { return saved; }, commit: commit, log: log,
     findMemory: function (id) { return allMemories().find(function (item) { return item.id === id; }); },
     findTask: function (id) { return allTasks().concat(deliveries).find(function (item) { return item.id === id; }); },

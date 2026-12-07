@@ -11,6 +11,7 @@
   var busy = false;
   var runTimer = null;
   var runningTurn = null;
+  var freshTurns = typeof WeakSet === 'function' ? new WeakSet() : null;
   var composerTask = null;
   var composerNotice = '';
   var composerMotionTimer = null;
@@ -139,14 +140,14 @@
   }
   function composer(isSession) {
     var scene = activeSession ? sceneFor(activeSession.scene) : null;
-    return modeSwitch('memory', !isSession) + '<form class="composer mb-composer" data-mb-composer novalidate><div class="mb-composer-task" id="mb-composer-task" hidden></div><textarea id="mb-composer-input" class="composer-input" rows="2" aria-label="记忆熊消息" aria-describedby="mb-composer-help" placeholder="' + E(scene ? scene.placeholder : '告诉记忆熊，你想了解哪位用户、哪一段记忆或哪一项数据…') + '"></textarea><div class="mb-request-editor" id="mb-request-editor" role="group" hidden></div><div class="mb-composer-help" id="mb-composer-help" aria-live="polite" hidden></div><div class="composer-controls"><span class="mb-composer-scope">' + I('database-outline', 14) + '<span>示例工作区</span><span class="mb-readonly">本地模拟</span></span><div class="composer-controls-right"><span class="mb-enter-hint">Enter 发送</span><button class="send-button" type="submit" aria-label="发送给记忆熊" title="发送给记忆熊" disabled>' + I('send-outline', 22) + '</button></div></div></form>' + (isSession ? '<div class="mb-composer-note">示例数据用于体验场景，会话保存在当前浏览器</div>' : '');
+    return modeSwitch('memory', !isSession) + '<form class="composer mb-composer" data-mb-composer novalidate><div class="mb-composer-task" id="mb-composer-task" hidden></div><textarea id="mb-composer-input" class="composer-input" rows="2" aria-label="记忆熊消息" aria-describedby="mb-composer-help" placeholder="' + E(scene ? scene.placeholder : '告诉记忆熊，你想了解哪位用户、哪一段记忆或哪一项数据…') + '"></textarea><div class="mb-request-editor" id="mb-request-editor" role="group" hidden></div><div class="mb-composer-help" id="mb-composer-help" aria-live="polite" hidden></div><div class="composer-controls"><span class="mb-composer-scope">' + I('database-outline', 14) + '<span>当前工作区</span><span class="mb-readonly">本地模拟</span></span><div class="composer-controls-right"><span class="mb-enter-hint">Enter 发送</span><button class="send-button" type="submit" aria-label="发送给记忆熊" title="发送给记忆熊" disabled>' + I('send-outline', 22) + '</button></div></div></form>' + (isSession ? '<div class="mb-composer-note">业务数据用于体验场景，会话保存在当前浏览器</div>' : '');
   }
   function sceneShortcut(scene) {
     var labels = { profile: '用户画像', overview: '记忆总览', report: '运营报告', inspection: '系统巡检', trace: '记忆链路', recall: '召回分析' };
     return '<button class="mb-scene-shortcut" type="button" data-mb-action="compose" data-scene="' + scene.id + '" aria-label="' + scene.title + '" aria-pressed="false">' + I(scene.icon, 16) + '<span>' + labels[scene.id] + '</span></button>';
   }
   function home() {
-    return '<section class="home-page mb-page mb-home"><div class="home-toolbar"><button class="icon-button" type="button" data-action="right-toggle" aria-label="打开右侧边栏" title="打开右侧边栏">' + I('panel-right', 16) + '</button></div><div class="hero-space"><div class="hero-stack"><div class="hero-mascot"><span class="mb-hero-mascot-wrap">' + D.fish(112, 'memory-hero') + '</span></div><h1 class="hero-heading"><span class="hero-title-group"><span class="mb-home-title"><span>让每一段记忆，</span><span>都有用武之地</span></span><span class="preview-badge">预览版</span></span></h1>' + composer(false) + '<div class="mb-scene-shortcuts" role="group" aria-label="记忆熊快捷场景">' + scenes.map(sceneShortcut).join('') + '</div><p class="mb-home-note">示例数据 · 会话保存在当前浏览器</p></div></div></section>';
+    return '<section class="home-page mb-page mb-home"><div class="home-toolbar"><button class="icon-button" type="button" data-action="right-toggle" aria-label="打开右侧边栏" title="打开右侧边栏">' + I('panel-right', 16) + '</button></div><div class="hero-space"><div class="hero-stack"><div class="hero-mascot"><span class="mb-hero-mascot-wrap">' + D.fish(112, 'memory-hero') + '</span></div><h1 class="hero-heading"><span class="hero-title-group"><span class="mb-home-title"><span>让每一段记忆，</span><span>都有用武之地</span></span><span class="preview-badge">预览版</span></span></h1>' + composer(false) + '<div class="mb-scene-shortcuts" role="group" aria-label="记忆熊快捷场景">' + scenes.map(sceneShortcut).join('') + '</div><p class="mb-home-note">业务数据 · 会话保存在当前浏览器</p></div></div></section>';
   }
   function inferScene(prompt) {
     if (/巡检|健康|异常|故障|同步任务/.test(prompt)) return 'inspection';
@@ -168,7 +169,7 @@
     }
     if (sceneId === 'report' || sceneId === 'overview') {
       options.days = /30\s*天|月报|一个月/.test(prompt) ? 30 : /7\s*天|周报|一周/.test(prompt) ? 7 : Number(options.days) || 7;
-      options.workspace = /新建工作区|空工作区/.test(prompt) ? 'empty' : /示例工作区|当前工作区/.test(prompt) ? 'current' : options.workspace || 'current';
+      options.workspace = /新建工作区|空工作区/.test(prompt) ? 'empty' : /当前工作区|当前工作区/.test(prompt) ? 'current' : options.workspace || 'current';
     }
     if (sceneId === 'overview') {
       options.type = /全部/.test(prompt) ? 'all' : /偏好/.test(prompt) ? 'preference' : /事实/.test(prompt) ? 'fact' : /事件/.test(prompt) ? 'event' : options.type || 'all';
@@ -232,7 +233,7 @@
   function badge(text, kind) { return '<span class="mb-status' + (kind ? ' mb-status-' + kind : '') + '">' + E(text) + '</span>'; }
   function panelHead(title, subtitle, extra) { return '<div class="mb-result-head"><div><h2>' + E(title) + '</h2><p>' + E(subtitle) + '</p></div>' + (extra || '') + '</div>'; }
   function metric(label, value, detail) { return '<div class="mb-metric"><span>' + E(label) + '</span><strong>' + E(value) + '</strong><small>' + E(detail) + '</small></div>'; }
-  function resultFooter(text) { return '<div class="mb-result-foot">' + I('database-outline', 13) + '<span>' + E(text || '示例工作区 · 数据快照 2026/11/20 09:42') + '</span></div>'; }
+  function resultFooter(text) { return '<div class="mb-result-foot">' + I('database-outline', 13) + '<span>' + E(text || '当前工作区 · 数据快照 2026-11-20 09:42') + '</span></div>'; }
   function actionButton(action, label, attrs, primary) {
     return '<button class="btn' + (primary ? ' mb-primary' : '') + '" type="button" data-mb-action="' + action + '" ' + (attrs || '') + '>' + label + '</button>';
   }
@@ -240,7 +241,7 @@
   function sentenceFor(sceneId, values, withSlots) {
     var options = optionsFor(sceneId, '', null, values || {});
     var user = options.user || (withSlots ? '【用户 ID 或姓名】' : '');
-    var workspace = options.workspace === 'empty' ? '新建工作区' : '示例工作区';
+    var workspace = options.workspace === 'empty' ? '新建工作区' : '当前工作区';
     if (sceneId === 'profile') return '查询用户 ' + user + ' 的画像，整理偏好与最近的行为。';
     if (sceneId === 'overview') return '查看' + workspace + '近 ' + options.days + ' 天的' + (options.type === 'all' || !options.type ? '全部记忆' : M.types[options.type]) + '总览，并汇总类型分布。';
     if (sceneId === 'report') return '生成' + workspace + '近 ' + options.days + ' 天的' + ({ all: '综合运营', growth: '用户增长', retention: '用户留存' }[options.focus || 'all']) + '报告。';
@@ -304,7 +305,7 @@
   function requestMarkup() {
     var sceneId = composerTask.scene;
     var user = requestInput('user', '用户 ID 或姓名', '填写用户 ID 或姓名');
-    var workspace = requestSelect('workspace', '工作区', [['current', '示例工作区'], ['empty', '新建工作区']]);
+    var workspace = requestSelect('workspace', '工作区', [['current', '当前工作区'], ['empty', '新建工作区']]);
     var days = requestSelect('days', '时间范围', [[7, '7 天'], [30, '30 天']]);
     if (sceneId === 'profile') return requestLine(requestCopy('查询用户') + user + requestCopy('的画像，整理偏好与最近的行为。'));
     if (sceneId === 'overview') return requestLine(requestCopy('查看') + workspace + requestCopy('近') + days + requestCopy('的') + requestSelect('type', '记忆类型', [['all', '全部记忆'], ['preference', M.types.preference], ['fact', M.types.fact], ['event', M.types.event]]) + requestCopy('总览，并汇总类型分布。'));
@@ -380,13 +381,13 @@
       var communication = turn.options.action === 'communication';
       return '<section class="mb-result">' + panelHead(communication ? user.name + '的沟通偏好' : user.name + '最近的行为线索', '结合当前用户的来源记忆继续分析', badge('有据可查', 'ok')) + '<p class="mb-answer-text">' + E(communication ? user.summary : user.activity + '。以下记录按时间排列，可以展开查看原话。') + '</p><div class="mb-tags">' + user.tags.map(function (tag) { return '<span>' + tag + '</span>'; }).join('') + '</div><div class="mb-evidence-list">' + evidence.map(memoryDetail).join('') + '</div></section>';
     }
-    return '<section class="mb-result mb-profile-result">' + panelHead('用户画像', '按用户关联记忆整理，支持继续查看来源', badge(evidence.length + ' 条示例依据')) + '<div class="mb-profile-identity"><div class="mb-user-avatar">' + user.name[0] + '</div><div><h3>' + user.name + '<span>' + user.id + '</span></h3><p>' + user.role + ' · 近 7 天活跃</p></div>' + badge('画像已整理', 'ok') + '</div><div class="mb-metrics mb-metrics-three">' + metric('关联记忆', user.memories, '完整空间的示例统计') + metric('近 7 天会话', user.conversations, '次互动') + metric('已陪伴', user.days + ' 天', '持续积累上下文') + '</div><div class="mb-profile-detail"><div><h3>一句话了解 TA</h3><p>' + user.summary + '</p><h3>偏好与兴趣</h3><div class="mb-tags">' + user.tags.map(function (tag) { return '<span>' + tag + '</span>'; }).join('') + '</div></div><div class="mb-profile-activity"><h3>最近的关注点</h3><p>' + user.activity + '</p><span>最近一次会话 · ' + evidence[0].date + '</span></div></div><details class="mb-evidence"><summary>' + I('browse-outline', 15) + '查看记忆依据<span>' + evidence.length + ' 条可展开记录</span></summary><div class="mb-evidence-list">' + evidence.map(memoryDetail).join('') + '</div></details><div class="mb-followup-row">' + actionButton('profile-followup', '分析沟通偏好', 'data-kind="communication" data-user="' + user.id + '"') + actionButton('profile-followup', '最近的行为线索', 'data-kind="activity" data-user="' + user.id + '"') + '</div>' + resultFooter() + '</section>';
+    return '<section class="mb-result mb-profile-result">' + panelHead('用户画像', '按用户关联记忆整理，支持继续查看来源', badge(evidence.length + ' 条关联依据')) + '<div class="mb-profile-identity"><div class="mb-user-avatar">' + user.name[0] + '</div><div><h3>' + user.name + '<span>' + user.id + '</span></h3><p>' + user.role + ' · 近 7 天活跃</p></div>' + badge('画像已整理', 'ok') + '</div><div class="mb-metrics mb-metrics-three">' + metric('关联记忆', user.memories, '完整空间的示例统计') + metric('近 7 天会话', user.conversations, '次互动') + metric('已陪伴', user.days + ' 天', '持续积累上下文') + '</div><div class="mb-profile-detail"><div><h3>一句话了解 TA</h3><p>' + user.summary + '</p><h3>偏好与兴趣</h3><div class="mb-tags">' + user.tags.map(function (tag) { return '<span>' + tag + '</span>'; }).join('') + '</div></div><div class="mb-profile-activity"><h3>最近的关注点</h3><p>' + user.activity + '</p><span>最近一次会话 · ' + evidence[0].date + '</span></div></div><details class="mb-evidence"><summary>' + I('browse-outline', 15) + '查看记忆依据<span>' + evidence.length + ' 条可展开记录</span></summary><div class="mb-evidence-list">' + evidence.map(memoryDetail).join('') + '</div></details><div class="mb-followup-row">' + actionButton('profile-followup', '分析沟通偏好', 'data-kind="communication" data-user="' + user.id + '"') + actionButton('profile-followup', '最近的行为线索', 'data-kind="activity" data-user="' + user.id + '"') + '</div>' + resultFooter() + '</section>';
   }
   function overviewResult(turn) {
     var overview = M.overview(turn.options);
     var types = overview.types;
     var label = M.types[turn.options.type] || M.types.all;
-    return '<section class="mb-result mb-overview-result">' + panelHead('记忆总览', (turn.options.workspace === 'empty' ? '新建工作区' : '示例工作区') + ' · 近 ' + (Number(turn.options.days) || 7) + ' 天 · ' + label, badge('可下钻样本')) + '<div class="mb-metrics">' + metric('当前记忆', overview.total, '条符合筛选条件') + metric('今日新增', overview.today, '条写入记录') + metric('关联用户', overview.users, '位用户') + metric('来源对话', overview.rows.length, '个可追溯来源') + '</div>' + ('<div class="mb-overview-columns"><div class="mb-subpanel"><h3>记忆类型分布</h3><div class="mb-stacked-bar" role="img" aria-label="' + E(types.map(function (type) { return type.label + type.count + '条'; }).join('，')) + '">' + types.map(function (type) { return '<span style="width:' + type.count / overview.total * 100 + '%"></span>'; }).join('') + '</div><div class="mb-distribution">' + types.map(function (type, index) { return '<button type="button" data-mb-action="overview-type" data-type="' + type.id + '"><span><i class="mb-dot mb-dot-' + index + '"></i>' + type.label + '</span><strong>' + type.count + '</strong><small>' + Math.round(type.count / overview.total * 100) + '%</small>' + I('chevron-right-outline', 12) + '</button>'; }).join('') + '</div></div><div class="mb-subpanel"><h3>关联用户</h3>' + users.map(function (user) { var count = overview.rows.filter(function (row) { return row.user === user.id; }).length; return '<button class="mb-flow-stat mb-flow-user" type="button" data-mb-action="related-profile" data-user="' + user.id + '"><span>' + user.name + ' · ' + user.role + '</span><strong>' + count + '</strong>' + I('chevron-right-outline', 13) + '</button>'; }).join('') + '<p class="mb-small-note">当前总览只统计可交互的 9 条示例记忆</p></div></div><div class="mb-table-head"><h3>记忆明细</h3>' + actionButton('export-data', '导出 CSV') + '</div><div class="mb-overview-records">' + overview.rows.map(memoryDetail).join('') + '</div>') + resultFooter('筛选条件与明细保持一致 · 可展开原话或继续追踪链路') + '</section>';
+    return '<section class="mb-result mb-overview-result">' + panelHead('记忆总览', (turn.options.workspace === 'empty' ? '新建工作区' : '当前工作区') + ' · 近 ' + (Number(turn.options.days) || 7) + ' 天 · ' + label, badge('可下钻样本')) + '<div class="mb-metrics">' + metric('当前记忆', overview.total, '条符合筛选条件') + metric('今日新增', overview.today, '条写入记录') + metric('关联用户', overview.users, '位用户') + metric('来源对话', overview.rows.length, '个可追溯来源') + '</div>' + ('<div class="mb-overview-columns"><div class="mb-subpanel"><h3>记忆类型分布</h3><div class="mb-stacked-bar" role="img" aria-label="' + E(types.map(function (type) { return type.label + type.count + '条'; }).join('，')) + '">' + types.map(function (type) { return '<span style="width:' + type.count / overview.total * 100 + '%"></span>'; }).join('') + '</div><div class="mb-distribution">' + types.map(function (type, index) { return '<button type="button" data-mb-action="overview-type" data-type="' + type.id + '"><span><i class="mb-dot mb-dot-' + index + '"></i>' + type.label + '</span><strong>' + type.count + '</strong><small>' + Math.round(type.count / overview.total * 100) + '%</small>' + I('chevron-right-outline', 12) + '</button>'; }).join('') + '</div></div><div class="mb-subpanel"><h3>关联用户</h3>' + users.map(function (user) { var count = overview.rows.filter(function (row) { return row.user === user.id; }).length; return '<button class="mb-flow-stat mb-flow-user" type="button" data-mb-action="related-profile" data-user="' + user.id + '"><span>' + user.name + ' · ' + user.role + '</span><strong>' + count + '</strong>' + I('chevron-right-outline', 13) + '</button>'; }).join('') + '<p class="mb-small-note">当前总览只统计可交互的 9 条示例记忆</p></div></div><div class="mb-table-head"><h3>记忆明细</h3>' + actionButton('export-data', '导出 CSV') + '</div><div class="mb-overview-records">' + overview.rows.map(memoryDetail).join('') + '</div>') + resultFooter('筛选条件与明细保持一致 · 可展开原话或继续追踪链路') + '</section>';
   }
   function reportResult(turn) {
     var longPeriod = Number(turn.options.days) === 30;
@@ -397,18 +398,18 @@
       return '<section class="mb-result">' + panelHead('活跃用户拆解', '近 ' + (longPeriod ? 30 : 7) + ' 天 · ' + total.toLocaleString('zh-CN') + ' 位活跃用户') + '<div class="mb-segment-list">' + segments.map(function (row) { return '<div><h3>' + row[0] + '<strong>' + row[1].toLocaleString('zh-CN') + '<small>人 · ' + Math.round(row[1] / total * 100) + '%</small></strong></h3><div class="mb-segment-track"><i style="width:' + row[1] / total * 100 + '%"></i></div><p>' + row[2] + '</p></div>'; }).join('') + '</div>' + resultFooter('分组人数合计等于报告活跃人数 · 运营汇总示例') + '</section>';
     }
     var rows = longPeriod ? [9200, 14800, 17600, 22400] : [2410, 2860, 3120, 2950, 3810, 4250, 5280];
-    var labels = longPeriod ? ['第 1 周', '第 2 周', '第 3 周', '第 4 周'] : ['11/14', '11/15', '11/16', '11/17', '11/18', '11/19', '11/20'];
+    var labels = longPeriod ? ['第 1 周', '第 2 周', '第 3 周', '第 4 周'] : ['2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'];
     var maximum = Math.max.apply(Math, rows);
     var title = focus === 'growth' ? '用户增长报告' : focus === 'retention' ? '用户留存报告' : '运营报告';
     var insight = focus === 'retention' ? '回访用户占活跃用户的 68%，可继续关注连续使用与记忆复用。' : focus === 'growth' ? '新增用户占活跃用户的 32%，首次保存记忆是下一步的观察重点。' : '使用热度持续上升，记忆召回正成为用户的日常习惯。';
-    return '<section class="mb-result mb-report-result">' + panelHead(title, longPeriod ? '2026.10.22 — 2026.11.20 · 最近 30 天' : '2026.11.14 — 2026.11.20 · 最近 7 天', '<div class="mb-period-switch" aria-label="报告周期"><button type="button" data-mb-action="period" data-days="7" aria-pressed="' + !longPeriod + '">近 7 天</button><button type="button" data-mb-action="period" data-days="30" aria-pressed="' + longPeriod + '">近 30 天</button></div>') + '<div class="mb-report-summary">' + I('gauge-outline', 18) + '<p>' + insight + '<span>报告来自运营汇总样本，支持切换周期和拆解用户分层。</span></p></div><div class="mb-metrics">' + metric('活跃用户', longPeriod ? '3,862' : '1,284', '较上一周期 +12.8%') + metric('请求量', rows.reduce(function (sum, value) { return sum + value; }, 0).toLocaleString('zh-CN'), '较上一周期 +18.6%') + metric(focus === 'retention' ? '回访用户' : '新增记忆', focus === 'retention' ? (longPeriod ? '2,626' : '873') : (longPeriod ? '8,526' : '2,341'), focus === 'retention' ? '占活跃用户 68%' : '较上一周期 +9.2%') + metric('请求成功率', '98.6%', '较上一周期 +0.4%') + '</div><div class="mb-chart-panel"><div class="mb-table-head"><h3>请求量趋势</h3><span class="mb-chart-legend"><i></i>请求次数</span></div><div class="mb-bar-chart" role="img" aria-label="请求量：' + rows.join('、') + '">' + rows.map(function (value, index) { return '<div class="mb-chart-column"><span>' + value.toLocaleString('zh-CN') + '</span><div class="mb-chart-track"><i style="height:' + Math.round(value / maximum * 100) + '%"></i></div><small>' + labels[index] + '</small></div>'; }).join('') + '</div></div><div class="mb-report-insights"><h3>下一步建议</h3><div><span>01</span><p><strong>' + (focus === 'retention' ? '观察回访用户的记忆复用' : '完善首次保存与再次召回的引导') + '</strong><small>按新增与回访用户分组，持续比较使用深度。</small></p></div><div><span>02</span><p><strong>检查高峰期的同步任务</strong><small>示例中存在 2 条延迟任务，可进入巡检继续诊断。</small></p></div></div><div class="mb-followup-row">' + actionButton('report-breakdown', '拆解活跃用户') + actionButton('launch', '检查系统运行状态', 'data-scene="inspection"') + actionButton('export-turn', '下载这份报告') + '</div>' + resultFooter('运营汇总示例 · 报告周期、趋势合计和用户分组相互对应') + '</section>';
+    return '<section class="mb-result mb-report-result">' + panelHead(title, longPeriod ? '2026-10-22 — 2026-11-20 · 最近 30 天' : '2026-11-14 — 2026-11-20 · 最近 7 天', '<div class="mb-period-switch" aria-label="报告周期"><button type="button" data-mb-action="period" data-days="7" aria-pressed="' + !longPeriod + '">近 7 天</button><button type="button" data-mb-action="period" data-days="30" aria-pressed="' + longPeriod + '">近 30 天</button></div>') + '<div class="mb-report-summary">' + I('gauge-outline', 18) + '<p>' + insight + '<span>报告来自运营汇总样本，支持切换周期和拆解用户分层。</span></p></div><div class="mb-metrics">' + metric('活跃用户', longPeriod ? '3,862' : '1,284', '较上一周期 +12.8%') + metric('请求量', rows.reduce(function (sum, value) { return sum + value; }, 0).toLocaleString('zh-CN'), '较上一周期 +18.6%') + metric(focus === 'retention' ? '回访用户' : '新增记忆', focus === 'retention' ? (longPeriod ? '2,626' : '873') : (longPeriod ? '8,526' : '2,341'), focus === 'retention' ? '占活跃用户 68%' : '较上一周期 +9.2%') + metric('请求成功率', '98.6%', '较上一周期 +0.4%') + '</div><div class="mb-chart-panel"><div class="mb-table-head"><h3>请求量趋势</h3><span class="mb-chart-legend"><i></i>请求次数</span></div><div class="mb-bar-chart" role="img" aria-label="请求量：' + rows.join('、') + '">' + rows.map(function (value, index) { return '<div class="mb-chart-column"><span>' + value.toLocaleString('zh-CN') + '</span><div class="mb-chart-track"><i style="height:' + Math.round(value / maximum * 100) + '%"></i></div><small>' + labels[index] + '</small></div>'; }).join('') + '</div></div><div class="mb-report-insights"><h3>下一步建议</h3><div><span>01</span><p><strong>' + (focus === 'retention' ? '观察回访用户的记忆复用' : '完善首次保存与再次召回的引导') + '</strong><small>按新增与回访用户分组，持续比较使用深度。</small></p></div><div><span>02</span><p><strong>检查高峰期的同步任务</strong><small>示例中存在 2 条延迟任务，可进入巡检继续诊断。</small></p></div></div><div class="mb-followup-row">' + actionButton('report-breakdown', '拆解活跃用户') + actionButton('launch', '检查系统运行状态', 'data-scene="inspection"') + actionButton('export-turn', '下载这份报告') + '</div>' + resultFooter('运营汇总示例 · 报告周期、趋势合计和用户分组相互对应') + '</section>';
   }
   function inspectionResult(turn) {
     var checks = M.inspection(turn.options);
     var warnings = checks.filter(function (check) { return check.warning; }).length;
     if (turn.options.action === 'diagnose') return '<section class="mb-result">' + panelHead('同步延迟诊断', (turn.options.environment === 'staging' ? '测试环境' : '生产环境') + ' · SYNC-018、SYNC-021', badge(turn.options.repaired ? '已恢复' : '连接超时', turn.options.repaired ? 'ok' : 'warning')) + '<div class="mb-diagnostic-log"><div><time>09:35:12</time><span>向目标服务发起同步请求</span></div><div><time>09:35:42</time><span>30 秒未收到响应，任务进入等待队列</span></div><div><time>09:40:18</time><span>目标服务健康检查恢复，等待手动重试</span></div></div><p class="mb-answer-text">' + (turn.options.repaired ? '这两个任务已在本次模拟中完成，可以重新巡检确认状态。' : '记忆写入与检索正常，影响范围为 2 条待同步任务。模拟服务已恢复，可以重试这两个任务。') + '</p><div class="mb-followup-row">' + actionButton(turn.options.repaired ? 'rerun' : 'prepare-repair', turn.options.repaired ? '重新巡检' : '模拟重试这 2 条任务', '', true) + '</div>' + resultFooter('本地模拟诊断 · 不连接或修改真实任务') + '</section>';
     if (turn.options.action === 'confirm-repair' && turn.repairDecision) return '<section class="mb-result">' + panelHead(turn.repairDecision === 'confirmed' ? '已确认模拟重试' : '已暂缓处理', turn.repairDecision === 'confirmed' ? '处理结果见后续会话' : '任务保持等待状态，可在诊断结果中重新发起') + '</section>';
-    if (turn.options.action === 'confirm-repair') return '<section class="mb-result mb-repair-confirm">' + panelHead('确认模拟重试', '仅影响这次会话里的示例任务', badge('待确认', 'warning')) + '<div class="mb-repair-tasks"><span>SYNC-018</span><span>SYNC-021</span></div><p class="mb-answer-text">模拟恢复服务连接，重新发送 2 条延迟任务，然后检查队列状态。</p><div class="mb-followup-row">' + actionButton('perform-repair', '确认模拟重试', '', true) + actionButton('dismiss-repair', '暂不处理') + '</div>' + resultFooter('此操作仅更新当前会话中的模拟状态') + '</section>';
+    if (turn.options.action === 'confirm-repair') return '<section class="mb-result mb-repair-confirm">' + panelHead('确认模拟重试', '仅处理本次会话关联的任务', badge('待确认', 'warning')) + '<div class="mb-repair-tasks"><span>SYNC-018</span><span>SYNC-021</span></div><p class="mb-answer-text">模拟恢复服务连接，重新发送 2 条延迟任务，然后检查队列状态。</p><div class="mb-followup-row">' + actionButton('perform-repair', '确认模拟重试', '', true) + actionButton('dismiss-repair', '暂不处理') + '</div>' + resultFooter('此操作仅更新当前会话中的模拟状态') + '</section>';
     return '<section class="mb-result mb-inspection-result">' + panelHead(turn.options.action === 'repair' ? '重试完成，已自动复检' : '系统巡检报告', (turn.options.environment === 'staging' ? '测试环境' : '生产环境') + ' · ' + checks.length + ' 项检查', badge(warnings ? '有 ' + warnings + ' 项需关注' : '全部通过', warnings ? 'warning' : 'ok')) + '<div class="mb-inspection-summary' + (!warnings ? ' mb-inspection-healthy' : '') + '"><span class="mb-health-symbol">' + I('shield-outline', 30) + '</span><div><h3>' + (warnings ? '主要链路正常，同步队列需要关注' : '检查范围内的链路均正常') + '</h3><p>已完成 ' + checks.length + ' 项检查 · ' + (checks.length - warnings) + ' 项通过 · ' + warnings + ' 项需关注</p></div></div><div class="mb-check-list">' + checks.map(function (check) { return '<div class="mb-check-row"><span class="mb-check-symbol' + (check.warning ? ' attention' : '') + '">' + I(check.warning ? 'info-outline' : 'check-outline', 15) + '</span><div><h3>' + check.title + '</h3><p>' + check.detail + '</p></div>' + badge(check.warning ? '需关注' : '通过', check.warning ? 'warning' : 'ok') + '</div>'; }).join('') + '</div>' + (turn.options.action === 'repair' ? '<div class="mb-repair-receipt">' + I('check-outline', 16) + '<span>SYNC-018 与 SYNC-021 已完成，队列积压从 2 条降为 0 条</span></div>' : '') + '<div class="mb-followup-row">' + (warnings ? actionButton('diagnose', '查看同步异常', '', true) : '') + actionButton('rerun', '重新巡检') + actionButton('edit-setup', '调整检查范围') + '</div>' + resultFooter('可操作的模拟巡检 · 不连接真实系统探针') + '</section>';
   }
   function traceResult(turn) {
@@ -461,8 +462,8 @@
     if (turn.kind === 'clarification') return textReply('可以继续告诉我具体的查询条件。', sceneFor(sceneId).placeholder.replace(/…$/, '') + '。点击“修改查询”可以回到输入框填写。');
     if (sceneId === 'profile' && !M.userFor(turn.options.user)) return textReply('没有找到用户 ' + turn.options.user + ' 的相关记忆，暂时无法整理画像。', '请核对用户 ID 或姓名。当前可以试试林晓（U10086）、陈晨（U10087）或周宁（U10088）。');
     if (sceneId === 'trace' && !M.memoryFor(turn.options.memory)) return textReply('没有找到记忆 ' + turn.options.memory + '。', '请核对记忆 ID，也可以从记忆总览中选择一条记录继续追踪。');
-    if (sceneId === 'overview' && !M.overview(turn.options).total) return textReply('当前范围没有找到记忆。', '可以切换到示例工作区，或扩大查询周期后再试。');
-    if (sceneId === 'report' && turn.options.workspace === 'empty') return textReply('这个工作区还没有运营记录，暂时无法生成报告。', '切换到示例工作区后，可以继续查看报告与用户分层。');
+    if (sceneId === 'overview' && !M.overview(turn.options).total) return textReply('当前范围没有找到记忆。', '可以切换到当前工作区，或扩大查询周期后再试。');
+    if (sceneId === 'report' && turn.options.workspace === 'empty') return textReply('这个工作区还没有运营记录，暂时无法生成报告。', '切换到当前工作区后，可以继续查看报告与用户分层。');
     if (sceneId === 'recall' && !M.recall(turn.options).length) return textReply('没有找到符合这次查询条件的记忆。', '可以降低相关度门槛，或换一个与当前用户相关的问题。');
     return '';
   }
@@ -472,12 +473,15 @@
     if (turn.status === 'running' && !busy) turn.status = 'paused';
     var plain = turn.status === 'complete' ? plainResult(turn) : '';
     var result = turn.status === 'complete' ? plain || resultFor(turn) : '';
-    return '<div class="mb-conversation-turn" data-turn-id="' + E(turn.id) + '"><article class="message user-message"><div class="user-bubble">' + E(turn.prompt) + '</div></article><article class="mb-assistant-message">' + assistantIdentity() + (turn.status === 'complete' ? (plain || turn.options.action === 'confirm-repair' ? '' : '<details class="mb-completed-task"><summary>' + I('check-outline', 13) + '已完成 · 查看执行过程' + I('chevron-down-outline', 12) + '</summary>' + progressMarkup(turn, true) + '</details>') + result + (plain ? '' : '<div class="mb-result-actions">' + actionButton('edit-setup', '调整条件') + actionButton('rerun', '重新执行') + '</div>') : progressMarkup(turn, false)) + '</article></div>';
+    var thinking = turn.status === 'complete' && turn.thinking && turn.thinking.length && window.DSH_STREAM && typeof window.DSH_STREAM.thinkingMarkup === 'function'
+      ? window.DSH_STREAM.thinkingMarkup(turn.thinking)
+      : '';
+    return '<div class="mb-conversation-turn" data-turn-id="' + E(turn.id) + '"><article class="message user-message"><div class="user-bubble">' + E(turn.prompt) + '</div></article><article class="mb-assistant-message">' + assistantIdentity() + thinking + (turn.status === 'complete' ? (plain || turn.options.action === 'confirm-repair' ? '' : '<details class="mb-completed-task"><summary>' + I('check-outline', 13) + '已完成 · 查看执行过程' + I('chevron-down-outline', 12) + '</summary>' + progressMarkup(turn, true) + '</details>') + result + (plain ? '' : '<div class="mb-result-actions">' + actionButton('edit-setup', '调整条件') + actionButton('rerun', '重新执行') + '</div>') : progressMarkup(turn, false)) + '</article></div>';
   }
   function sessionPage() {
     ensureSession();
     var scene = sceneFor(activeSession.scene);
-    return '<section class="mb-page mb-session-page" data-scene="' + scene.id + '"><header class="mb-session-header"><div class="mb-session-title"><a class="mb-back-home" href="memory-system.html" aria-label="返回记忆熊工作台" title="返回记忆熊工作台">' + I('chevron-left-outline', 17) + '</a><span class="mb-session-scene-icon"><img src="assets/brand/ip/ip-memory-assistant.png" alt="" aria-hidden="true" width="36" height="36" draggable="false"></span><div><h1>' + scene.title + '</h1><p>记忆熊 <span> / </span> ' + scene.category + '</p></div></div><div class="mb-session-actions"><span class="mb-demo-badge">模拟会话</span><button class="icon-button" type="button" data-mb-action="export" aria-label="导出记忆熊会话" title="导出记忆熊会话">' + I('download-outline', 16) + '</button><button class="btn" type="button" data-mb-action="launch" data-scene="' + scene.id + '">' + I('plus-outline', 14) + '新会话</button></div></header><div class="mb-session-context"><span>' + I('database-outline', 13) + '示例数据</span><span>' + I('shield-outline', 13) + '本地模拟</span><span>' + I('new-chat-outline', 13) + '支持多轮操作与恢复</span></div><p class="mb-save-warning" id="mb-save-warning" role="alert" hidden>浏览器暂时无法保存会话，请导出记录后再离开</p><div class="mb-transcript" id="mb-transcript" aria-label="记忆熊会话记录"><div class="mb-transcript-inner">' + activeSession.turns.map(turnMarkup).join('') + '</div></div><div class="mb-session-composer">' + composer(true) + '</div></section>';
+    return '<section class="mb-page mb-session-page" data-scene="' + scene.id + '"><header class="mb-session-header"><div class="mb-session-title"><a class="mb-back-home" href="memory-system.html" aria-label="返回记忆熊工作台" title="返回记忆熊工作台">' + I('chevron-left-outline', 17) + '</a><span class="mb-session-scene-icon"><img src="assets/brand/ip/ip-memory-assistant.png" alt="" aria-hidden="true" width="36" height="36" draggable="false"></span><div><h1>' + scene.title + '</h1><p>记忆熊 <span> / </span> ' + scene.category + '</p></div></div><div class="mb-session-actions"><span class="mb-demo-badge">模拟会话</span><button class="icon-button" type="button" data-mb-action="export" aria-label="导出记忆熊会话" title="导出记忆熊会话">' + I('download-outline', 16) + '</button><button class="btn" type="button" data-mb-action="launch" data-scene="' + scene.id + '">' + I('plus-outline', 14) + '新会话</button></div></header><div class="mb-session-context"><span>' + I('database-outline', 13) + '业务数据</span><span>' + I('shield-outline', 13) + '本地模拟</span><span>' + I('new-chat-outline', 13) + '支持多轮操作与恢复</span></div><p class="mb-save-warning" id="mb-save-warning" role="alert" hidden>浏览器暂时无法保存会话，请导出记录后再离开</p><div class="mb-transcript" id="mb-transcript" aria-label="记忆熊会话记录"><div class="mb-transcript-inner">' + activeSession.turns.map(turnMarkup).join('') + '</div></div><div class="mb-session-composer">' + composer(true) + '</div></section>';
   }
   function draftKey() { return 'dsh-replica.memory-system.draft.' + (activeSession ? activeSession.id : 'home'); }
   function updateComposer() {
@@ -505,13 +509,41 @@
     var transcript = document.getElementById('mb-transcript');
     if (value) transcript.setAttribute('aria-busy', 'true'); else transcript.removeAttribute('aria-busy');
     document.querySelectorAll('.mb-session-page button[data-mb-action]').forEach(function (button) {
-      if (button.dataset.mbAction !== 'cancel-run' && button.dataset.mbAction !== 'export') button.disabled = value;
+      if (button.dataset.mbAction !== 'cancel-run') button.disabled = value;
     });
     updateComposer();
   }
   function replaceTurn(turn) {
     var element = document.querySelector('[data-turn-id="' + turn.id + '"]');
     if (element) element.outerHTML = turnMarkup(turn);
+  }
+  function streamTurnResult(turn, onDone) {
+    if (!freshTurns || !freshTurns.has(turn)) return false;
+    freshTurns.delete(turn);
+    if (!window.DSH_STREAM || typeof window.DSH_STREAM.streamInto !== 'function') return false;
+    if (typeof window.DSH_STREAM.prefersReducedMotion === 'function' && window.DSH_STREAM.prefersReducedMotion()) return false;
+    var root = document.querySelector('[data-turn-id="' + turn.id + '"]');
+    if (!root) return false;
+    var target = root.querySelector('.mb-result') || root.querySelector('.mb-text-reply');
+    if (!target) return false;
+    var transcript = document.getElementById('mb-transcript');
+    if (transcript) transcript.scrollTop = transcript.scrollHeight;
+    var steps = turn.status === 'complete' && turn.kind === 'clarification'
+      ? ['理解你的查询条件', '检查可用数据范围与权限', '组织回复']
+      : [];
+    if (steps.length) {
+      turn.thinking = steps.slice();
+      storeSessions();
+    }
+    window.DSH_STREAM.streamInto(target, {
+      html: target.innerHTML,
+      scroll: transcript,
+      thinkMs: steps.length ? 0 : 120,
+      thinking: steps,
+      onDone: onDone,
+      onCancel: onDone
+    });
+    return true;
   }
   function completeRun(turn) {
     turn.status = 'complete';
@@ -520,19 +552,27 @@
     activeSession.setup = Object.assign({}, turn.options, { action: undefined });
     if (turn.options.action === 'repair') activeSession.repairedEnvironment = turn.options.environment;
     runningTurn = null;
-    setBusy(false);
     replaceTurn(turn);
     storeSessions();
     syncHistory();
     var result = document.querySelector('[data-turn-id="' + turn.id + '"] .mb-result,[data-turn-id="' + turn.id + '"] .mb-text-reply');
-    result.classList.add('mb-result-enter');
-    scrollToMessage(result.closest('.mb-conversation-turn'));
-    var heading = result.querySelector('h2,.mb-reply-lead');
-    if (heading) { heading.tabIndex = -1; heading.setAttribute('data-dsh-automatic-focus', ''); heading.focus({ preventScroll: true }); }
+    if (!result) {
+      setBusy(false);
+      return;
+    }
+    var settle = function () {
+      setBusy(false);
+      result.classList.add('mb-result-enter');
+      scrollToMessage(result.closest('.mb-conversation-turn'));
+      var heading = result.querySelector('h2,.mb-reply-lead');
+      if (heading) { heading.tabIndex = -1; heading.setAttribute('data-dsh-automatic-focus', ''); heading.focus({ preventScroll: true }); }
+    };
+    if (!streamTurnResult(turn, settle)) settle();
   }
   function beginRun(turn, resume) {
     runningTurn = turn;
     turn.status = 'running';
+    if (freshTurns) freshTurns.add(turn);
     if (!resume) turn.step = 0;
     setBusy(true);
     replaceTurn(turn);
@@ -655,6 +695,7 @@
     if (!provided && !standardize && sceneId === 'inspection' && /重试|处理/.test(prompt) && !options.repaired) options.action = 'confirm-repair';
     var known = provided || sceneId === 'recall' || /查询|画像|用户|U\d|林晓|陈晨|周宁|偏好|行为|关注|沟通|表达|总览|记忆|报告|运营|增长|留存|周期|天|巡检|检查|异常|原因|重试|诊断|链路|召回|命中|为什么|依据|检索/.test(prompt);
     var turn = { id: makeId(), prompt: standardize && known ? promptFor(options) : prompt, options: options, status: known ? 'running' : 'complete', step: 0, kind: known ? 'result' : 'clarification' };
+    if (freshTurns) freshTurns.add(turn);
     activeSession.setupOpen = false;
     activeSession.turns.push(turn);
     activeSession.updatedAt = Date.now();
@@ -662,7 +703,14 @@
     storeSessions();
     syncHistory();
     if (known && options.action !== 'confirm-repair') beginRun(turn, false);
-    else { turn.status = 'complete'; replaceTurn(turn); updateComposer(); scrollToMessage(document.querySelector('[data-turn-id="' + turn.id + '"]')); }
+    else {
+      turn.status = 'complete';
+      replaceTurn(turn);
+      updateComposer();
+      streamTurnResult(turn, function () {
+        scrollToMessage(document.querySelector('[data-turn-id="' + turn.id + '"]'));
+      });
+    }
     document.querySelector('[data-turn-id="' + turn.id + '"]').classList.add('mb-turn-enter');
   }
   function turnForElement(element) {
@@ -734,8 +782,14 @@
     if (action === 'related-trace') startSession('trace', '追踪记忆 ' + el.dataset.memory + ' 的完整处理链路。');
     if (action === 'related-recall') startSession('recall', '查询用户 ' + el.dataset.user + '，分析“' + el.dataset.query + '”的召回效果。');
     if (action === 'export-data') exportData(source);
-    if (action === 'export-turn') downloadFile('记忆熊-运营报告.md', '# 记忆熊运营报告\n\n示例数据\n\n' + el.closest('.mb-result').innerText);
-    if (action === 'export') downloadFile('记忆熊-' + activeSession.title + '.md', '# 记忆熊 · ' + activeSession.title + '\n\n本地模拟会话，使用示例数据\n\n' + document.getElementById('mb-transcript').innerText);
+    if (action === 'export-turn') downloadFile('记忆熊-运营报告.md', '# 记忆熊运营报告\n\n业务数据\n\n' + el.closest('.mb-result').innerText);
+    if (action === 'export') {
+      if (busy || (window.DSH_STREAM && typeof window.DSH_STREAM.isStreaming === 'function' && window.DSH_STREAM.isStreaming())) {
+        if (D.toast) D.toast('回复正在生成中，完成后即可导出完整会话');
+        return;
+      }
+      downloadFile('记忆熊-' + activeSession.title + '.md', '# 记忆熊 · ' + activeSession.title + '\n\n工作区会话记录\n\n' + document.getElementById('mb-transcript').innerText);
+    }
   });
   function handleComposerInput(event) {
     var field = event.target;

@@ -38,7 +38,7 @@
   grid-template-columns: 188px minmax(0, 1fr);
   grid-template-rows: 54px minmax(0, 1fr);
   grid-template-areas: "title header" "nav options";
-  width: 800px;
+  width: 880px;
   height: min(800px, calc(100dvh - 48px));
   max-width: calc(100vw - 48px);
   border-radius: 28px;
@@ -263,12 +263,12 @@
 .st-shortcuts-dialog > footer button { display: inline-flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary, #61666b); font-size: 12px; cursor: pointer; }
 .st-shortcut-footer-hint { margin-left: 6px; }
 .st-shortcut-empty { color: var(--dsw-alias-label-tertiary, #81858c); text-align: center; padding: 20px 0; font-size: 13px; }
-.st-reader-dialog { position: relative; width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 72px); border-radius: 24px; background: var(--dsw-alias-bg-layer-2, #fff); box-shadow: 0 8px 48px rgb(0 0 0 / 14%); overflow: hidden; }
+.st-reader-dialog { position: relative; width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 72px); border-radius: 24px; background: var(--dsw-alias-bg-layer-2, #fff); box-shadow: 0 8px 48px rgb(0 0 0 / 14%); overflow: hidden; }
 .st-reader-dialog header { display: flex; align-items: center; justify-content: space-between; padding: 20px 14px 12px 24px; }
 .st-reader-body { max-height: calc(100dvh - 160px); padding: 0 24px 24px; overflow: auto; font-size: 13px; line-height: 22px; }
 .st-reader-body h3 { font-size: 14px; font-weight: 500; }
 .st-reader-body pre { margin: 0; padding: 16px; border-radius: 12px; background: var(--dsw-alias-bg-module-platform, #f5f6f7); font-size: 12px; line-height: 20px; overflow: auto; }
-.st-login-dialog { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(440px, calc(100vw - 32px)); padding: 38px 32px 28px; border-radius: 28px; background: var(--dsw-alias-bg-layer-2, #fff); box-shadow: 0 8px 48px rgb(0 0 0 / 14%); text-align: center; }
+.st-login-dialog { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(480px, calc(100vw - 32px)); padding: 38px 32px 28px; border-radius: 28px; background: var(--dsw-alias-bg-layer-2, #fff); box-shadow: 0 8px 48px rgb(0 0 0 / 14%); text-align: center; }
 .st-login-dialog > .st-close { position: absolute; top: 16px; right: 16px; }
 .st-login-logo { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; margin-top: 4px; border-radius: 20px; color: var(--dsw-alias-label-secondary, #61666b); background: var(--dsw-alias-bg-module-platform, #f5f6f7); }
 .st-login-dialog h2 { margin: 0; font-size: 24px; font-weight: 500; line-height: 32px; }

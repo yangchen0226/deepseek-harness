@@ -57,23 +57,23 @@
       '<div class="memory-activity-intro"><button class="btn memory-ghost" data-action="memory-refresh">刷新</button>' +
       '<p>已接收表示服务接受了写入请求，提取和画像更新可能稍后完成。可刷新记忆库核对内容。</p></div>' +
       '<section class="memory-activity-section"><h2>最近一次召回</h2>' +
-      '<article class="memory-activity-entry"><p class="memory-entry-date"><time datetime="2026-11-20T10:28:34+08:00">2026/11/20 10:28:34</time> · 已召回</p>' +
+      '<article class="memory-activity-entry"><p class="memory-entry-date"><time datetime="2026-11-20T10:28:34+08:00">2026-11-20 10:28:34</time> · 已召回</p>' +
       '<p>自动记忆</p><p>检索问题：' + (workspace ? '这个工作区有哪些项目约定和工作方式？' : '有哪些需要遵循的回答偏好和项目约定？') + '</p>' +
       recent.map(function (item) { return '<p>' + esc(item.content) + '</p>'; }).join('') + '</article></section>' +
       '<section class="memory-activity-section"><h2>最近一次写入</h2>' +
-      '<article class="memory-activity-entry"><p class="memory-entry-date"><time datetime="2026-11-20T10:26:12+08:00">2026/11/20 10:26:12</time> · 已提交，等待记忆服务处理</p>' +
+      '<article class="memory-activity-entry"><p class="memory-entry-date"><time datetime="2026-11-20T10:26:12+08:00">2026-11-20 10:26:12</time> · 已提交，等待记忆服务处理</p>' +
       '<p>手动保存</p><p>' + esc(items[0].content) + '</p></article>' +
-      '<article class="memory-activity-entry"><p class="memory-entry-date"><time datetime="2026-11-19T16:42:08+08:00">2026/11/19 16:42:08</time> · 已提交，等待记忆服务处理</p>' +
+      '<article class="memory-activity-entry"><p class="memory-entry-date"><time datetime="2026-11-19T16:42:08+08:00">2026-11-19 16:42:08</time> · 已提交，等待记忆服务处理</p>' +
       '<p>自动记忆</p><p>' + esc(items[2] ? items[2].content : items[0].content) + '</p></article></section></div>';
   }
 
   function renderTimeline(workspace) {
     var items = getItems(workspace);
     return '<div class="memory-timeline"><div class="memory-timeline-toolbar"><button class="btn memory-ghost" data-action="memory-refresh">刷新</button></div>' +
-      '<section class="memory-day-group"><h2>2026/11/20</h2><ol class="memory-timeline-list">' +
+      '<section class="memory-day-group"><h2>2026-11-20</h2><ol class="memory-timeline-list">' +
       '<li class="memory-timeline-entry"><div class="memory-timeline-meta"><time>10:28:34</time><span>召回</span><span class="memory-timeline-status">已召回</span><span>自动记忆</span></div><p>有哪些需要遵循的' + (workspace ? '项目约定和工作方式' : '回答偏好和项目约定') + '？</p><ul>' + items.slice(0, 2).map(function (item) { return '<li>' + esc(item.content) + '</li>'; }).join('') + '</ul></li>' +
       '<li class="memory-timeline-entry"><div class="memory-timeline-meta"><time>10:26:12</time><span>写入</span><span class="memory-timeline-status">已提交，等待记忆服务处理</span><span>手动保存</span></div><ul><li>' + esc(items[0].content) + '</li></ul></li>' +
-      '</ol></section><section class="memory-day-group"><h2>2026/11/19</h2><ol class="memory-timeline-list"><li class="memory-timeline-entry"><div class="memory-timeline-meta"><time>16:42:08</time><span>写入</span><span class="memory-timeline-status">已提交，等待记忆服务处理</span><span>自动记忆</span></div><ul><li>' + esc(items[2] ? items[2].content : items[0].content) + '</li></ul></li></ol></section></div>';
+      '</ol></section><section class="memory-day-group"><h2>2026-11-19</h2><ol class="memory-timeline-list"><li class="memory-timeline-entry"><div class="memory-timeline-meta"><time>16:42:08</time><span>写入</span><span class="memory-timeline-status">已提交，等待记忆服务处理</span><span>自动记忆</span></div><ul><li>' + esc(items[2] ? items[2].content : items[0].content) + '</li></ul></li></ol></section></div>';
   }
 
   function renderLibrary(workspace) {
@@ -117,7 +117,7 @@
     } catch (invalidSearchParameters) {
       view = defaultView;
     }
-    return '<main class="memory-page" data-memory-scope="' + (workspace ? 'workspace' : 'global') + '"><header class="memory-page-header"><div><h1>' + (workspace ? '工作区记忆' : '长期记忆') + '</h1><p>' + (workspace ? '仅属于这个工作区的事实、偏好和画像' : '跨工作区共享的个人记忆') + '</p></div><span class="memory-demo-label">演示数据</span></header>' +
+    return '<main class="memory-page" data-memory-scope="' + (workspace ? 'workspace' : 'global') + '"><header class="memory-page-header"><div><h1>' + (workspace ? '工作区记忆' : '长期记忆') + '</h1><p>' + (workspace ? '仅属于这个工作区的事实、偏好和画像' : '跨工作区共享的个人记忆') + '</p></div></header>' +
       '<p class="memory-health"><span class="memory-health-dot"></span>本地 HTML 预览<span class="memory-health-separator">·</span>未连接记忆服务</p>' +
       (workspace ? '' : '<section class="bear-welcome" aria-labelledby="memory-welcome-title"><div class="bear-avatar">' + icon('bear-outline', 40) + '</div><div><h2 id="memory-welcome-title">把值得记住的事，留在这里</h2><p>你的偏好、习惯和项目约定，都可以在这里保存和查找。</p><span>跨工作区共享 · 保存在当前浏览器</span></div></section>') +
       '<form class="memory-composer' + (workspace ? '' : ' memory-composer-expanded') + '" data-memory-form data-workspace="' + workspace + '"><label for="memory-draft">' + (workspace ? '在此保存项目约定，仅供当前工作区使用' : '想要记住什么？') + '</label>' +

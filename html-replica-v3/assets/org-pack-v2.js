@@ -79,7 +79,7 @@
           '优先看有没有完整的项目落地经验（周宁平时的筛人习惯）'
         ],
         wikis: [
-          { title: '产品经理与核心岗位招聘要求', perm: 'restricted', permLabel: '🔒 仅人事与主管可见' }
+          { title: '产品经理与核心岗位招聘要求', perm: 'restricted', permLabel: '仅人事与主管可见' }
         ]
       },
       methods: [
@@ -121,7 +121,7 @@
           '入职日期变动时，第一时间同步给 IT 和直属导师'
         ],
         wikis: [
-          { title: '新员工入职办理指南', perm: 'public', permLabel: '🟢 可直接发给新员工' }
+          { title: '新员工入职办理指南', perm: 'public', permLabel: '可直接发给新员工' }
         ]
       },
       methods: [
@@ -162,7 +162,7 @@
           '每条待办必须写清具体负责人和截止日期，会上没定下来的单独提醒我补齐'
         ],
         wikis: [
-          { title: '会议室录音工牌原声记录', perm: 'restricted', permLabel: '🔒 仅参会同事可听回放' }
+          { title: '会议室录音工牌原声记录', perm: 'restricted', permLabel: '仅参会同事可听回放' }
         ]
       },
       methods: [
@@ -204,8 +204,8 @@
           '先安抚买家情绪并给20元关怀券方案，绝不向买家透露内部成本价和最高赔付比例'
         ],
         wikis: [
-          { title: '商城商品规格与公开保修说明', perm: 'public', permLabel: '🟢 可直接发给买家看' },
-          { title: '内部客诉赔付底线与成本表', perm: 'internal', permLabel: '🔒 仅内部参考 · 严禁发给买家' }
+          { title: '商城商品规格与公开保修说明', perm: 'public', permLabel: '可直接发给买家看' },
+          { title: '内部客诉赔付底线与成本表', perm: 'internal', permLabel: '仅内部参考 · 严禁发给买家' }
         ]
       },
       methods: [
@@ -248,7 +248,7 @@
           '汇报喜欢先写 3 句核心结果，再列延期风险'
         ],
         wikis: [
-          { title: '我的平时周会随手记（含私聊记录）', perm: 'restricted', permLabel: '🔒 个人私密 · 分享时自动抹除' }
+          { title: '我的平时周会随手记（含私聊记录）', perm: 'restricted', permLabel: '个人私密 · 分享时自动抹除' }
         ]
       },
       methods: [
@@ -491,7 +491,7 @@
     var shade = document.createElement('div');
     shade.className = 'generic-shade v3-pack-modal-shade';
     shade.innerHTML =
-      '<div class="generic-dialog" role="dialog" aria-modal="true" aria-label="' + E(p.name) + '" style="max-width:680px;width:92vw">' +
+      '<div class="generic-dialog" role="dialog" aria-modal="true" aria-label="' + E(p.name) + '" style="max-width:640px;width:92vw">' +
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px">' +
           '<div>' +
             '<h2 style="margin:0;font-size:18px">' + E(p.name) + '</h2>' +
@@ -518,7 +518,7 @@
     var shade = document.createElement('div');
     shade.className = 'generic-shade v3-pack-modal-shade';
     shade.innerHTML =
-      '<div class="generic-dialog" role="dialog" aria-modal="true" aria-label="脱敏发布到企业应用" style="max-width:620px;width:92vw">' +
+      '<div class="generic-dialog" role="dialog" aria-modal="true" aria-label="脱敏发布到企业应用" style="max-width:640px;width:92vw">' +
         '<h2 style="margin:0 0 6px">将个人应用脱敏发布至部门共享</h2>' +
         '<p style="margin:0 0 10px;font-size:13px;color:var(--v3-muted)">系统已自动过滤个人会话原文、具体人名与敏感数值，仅保留通用业务流转规则：</p>' +
         '<div class="v3-redact-diff">' +
@@ -585,79 +585,94 @@
           secRaw = localStorage.getItem('ml-v3-lite:dsh-replica.secondary.v3') || localStorage.getItem('ml-v3:dsh-replica.secondary.v3') || 'null';
         }
         var sec = JSON.parse(secRaw) || {};
-        var ws = sec.knowledgeWorkspace;
-        if (roleId === 'hr' || roleId === 'admin') ws = ws || '人事行政部';
-        else if (roleId === 'mall') ws = ws || '商城项目组';
-        else ws = ws || '人事行政与商城试点';
-        var baseCount = (ws === '人事行政部' || ws === '商城项目组') ? 2 : 4;
-        var seedNames = ['商城商品规格与公开售后库', '商城客诉阶梯赔付内部底线库', '人事招聘岗位 JD 与入职制度库', '行政休假差旅与例会督办制度库'];
+        var baseCount = 5;
+        var seedNames = [
+          '商城商品规格与公开售后库',
+          '行政休假差旅与例会督办制度库',
+          '人事招聘岗位 JD 与入职制度库',
+          '商城客诉阶梯赔付内部底线库',
+          '我的项目复盘与常用模板库'
+        ];
         var extraCustom = Array.isArray(sec.knowledgeLibraries)
           ? sec.knowledgeLibraries.filter(function (item) {
-              return Array.isArray(item) && item[0] && seedNames.indexOf(item[0]) < 0 &&
-                (ws === '人事行政与商城试点' || !item[10] || item[10] === ws || item[10] === '人事行政与商城试点');
+              return Array.isArray(item) && item[0] && seedNames.indexOf(item[0]) < 0;
             }).length
           : 0;
         libCount = baseCount + extraCustom;
       } catch (e) {
-        libCount = (roleId === 'hr' || roleId === 'admin' || roleId === 'mall') ? 2 : 4;
+        libCount = 5;
       }
     }
 
     var memTotal = ov.memTotal;
     var memReview = ov.memReview;
     if (typeof memReview !== 'number' || typeof memTotal !== 'number') {
+      if (window.DSH_GLOBAL_MEMORY_V2 && typeof window.DSH_GLOBAL_MEMORY_V2.getCounts === 'function') {
+        try {
+          var liveMem = window.DSH_GLOBAL_MEMORY_V2.getCounts();
+          if (liveMem && typeof liveMem.total === 'number') {
+            memTotal = liveMem.total;
+            memReview = typeof liveMem.review === 'number' ? liveMem.review : 0;
+          }
+        } catch (ignoreLiveMem) {}
+      }
+    }
+    if (typeof memReview !== 'number' || typeof memTotal !== 'number') {
       try {
         var gm = JSON.parse(D.read('dsh-replica.global-memory.v2', '{}') || '{}');
         var overridesMap = gm.overrides || {};
         var forgotten = Array.isArray(gm.forgotten) ? gm.forgotten : [];
-        var addedPersonal = Array.isArray(gm.added) ? gm.added.filter(function (m) { return m && m.scope === 'personal'; }) : [];
+        var addedAll = Array.isArray(gm.added) ? gm.added : [];
+        var activeShared = Array.isArray(gm.sharedRecords)
+          ? gm.sharedRecords.filter(function (s) { return s && !s.revoked; }).length
+          : 1;
         var seedStatuses = [
-          { id: 'gm-1', status: 'confirmed' },
-          { id: 'gm-2', status: 'confirmed' },
-          { id: 'gm-3', status: 'confirmed' },
+          { id: 'org-redline-1', status: 'confirmed' },
           { id: 'gm-4', status: 'pending' },
-          { id: 'gm-5', status: 'conflict' },
           { id: 'gm-6', status: 'conflict' },
-          { id: 'gm-7', status: 'pending' }
-        ].filter(function (it) {
-          if (roleId === 'hr') return ['gm-1', 'gm-2', 'gm-3', 'gm-6', 'gm-7'].indexOf(it.id) >= 0;
-          if (roleId === 'admin') return ['gm-1', 'gm-2', 'gm-4', 'gm-5', 'gm-6'].indexOf(it.id) >= 0;
-          if (roleId === 'mall') return ['gm-1', 'gm-2', 'gm-5'].indexOf(it.id) >= 0;
-          return true;
-        });
-        var extraCount = (!roleId && window.DSH_WORKBENCH && typeof window.DSH_WORKBENCH.memories === 'function')
-          ? Math.min(15, Math.max(0, window.DSH_WORKBENCH.memories('personal').length - 3))
-          : (!roleId ? 15 : 0);
-        var merged = addedPersonal.concat(seedStatuses).filter(function (it) {
+          { id: 'gm-3', status: 'confirmed' },
+          { id: 'gm-8', status: 'confirmed' },
+          { id: 'gm-7', status: 'pending' },
+          { id: 'gm-1', status: 'confirmed' },
+          { id: 'gm-5', status: 'conflict' },
+          { id: 'gm-2', status: 'confirmed' }
+        ];
+        var merged = addedAll.concat(seedStatuses).filter(function (it) {
           return forgotten.indexOf(it.id) < 0;
         }).map(function (it) {
           var o = overridesMap[it.id];
           return o && o.status ? { id: it.id, status: o.status } : it;
         });
-        memTotal = merged.length + extraCount;
+        var wb = window.DSH_WORKBENCH;
+        var extraOrg = wb && typeof wb.memories === 'function'
+          ? (Math.min(11, wb.memories('enterprise').length) + Math.min(21, wb.memories('department').length))
+          : 32;
+        var extraProjPersonal = wb && typeof wb.memories === 'function'
+          ? Math.min(17, Math.max(0, wb.memories('personal').length - 3))
+          : 17;
+        var wbForgotten = forgotten.filter(function (id) { return String(id).indexOf('wb-') === 0 || String(id).indexOf('shared-') === 0; }).length;
+        memTotal = Math.max(0, merged.length + activeShared + extraOrg + extraProjPersonal - wbForgotten);
         memReview = merged.filter(function (it) { return it.status === 'pending' || it.status === 'conflict'; }).length;
       } catch (e2) {
-        memTotal = 5;
-        memReview = 2;
+        memTotal = 59;
+        memReview = 4;
       }
     }
 
     var rawCount = ov.rawCount;
     if (typeof rawCount !== 'number') {
       try {
-        var conn = JSON.parse(D.read('org.connectors-state.v3', 'null') || 'null');
-        var inbox = conn && Array.isArray(conn.rawInbox) ? conn.rawInbox : [
-          { id: 'raw-101' }, { id: 'raw-102' }, { id: 'raw-103' }, { id: 'raw-104' }
-        ];
-        rawCount = inbox.filter(function (it) {
-          if (!roleId) return true;
-          if (roleId === 'hr') return it.id !== 'raw-103';
-          if (roleId === 'admin') return it.id !== 'raw-102' && it.id !== 'raw-103';
-          if (roleId === 'mall') return it.id !== 'raw-101' && it.id !== 'raw-102';
-          return it.id !== 'raw-103';
-        }).length;
+        var connV4 = JSON.parse(D.read('org.connectors-state.v4', 'null') || 'null');
+        if (connV4 && connV4.channels && typeof connV4.channels === 'object') {
+          rawCount = ['wecom', 'dingtalk', 'feishu', 'badge', 'localGateway', 'cloudMail'].filter(function (id) {
+            var ch = connV4.channels[id];
+            return Boolean(ch && ch.connected && ch.enabled);
+          }).length;
+        } else {
+          rawCount = 4;
+        }
       } catch (e3) {
-        rawCount = 3;
+        rawCount = 4;
       }
     }
 
@@ -675,10 +690,16 @@
     var counts = getKmSummaryCounts(o.counts);
     var subtitle = o.subtitle || '统一管理团队业务资料、个人协作习惯与消息接入';
     var actionsHtml = o.actionsHtml || '';
-    var memBadgeText = counts.memReview > 0
-      ? (counts.memTotal + ' · ' + counts.memReview + '待核对')
-      : String(counts.memTotal);
-    var memBadgeCls = counts.memReview > 0 ? ' is-warn' : '';
+    var memBadgeText = String(counts.memTotal);
+    var memBadgeCls = '';
+
+    function tab(tabKey, label, badgeHtml) {
+      var active = activeTab === tabKey;
+      return '<a class="km-seg-tab' + (active ? ' is-active' : '') + '" href="knowledge.html?tab=' + tabKey + '" data-km-tab="' + tabKey + '"' + (active ? ' aria-current="page"' : '') + '>' +
+        '<span class="km-seg-label">' + label + '</span>' +
+        badgeHtml +
+      '</a>';
+    }
 
     return (
       '<div class="km-shell-top">' +
@@ -690,22 +711,52 @@
           (actionsHtml ? '<div class="km-top-actions">' + actionsHtml + '</div>' : '') +
         '</header>' +
         '<nav class="km-seg-bar" aria-label="资料与记忆主导航">' +
-          '<a class="km-seg-tab' + (activeTab === 'knowledge' ? ' is-active' : '') + '" href="knowledge.html"' + (activeTab === 'knowledge' ? ' aria-current="page"' : '') + '>' +
-            '<span class="km-seg-label">企业资料库</span>' +
-            '<span class="km-seg-badge">' + counts.libCount + '</span>' +
-          '</a>' +
-          '<a class="km-seg-tab' + (activeTab === 'memory' ? ' is-active' : '') + '" href="memory.html"' + (activeTab === 'memory' ? ' aria-current="page"' : '') + '>' +
-            '<span class="km-seg-label">长期记忆</span>' +
-            '<span class="km-seg-badge' + memBadgeCls + '">' + E(memBadgeText) + '</span>' +
-          '</a>' +
-          '<a class="km-seg-tab' + (activeTab === 'connectors' ? ' is-active' : '') + '" href="connectors.html"' + (activeTab === 'connectors' ? ' aria-current="page"' : '') + '>' +
-            '<span class="km-seg-label">消息与录音接入</span>' +
-            '<span class="km-seg-badge">' + counts.rawCount + '</span>' +
-          '</a>' +
+          tab('knowledge', '企业资料库', '<span class="km-seg-badge">' + counts.libCount + '</span>') +
+          tab('memory', '企业记忆', '<span class="km-seg-badge' + memBadgeCls + '" data-km-memory-badge>' + E(memBadgeText) + '</span>') +
+          tab('connectors', '消息与录音接入', '<span class="km-seg-badge" data-km-connectors-badge>' + counts.rawCount + '</span>') +
         '</nav>' +
       '</div>'
     );
   }
+
+  function refreshKmConnectorBadges() {
+    var nodes = document.querySelectorAll('[data-km-connectors-badge], [data-km-tab="connectors"] .km-seg-badge');
+    if (!nodes.length) return;
+    var count = getKmSummaryCounts().rawCount;
+    nodes.forEach(function (node) {
+      node.textContent = String(count);
+    });
+  }
+  function refreshKmMemoryBadges() {
+    var nodes = document.querySelectorAll('[data-km-memory-badge], [data-km-tab="memory"] .km-seg-badge');
+    if (!nodes.length) return;
+    var count = getKmSummaryCounts().memTotal;
+    nodes.forEach(function (node) {
+      node.textContent = String(count);
+    });
+  }
+  function refreshKmLibraryBadges() {
+    var nodes = document.querySelectorAll('[data-km-library-badge], [data-km-tab="knowledge"] .km-seg-badge');
+    if (!nodes.length) return;
+    var count = getKmSummaryCounts().libCount;
+    nodes.forEach(function (node) {
+      node.textContent = String(count);
+    });
+  }
+  window.addEventListener('storage', function (ev) {
+    if (!ev || !ev.key || ev.key.indexOf('dsh-replica.secondary.v3') >= 0) {
+      refreshKmLibraryBadges();
+    }
+    if (!ev || !ev.key || ev.key.indexOf('org.connectors-state') >= 0) {
+      refreshKmConnectorBadges();
+    }
+    if (!ev || !ev.key || ev.key.indexOf('dsh-replica.global-memory') >= 0) {
+      refreshKmMemoryBadges();
+    }
+  });
+  window.addEventListener('knowledge-data-change', refreshKmLibraryBadges);
+  window.addEventListener('connectors-data-change', refreshKmConnectorBadges);
+  window.addEventListener('memory-data-change', refreshKmMemoryBadges);
 
   window.DSH_ORG_V2 = {
     ROLES: ROLES,

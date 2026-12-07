@@ -58,22 +58,12 @@
 .ec-card-state .wb-status { font-size: 12px; line-height: 19px; }
 .ec-card-state:has(.wb-status-running) { background: var(--ec-soft); }
 .ec-card-state:has(.wb-status-review) { background: #fff5e5; }
-.wb-agents .ec-card-purpose { margin-top: 8px; color: #49546b; font-size: 14px; line-height: 23px; overflow-wrap: anywhere; }
-.ec-card-example { display: flex; align-items: flex-start; gap: 9px; min-width: 0; min-height: 56px; margin: 5px 0 0; padding: 7px 10px; border-radius: 10px; background: linear-gradient(120deg, #f5f7fb, #f5f7fbcc); }
-.ec-example-quote { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 23px; flex: none; border-radius: 6px; background: #e8f4ff; color: #45a7f6; font-size: 27px; line-height: 1; }
-.ec-card-example > div { min-width: 0; }
-.ec-example-label { display: block; color: var(--ec-muted); font-size: 12px; line-height: 18px; }
-.ec-card-example p { margin-top: 2px; color: #526079; font-size: 13px; line-height: 21px; overflow-wrap: anywhere; }
-.ec-card-deliverable { display: flex; align-items: center; gap: 8px; margin-top: 6px; margin-bottom: 3px; color: #626d82; font-size: 13px; line-height: 22px; }
-.ec-card-deliverable .icon { flex: none; }
+.wb-agents .ec-card-purpose { margin-top: 8px; color: #49546b; font-size: 14px; line-height: 23px; overflow-wrap: anywhere; }.ec-card-deliverable .icon { flex: none; }
 .ec-card footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin-top: auto; padding-top: 3px; border-top: 1px solid #edf0f6; }
 .ec-card .wb-link { color: var(--ec-accent); font-size: 13px; }
 .ec-card .btn { min-height: 30px; margin-left: auto; padding: 4px 12px; border-radius: 8px; font-size: 13px; white-space: nowrap; box-shadow: inset 0 1px 2px #ffffff22; }
 .ec-template-card .ec-card-purpose { min-height: 46px; }
-.ec-card-activity { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 8px; color: var(--ec-muted); font-size: 12px; line-height: 20px; }
-.ec-card-origin { margin-left: auto; }
-
-/* ==================== 精简数字同事卡片样式 (ec-slim-card) ==================== */
+/* ==================== 精简智能体卡片样式 (ec-slim-card) ==================== */
 .wb-tab-badge {
   display: inline-flex;
   align-items: center;
@@ -173,11 +163,14 @@
   min-width: 0;
 }
 .ec-prompt-pill .q {
-  color: #4775f5;
+  color: #2553cc;
   font-size: 14px;
   font-weight: 700;
   line-height: 1;
   flex-shrink: 0;
+}
+body[data-ds-dark-theme] .ec-prompt-pill .q {
+  color: #93c5fd;
 }
 .ec-prompt-pill .q-text {
   white-space: nowrap;
@@ -193,8 +186,11 @@
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  color: #7b8499;
+  color: #4b5563;
   font-size: 12.5px;
+}
+body[data-ds-dark-theme] .ec-metric-left {
+  color: #cbd5e1;
 }
 .ec-metric-left strong {
   color: #1f2737;
@@ -214,11 +210,11 @@
   white-space: nowrap;
 }
 .ec-btn-clean.primary {
-  background: #4775f5;
+  background: #2558d4;
   color: #ffffff;
 }
 .ec-btn-clean.primary:hover {
-  background: #3664e4;
+  background: #1d49b8;
 }
 .ec-btn-clean.ghost {
   background: #f4f7fc;
@@ -238,7 +234,7 @@ body[data-ds-dark-theme] .ec-prompt-pill { background: #232b3a; color: #b9c6dd; 
 body[data-ds-dark-theme] .ec-metric-left strong { color: #eef3ff; }
 body[data-ds-dark-theme] .ec-btn-clean.ghost { background: #252d3d; border-color: #354158; color: #dce6fa; }
 
-/* ==================== 精简数字同事卡片样式 (Slim Agent Cards) ==================== */
+/* ==================== 精简智能体卡片样式 (Slim Agent Cards) ==================== */
 .ec-owned-cards,
 .ec-builtin-cards,
 .ec-template-cards {
@@ -367,11 +363,14 @@ body[data-ds-dark-theme] .ec-btn-clean.ghost { background: #252d3d; border-color
 }
 
 .ec-prompt-pill .q {
-  color: #4775f5;
+  color: #2553cc;
   font-size: 14px;
   font-weight: 700;
   line-height: 1;
   flex-shrink: 0;
+}
+body[data-ds-dark-theme] .ec-prompt-pill .q {
+  color: #93c5fd;
 }
 
 .ec-prompt-pill .q-text {
@@ -391,9 +390,12 @@ body[data-ds-dark-theme] .ec-btn-clean.ghost { background: #252d3d; border-color
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  color: #7b8499;
+  color: #4b5563;
   font-size: 12.5px;
   white-space: nowrap;
+}
+body[data-ds-dark-theme] .ec-metric-left {
+  color: #cbd5e1;
 }
 
 .ec-metric-left strong {
@@ -417,12 +419,12 @@ body[data-ds-dark-theme] .ec-btn-clean.ghost { background: #252d3d; border-color
 }
 
 .ec-btn-clean.primary {
-  background: #4775f5;
+  background: #2558d4;
   color: #ffffff;
 }
 
 .ec-btn-clean.primary:hover {
-  background: #3865e4;
+  background: #1d49b8;
 }
 
 .ec-btn-clean.ghost {
@@ -490,10 +492,7 @@ body[data-ds-dark-theme] .ec-card-icon { filter: brightness(.82); }
 body[data-ds-dark-theme] .ec-card-identity > span,
 body[data-ds-dark-theme] .ec-card-deliverable { color: #a8b6d1; }
 body[data-ds-dark-theme] .ec-card-purpose,
-body[data-ds-dark-theme] .ec-card-example p { color: #c1cce0; }
-body[data-ds-dark-theme] .ec-card-example { background: #252d3c; }
-body[data-ds-dark-theme] .ec-example-quote { background: #2c425b; color: #8fd0ff; }
-body[data-ds-dark-theme] .ec-card footer { border-color: var(--line); }
+body[data-ds-dark-theme] .ec-card-example p { color: #c1cce0; }body[data-ds-dark-theme] .ec-card footer { border-color: var(--line); }
 @media (hover: hover) {
   .ec-category:hover { color: var(--ec-accent); background: var(--ec-soft); }
   .ec-card:hover { border-color: color-mix(in srgb, var(--ec-accent) 30%, var(--line)); box-shadow: 0 5px 16px #28427208; transform: translateY(-2px); }
@@ -565,6 +564,14 @@ body[data-ds-dark-theme] .ec-card footer { border-color: var(--line); }
 @media (pointer: coarse) {
   .ec-search input { font-size: 16px; }
   .ec-category, .ec-card .btn, .ec-card .wb-link { min-height: 38px; }
+}
+body[data-page="agents"] .wb-dialog-facts div {
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+}
+body[data-page="agents"] .wb-dialog-facts strong {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 @keyframes ec-content-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {

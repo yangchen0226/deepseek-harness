@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>正在前往常驻值守协作间 · mem-loop</title>
+  <link rel="icon" type="image/png" href="assets/brand/favicon.png?v=mem-loop-3">
+  <script>
+    (function () {
+      var search = window.location.search && window.location.search !== '?'
+        ? window.location.search
+        : '?room=room-hr-ops';
+      var hash = window.location.hash || '';
+      window.location.replace('chat.html' + search + hash);
+    }());
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=chat.html?room=room-hr-ops"></noscript>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+      font-size: 14px;
+      color: #4b5563;
+      background: #f8fafc;
+    }
+    a { color: #2558d4; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #141923; color: #cbd5e1; }
+      a { color: #93b4ff; }
+    }
+  </style>
+</head>
+<body>
+  <noscript>
+    <p>常驻值守已合入统一会话画布，请点击 <a href="chat.html?room=room-hr-ops">进入值守协作间 →</a></p>
+  </noscript>
+  <p id="fallback-link" hidden>正在前往常驻值守协作间，若未自动跳转请点击 <a href="chat.html?room=room-hr-ops">进入值守协作间 →</a></p>
+  <script>
+    setTimeout(function () {
+      var el = document.getElementById('fallback-link');
+      if (el) el.hidden = false;
+    }, 600);
+  </script>
+</body>
+</html>

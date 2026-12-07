@@ -125,7 +125,7 @@
           starters: [
             { id: 'hr-d1', label: '新建岗位要求与评分标准库', tag: '部门受控', desc: '集中归档在招岗位说明书与面试评分细则，供初筛时精准对照', prompt: '@知识馆长 帮我新建一个《在招岗位说明书与面试评分标准库》，设为人事与用人部门内部参考，并按岗位整理考察重点', files: ['高级产品经理岗位说明书_v3.docx'] },
             { id: 'hr-d2', label: '新建员工入职与休假公开库', tag: '全员可查', desc: '整理入职指南、考勤与年假制度，允许附上条款出处直接解答', prompt: '@知识馆长 帮我新建一个《员工入职与考勤休假指南库》，设为允许附上条款出处直接引用，方便解答员工日常咨询', files: ['新员工首周入职准备清单.md'] },
-            { id: 'hr-d3', label: '整理面试评估记录并提炼要点', tag: '附示例记录', desc: '汇总候选人面评表，提炼岗位共性考察经验并归档', prompt: '@知识馆长 帮我整理这批候选人面试评估记录，提炼各轮考察结论与待核实问题，并归档至招聘资料库', files: ['候选人面试评估反馈汇总.xlsx'] },
+            { id: 'hr-d3', label: '整理面试评估记录并提炼要点', tag: '附面评记录', desc: '汇总候选人面评表，提炼岗位共性考察经验并归档', prompt: '@知识馆长 帮我整理这批候选人面试评估记录，提炼各轮考察结论与待核实问题，并归档至招聘资料库', files: ['候选人面试评估反馈汇总.xlsx'] },
             { id: 'hr-d4', label: '核对制度更新前后的条款差异', tag: '版本核对', desc: '对比新旧人事规章变化点，生成清晰的修订说明供团队核对', prompt: '@知识馆长 帮我梳理最新人事管理制度的修订要点，列出受影响的答复口径并更新资料库目录' }
           ]
         }
@@ -170,7 +170,7 @@
           starters: [
             { id: 'ad-d1', label: '新建全员行政与差旅公开库', tag: '全员可查', desc: '整理考勤、差旅住宿标准与报销流程，支持附上条款出处直接答疑', prompt: '@知识馆长 帮我新建一个《企业日常行政与差旅报销公开库》，设为允许附上条款出处直接引用，并整理常见问题索引', files: ['员工差旅住宿与报销标准_2026.pdf'] },
             { id: 'ad-d2', label: '新建供应商报价与合同内控库', tag: '内部保密', desc: '归档行政采购协议与历史底价，仅限内部核对参考、严禁对外透露原文', prompt: '@知识馆长 帮我新建一个《行政供应商协议与采购底价内控库》，设为仅限内部核对参考、严禁外传原文，并整理续约提醒目录' },
-            { id: 'ad-d3', label: '整理周会录音纪要并归档待办', tag: '附示例纪要', desc: '拆解本周例会核心结论、责任人与截止期，同步更新督办记录', prompt: '@知识馆长 帮我整理这份行政周会录音转写稿，提炼拍板决议、负责人与截止日期，并归档至部门例会库', files: ['行政周度例会录音转写_1128.md'] },
+            { id: 'ad-d3', label: '整理周会录音纪要并归档待办', tag: '附会议纪要', desc: '拆解本周例会核心结论、责任人与截止期，同步更新督办记录', prompt: '@知识馆长 帮我整理这份行政周会录音转写稿，提炼拍板决议、负责人与截止日期，并归档至部门例会库', files: ['行政周度例会录音转写_1128.md'] },
             { id: 'ad-d4', label: '汇总月度设施巡检与报修记录', tag: '台账归纳', desc: '归纳办公区高频报修问题与维护建议，保留每次巡检记录出处', prompt: '@知识馆长 帮我汇总本月会议室与办公设备巡检记录，提炼高频故障点与下月维护建议', files: ['办公区设备与会议室巡检台账.xlsx'] }
           ]
         }
@@ -2099,6 +2099,37 @@
   }
 
   /* ---- Session Storage & Cross-Module Persistence Helpers ---- */
+  // 仅对本次页面生命周期内新增的回复做流式呈现；历史会话从存储载入时不重播动画
+  var queuedStreamTurns = typeof WeakSet === 'function' ? new WeakSet() : null;
+  var streamStartTimer = 0;
+  var activeStreamingTurn = null;
+  function cancelActiveStream() {
+    if (streamStartTimer) {
+      window.clearTimeout(streamStartTimer);
+      streamStartTimer = 0;
+    }
+    if (window.DSH_STREAM && typeof window.DSH_STREAM.cancelAll === 'function') {
+      window.DSH_STREAM.cancelAll();
+    }
+    activeStreamingTurn = null;
+  }
+  function finalizeCurrentTurnStream(session) {
+    cancelActiveStream();
+    if (!session) return;
+    var turns = session.turns || [];
+    var last = turns[turns.length - 1];
+    if (last && queuedStreamTurns) queuedStreamTurns.delete(last);
+    if (session.streamPending) session.streamPending = false;
+  }
+  function queueStreamTurn(session, markPending) {
+    if (!session || !session.turns || !session.turns.length) return;
+    var turn = session.turns[session.turns.length - 1];
+    if (turn && turn.role === 'assistant') {
+      if (queuedStreamTurns) queuedStreamTurns.add(turn);
+      if (markPending !== false) session.streamPending = true;
+    }
+  }
+
   function loadAllSessions() {
     try {
       var parsed = JSON.parse(D.read(SB_SESSIONS_KEY, '{}') || '{}');
@@ -2140,7 +2171,7 @@
       try {
         var seed = JSON.parse(seedRaw);
         if (seed && seed.m) {
-          var built = createSessionObject(seed.m, seed.t || '', seed.w || currentWorkspace(), seed.a || [], seed.r || [], seed.id);
+          var built = createSessionObject(seed.m, seed.t || '', seed.w || currentWorkspace(), seed.a || [], seed.r || [], seed.id, seed.s || '');
           return built;
         }
       } catch (e) { /* ignore malformed seed */ }
@@ -2309,12 +2340,49 @@
     } catch (e) { /* safe fallback */ }
   }
 
+  function addWorkbenchReviewTask(record) {
+    if (!record || !record.id || !record.title) return;
+    var pendingCount = null;
+    if (window.DSH_WORKBENCH && typeof window.DSH_WORKBENCH.addCustomTask === 'function') {
+      window.DSH_WORKBENCH.addCustomTask(record);
+      pendingCount = window.DSH_WORKBENCH.allTasks().filter(function (t) { return t.status === 'review'; }).length;
+    } else {
+      try {
+        var wbKey = 'dsh-replica.workbench.v2';
+        var wb = JSON.parse(D.read(wbKey, '{}') || '{}');
+        if (!Array.isArray(wb.customTasks)) wb.customTasks = [];
+        if (!Array.isArray(wb.activity)) wb.activity = [];
+        wb.customTasks = wb.customTasks.filter(function (item) { return item && item.id !== record.id; });
+        wb.customTasks.unshift(Object.assign({
+          agent: 'recruiter',
+          status: 'review',
+          action: '审核并裁决',
+          time: '刚刚',
+          icon: 'checklist-outline'
+        }, record));
+        wb.activity.unshift({ id: 'event-' + Date.now(), title: '写入待我确认工作台', detail: record.title, time: new Date().toISOString() });
+        D.save(wbKey, JSON.stringify(wb));
+        var decisions = wb.decisions && typeof wb.decisions === 'object' ? wb.decisions : {};
+        var baseReviewIds = ['recruit-review', 'meeting-owners', 'mall-review', 'policy-review'];
+        var basePending = baseReviewIds.filter(function (id) { return !decisions[id]; }).length;
+        var customPending = wb.customTasks.filter(function (t) { return t && t.status === 'review' && !decisions[t.id]; }).length;
+        pendingCount = basePending + customPending;
+        D.save('dsh-replica.pending-confirmations', String(pendingCount));
+      } catch (e) { /* safe fallback */ }
+    }
+    if (pendingCount !== null && typeof document !== 'undefined' && document.querySelectorAll) {
+      document.querySelectorAll('.nav-item[href="workbench.html"] .nav-badge').forEach(function (badgeEl) {
+        badgeEl.textContent = String(pendingCount);
+      });
+    }
+  }
+
   var PARTNER_KB_CATALOG = [
     { id: 'kb-hr-jd', name: '人事招聘岗位 JD 与入职制度库', desc: '含《产品经理岗位说明书 v3》《新员工首周带教指引 v2》', perm: 'internal', permLabel: '部门受控 · 必附原文段落' },
     { id: 'kb-admin-policy', name: '行政休假差旅与例会督办制度库', desc: '含《2026 休假考勤办法》《跨部门例会行动项督办细则》', perm: 'public', permLabel: '现行制度 · 逐条附条款出处' },
     { id: 'kb-mall-public', name: '商城商品规格与公开售后库', desc: '含《人体工学椅公开规格表》《7 天无理由与质保说明》', perm: 'public', permLabel: '公开资料 · 允许直接引用' },
     { id: 'kb-mall-secret', name: '商城客诉阶梯赔付内部底线库', desc: '含《出厂成本与阶梯赔付底线 v2》《大促异常补偿红线》', perm: 'internal', permLabel: '仅内部推理 · 严禁外露底价' },
-    { id: 'mem-personal', name: '关联我的长期记忆（Memory Note）', desc: '自动继承「结论先行、保留原文依据」等已确认个人协作习惯', perm: 'public', permLabel: '仅本人授权调用' }
+    { id: 'mem-personal', name: '关联我的长期记忆（记忆条目）', desc: '自动继承「结论先行、保留原文依据」等已确认个人协作习惯', perm: 'public', permLabel: '仅本人授权调用' }
   ];
 
   var PARTNER_PLUGIN_CATALOG = [
@@ -2322,8 +2390,8 @@
     { id: 'plg-wecom', name: '企业微信官方连接器', kind: '渠道插件', desc: '同步工作台会话流，发送例会催办卡或客服回复草稿', auth: '外发需确认' },
     { id: 'plg-badge', name: '拾音工牌录音转写插件', kind: '硬件插件', desc: '接入已获准会议录音与发言时间戳，支撑原声定位', auth: '只读接入' },
     { id: 'plg-web-search', name: '网页搜索与获取插件', kind: '内置插件', desc: '检索外部公开行业信息、企业背景并交叉核实事实', auth: '只读检索' },
-    { id: 'plg-subagent', name: '子智能体并行拆解插件', kind: '内置插件', desc: '面对大批量简历或多份长文档时并发拆解与汇总', auth: '自动调度' },
-    { id: 'plg-computer-use', name: 'Computer Use 桌面操作插件', kind: '实验插件', desc: '跨本地表格与内部业务系统辅助读取或预填表单字段', auth: '写入需审批' },
+    { id: 'plg-subagent', name: '多任务并行协同能力', kind: '内置插件', desc: '面对大批量简历或多份长文档时并发拆解与汇总', auth: '自动调度' },
+    { id: 'plg-computer-use', name: '桌面表单协同能力', kind: '实验插件', desc: '跨本地表格与内部业务系统辅助读取或预填表单字段', auth: '写入需审批' },
     { id: 'plg-auto-review', name: '自动授权安全审查插件', kind: '守护插件', desc: '每次调用外部插件或生成对外内容前自动核查保密红线', auth: '全程守护' }
   ];
 
@@ -2535,7 +2603,7 @@
         ],
         normalSample: {
           input: '拟入职记录：「林夏 · 产品经理 · 下周一到岗 · 导师林晓 · 学历已传、电脑待IT确认」',
-          outputHtml: '<strong>T-3 核查结果</strong>：材料齐套率 4/5 <span class="sb-source-cite">入职指引 §1</span>；IT 电脑配置跟进单已拟好；首周 5 天产品熟悉计划已按导师「林晓」排定草稿待你确认。',
+          outputHtml: '<strong>T-3 核查结果</strong>：材料齐套率 2026-04-05 <span class="sb-source-cite">入职指引 §1</span>；IT 电脑配置跟进单已拟好；首周 5 天产品熟悉计划已按导师「林晓」排定草稿待你确认。',
           checks: ['核查项无遗漏', '首周计划匹配岗位', '外发提醒处于草稿态']
         },
         edgeSample: {
@@ -2914,17 +2982,67 @@
     );
   }
 
+  function detectSummonedColleague(message, explicitIntent, explicitSpecId) {
+    var clean = String(message || '').trim();
+    if (explicitSpecId) {
+      var bySpecId = SPECIALIST_COLLEAGUES.filter(function (s) { return s.id === explicitSpecId; })[0];
+      if (bySpecId) {
+        return { kind: 'spec', id: bySpecId.id, atHandle: bySpecId.atHandle, name: bySpecId.name, actorLabel: 'Super Bear · ' + bySpecId.atHandle };
+      }
+    }
+    for (var i = 0; i < SPECIALIST_COLLEAGUES.length; i++) {
+      var sc = SPECIALIST_COLLEAGUES[i];
+      if (clean.indexOf(sc.atHandle) >= 0) {
+        return { kind: 'spec', id: sc.id, atHandle: sc.atHandle, name: sc.name, actorLabel: 'Super Bear · ' + sc.atHandle };
+      }
+    }
+    for (var j = 0; j < CAPABILITY_TABS.length; j++) {
+      var tab = CAPABILITY_TABS[j];
+      if (tab.atHandle && clean.indexOf(tab.atHandle) >= 0) {
+        return { kind: 'tab', id: tab.id, atHandle: tab.atHandle, name: tab.title, actorLabel: 'Super Bear · ' + tab.atHandle };
+      }
+    }
+    if (explicitIntent) {
+      var byTab = tabById(explicitIntent);
+      if (byTab) {
+        return { kind: 'tab', id: byTab.id, atHandle: byTab.atHandle, name: byTab.title, actorLabel: 'Super Bear · ' + byTab.atHandle };
+      }
+    }
+    return { kind: 'default', id: '', atHandle: '', name: 'Super Bear', actorLabel: 'Super Bear' };
+  }
+
   /* ---- 5-Route Intent & Complexity Triage Engine ---- */
-  function triageRequest(message, explicitIntent, attachments, references) {
+  function triageRequest(message, explicitIntent, attachments, references, explicitSpecId) {
     var clean = String(message || '').trim();
     var hasFiles = attachments && attachments.length > 0;
     var hasDocRefs = references && references.some(function (r) { return r.kind === '企业知识'; });
+    var summoned = detectSummonedColleague(clean, explicitIntent, explicitSpecId);
+
+    // 0. Specialist Digital Colleague Direct Routing (when user summons @招聘助理 / @入职助理 / @会议秘书 / @商城售后助手 / @制度助手)
+    var wantsBuildNewPartner = /@同事导师|创建.*数字同事|搭建.*数字同事|新带一位|新建.*数字同事/.test(clean);
+    if (summoned.kind === 'spec' && !wantsBuildNewPartner) {
+      if (summoned.id === 'policy') {
+        return { route: 'fast-qa', domain: 'specialist-policy', routeLabel: '@制度助手 · 现行制度答疑', actorHandle: summoned.atHandle, actorLabel: summoned.actorLabel, specialistId: summoned.id };
+      }
+      if (summoned.id === 'mall-agent') {
+        return { route: 'orchestrate', domain: 'specialist-mall', routeLabel: '@商城售后助手 · 客诉与规格协同', actorHandle: summoned.atHandle, actorLabel: summoned.actorLabel, specialistId: summoned.id };
+      }
+      if (summoned.id === 'recruiter') {
+        return { route: 'orchestrate', domain: 'specialist-recruit', routeLabel: '@招聘助理 · 岗位初筛协同', actorHandle: summoned.atHandle, actorLabel: summoned.actorLabel, specialistId: summoned.id };
+      }
+      if (summoned.id === 'onboarding-spec') {
+        return { route: 'orchestrate', domain: 'specialist-onboarding', routeLabel: '@入职助理 · 入职筹备核查', actorHandle: summoned.atHandle, actorLabel: summoned.actorLabel, specialistId: summoned.id };
+      }
+      if (summoned.id === 'secretary') {
+        return { route: 'orchestrate', domain: 'organize-docs', routeLabel: '@会议秘书 · 纪要与待办督办', actorHandle: summoned.atHandle, actorLabel: summoned.actorLabel, specialistId: summoned.id };
+      }
+    }
 
     // 1. Fast-Path Priority Check: pure greeting, policy Q&A, or short text polish (even if a tab was casually clicked, unless build/organize verbs are present!)
     var hasBuildOrOrganizeVerb = /构建|搭建|创建|生成|开发|做个|整理|归纳|汇总|台账|看板|系统|伙伴|助手|数字同事|@同事导师|@应用工匠|@知识馆长/.test(clean);
     if (!hasFiles && !hasBuildOrOrganizeVerb) {
       if (/^(?:你好|嗨|hello|hi|在吗|你是谁)/i.test(clean) || (clean.length <= 32 && /年假|报销|休假|怎么申请|怎么休|几点|润色|翻译|改写|是什么/.test(clean))) {
-        return { route: 'fast-qa', domain: 'fast-qa', routeLabel: '轻量任务 · 直接答复' };
+        return { route: 'fast-qa', domain: 'fast-qa', routeLabel: '轻量任务 · 直接答复', actorHandle: summoned.atHandle, actorLabel: summoned.actorLabel };
       }
     }
 
@@ -2949,6 +3067,8 @@
         route: 'partner-wizard',
         domain: 'build-partner',
         routeLabel: '@同事导师 · 多轮引导共创',
+        actorHandle: '@同事导师',
+        actorLabel: 'Super Bear · @同事导师',
         partnerWizard: buildPartnerWizard(clean, currentWorkspace(), Boolean(unfilledSlot) || isVaguePartner)
       };
     }
@@ -2956,10 +3076,13 @@
     // 3. Clarification-First Check for Apps & Docs: unfilled 【…】 slots, vague high-cost goals, OR doc synthesis missing source material!
     if (unfilledSlot) {
       var slotDomain = domain || 'build-app';
+      var slotActor = slotDomain === 'build-app' ? 'Super Bear · @应用工匠' : slotDomain === 'organize-docs' ? 'Super Bear · @知识馆长' : summoned.actorLabel;
       return {
         route: 'clarify',
         domain: slotDomain,
         routeLabel: '待补充关键槽位',
+        actorHandle: slotDomain === 'build-app' ? '@应用工匠' : slotDomain === 'organize-docs' ? '@知识馆长' : summoned.atHandle,
+        actorLabel: slotActor,
         question: '收到你的结构化需求！模板中还有「' + unfilledSlot.full + '」等关键槽位未指定，请选择一个常用配置或直接打字告诉我：',
         options: [
           { label: '华东销售团队 · 客户拜访与商机推进应用', fill: '请为华东销售团队构建一个客户拜访跟进应用，核心包含客户台账、拜访记录表单与本周商机看板，正式写入数据前需支持预览核对' },
@@ -2976,6 +3099,8 @@
         route: 'clarify',
         domain: 'build-app',
         routeLabel: '关键范围待对齐',
+        actorHandle: '@应用工匠',
+        actorLabel: 'Super Bear · @应用工匠',
         question: '构建企业应用前，先确认一个关键方向：这个应用主要解决哪类业务管理，给哪个团队使用？确认后我直接生成页面与字段方案。',
         options: [
           { label: '销售团队 · 客户拜访与商机跟进应用', fill: '为华东销售团队构建客户拜访与商机跟进应用，包含客户台账、拜访录入表单与本周商机看板' },
@@ -2990,7 +3115,9 @@
         route: 'clarify',
         domain: 'organize-docs',
         routeLabel: '待补充源资料',
-        question: '当前还未附上需要整理的文档或引用知识库，我不会在缺少原文的情况下编造纪要内容。请选择接入一份示例资料，或在下方上传文件：',
+        actorHandle: '@知识馆长',
+        actorLabel: 'Super Bear · @知识馆长',
+        question: '当前还未附上需要整理的文档或引用知识库，我不会在缺少原文的情况下编造纪要内容。请选择接入一份业务资料，或在下方上传文件：',
         options: [
           { label: '接入《产品周会纪要_1127.md》并提炼行动项', attach: ['产品周会纪要_1127.md'], fill: '请基于《产品周会纪要_1127.md》提炼核心结论、行动项负责人与截止时间，并归纳可复用的工作约定' },
           { label: '接入《Q3华东销售与客户流失明细.xlsx》分析流失原因', attach: ['Q3华东销售与客户流失明细.xlsx', '客户拜访沟通记录.docx'], fill: '结合 Q3 销售流失明细与客户拜访记录，归纳主要流失原因与优先跟进动作' }
@@ -2998,16 +3125,39 @@
       };
     }
 
-    if (domain === 'build-app') return { route: 'orchestrate', domain: 'build-app', routeLabel: '应用构建协同' };
-    if (domain === 'organize-docs') return { route: 'orchestrate', domain: 'organize-docs', routeLabel: '资料归纳与沉淀' };
-    return { route: 'orchestrate', domain: 'general-collab', routeLabel: '多执行体协同拆解' };
+    if (domain === 'build-app') return { route: 'orchestrate', domain: 'build-app', routeLabel: '@应用工匠 · 应用构建协同', actorHandle: '@应用工匠', actorLabel: 'Super Bear · @应用工匠' };
+    if (domain === 'organize-docs') return { route: 'orchestrate', domain: 'organize-docs', routeLabel: '@知识馆长 · 资料归纳与沉淀', actorHandle: '@知识馆长', actorLabel: 'Super Bear · @知识馆长' };
+    return { route: 'orchestrate', domain: 'general-collab', routeLabel: '多数字同事协同拆解', actorHandle: summoned.atHandle, actorLabel: summoned.actorLabel };
   }
 
   function buildOrchestrationSteps(domain) {
+    if (domain === 'specialist-recruit') {
+      return [
+        { label: '读取《产品经理岗位说明书 v3》核心考察维度与硬性门槛', agent: '@招聘助理' },
+        { label: '逐份提取候选人项目经历并标注简历原文段落出处', agent: '@招聘助理' },
+        { label: '筛查缺失商业化与带队指标，统一标为「待核实」杜绝臆测', agent: '事实核验门禁' },
+        { label: '汇总初试推荐排序与二面追问清单，交由招聘负责人确认', agent: '@招聘助理' }
+      ];
+    }
+    if (domain === 'specialist-onboarding') {
+      return [
+        { label: '调取下周拟到岗人员清单与入职材料齐套记录', agent: '@入职助理' },
+        { label: '核对行政工位、办公电脑申领进度与首周导师排期', agent: '@入职助理' },
+        { label: '标记未齐套材料项并生成温和提醒与首周带教草稿', agent: '@入职助理' }
+      ];
+    }
+    if (domain === 'specialist-mall') {
+      return [
+        { label: '检索《云感人体工学椅 Pro 公开规格表》与 7 天无理由政策', agent: '@商城售后助手' },
+        { label: '内部对照阶梯补偿标准核定关怀档位与主管审批阈值', agent: '@商城售后助手' },
+        { label: '执行对外内容保密检查（严禁透露出厂成本与最高赔付比例）', agent: '保密隔离门禁' },
+        { label: '拟定温和得体的买家安抚回复草稿，等待客服主管确认发出', agent: '@商城售后助手' }
+      ];
+    }
     if (domain === 'build-app') {
       return [
-        { label: '解析业务对象、字段口径与工作区权限范围', agent: 'Super Bear 主控' },
-        { label: '生成台账列表、录入表单与状态看板页面模型', agent: '应用架构执行体' },
+        { label: '解析业务对象、字段口径与工作区权限范围', agent: '@应用工匠' },
+        { label: '生成台账列表、录入表单与状态看板页面模型', agent: '@应用工匠' },
         { label: '核验正式写入门禁与发布前预览准备', agent: '安全与交互核验' }
       ];
     }
@@ -3016,19 +3166,19 @@
         { label: '挂载选定企业知识库、两层保密策略与长期记忆索引', agent: '知识库装配引擎' },
         { label: '连接选定渠道连接器、内置能力插件与安全审查守护', agent: '插件与工具总线' },
         { label: '编译职责重点 SOP、定时调度触发器与缺项兜底规则', agent: '@同事导师' },
-        { label: '就绪「知识库检索 × 插件调用 × 门禁拦截」全链路试跑沙盒', agent: '联调验收执行体' }
+        { label: '就绪「知识库检索 × 插件调用 × 门禁拦截」全链路试跑环境', agent: '联调验收数字同事' }
       ];
     }
     if (domain === 'organize-docs') {
       return [
-        { label: '预检附件可读性、文档版本与记忆表达偏好', agent: 'Super Bear 主控' },
-        { label: '跨材料提取共识结论、原文出处与行动负责人', agent: '文档与纪要助手' },
+        { label: '预检附件可读性、文档版本与记忆表达偏好', agent: '@知识馆长' },
+        { label: '跨材料提取共识结论、原文出处与行动负责人', agent: '@知识馆长' },
         { label: '筛出缺失待补齐项与可复用长期记忆候选', agent: '质量与记忆核验' }
       ];
     }
     return [
       { label: '拆解目标约束并检索已授权工作区上下文', agent: 'Super Bear 主控' },
-      { label: '分派数据分析与深度研究执行体并行求证', agent: '深度研究员 · 数据分析师' },
+      { label: '分派专业数字同事协同检索资料并交叉求证', agent: '多数字同事协同' },
       { label: '交叉核对事实出处并汇总可执行交付方案', agent: 'Super Bear 主控' }
     ];
   }
@@ -3159,6 +3309,102 @@
       };
     }
 
+    if (session.domain === 'specialist-recruit') {
+      session.memoryCandidate = {
+        kind: '招聘偏好',
+        title: '岗位简历初筛须逐条标注简历原文段落，未写明数据统一标为待核实',
+        content: '对照岗位说明书筛选候选人时，每项评分必须附上原文依据；未在简历中体现的商业化或带队指标统一标为待核实，不作臆测。',
+        quote: g.slice(0, 52),
+        savedMode: ''
+      };
+      return {
+        kind: 'organize-docs',
+        docHeading: '高级产品经理岗位简历初筛结论与推荐名单',
+        conclusions: [
+          { text: '优先推荐 · 林舟（匹配度 92 分）：主导过 2 款企业级 SaaS 从 0 到 1 交付，有跨研发与交付团队协同闭环经验。', source: readableFiles[0] || '林舟简历 · 项目经历第 2 段' },
+          { text: '建议推进 · 周颖（匹配度 87 分）：具备 5 年 B 端工作流产品设计经验，熟悉审批与权限体系，但简历未写明具体续费率指标（已标为待核实）。', source: readableFiles[0] || '周颖简历 · 履历第 1–3 段' },
+          { text: '暂缓跟进 · 孙浩（匹配度 68 分）：过往以 C 端内容运营为主，缺少企业级台账与复杂权限产品主导经历。', source: '岗位说明书 v3 · 核心门槛比对' }
+        ],
+        actions: [
+          { task: '确认林舟、周颖进入一面名单并同步用人主管', owner: '人事负责人', due: '2026-12-02', status: '待确认推送' },
+          { task: '一面重点追问周颖负责模块的商业化与客户留存数据', owner: '用人主管', due: '2026-12-03', status: '待核实项' },
+          { task: '归档本轮初筛依据至招聘协同应用台账', owner: '', due: '2026-12-03', status: '待补齐负责人' }
+        ],
+        followupChips: [
+          { label: '＋ 生成二面重点追问清单', prompt: '请针对林舟和周颖的待核实项，生成二面重点追问清单与考察要点' },
+          { label: '＋ 补齐归档负责人为陈敏', prompt: '把待补齐负责人设为陈敏，截止时间改为 2026-12-02' }
+        ],
+        usedMemories: usedMemories,
+        badFiles: badFiles,
+        tasksSynced: false,
+        diffNote: ''
+      };
+    }
+
+    if (session.domain === 'specialist-onboarding') {
+      session.memoryCandidate = {
+        kind: '入职协作',
+        title: '新员工到岗前 3 天核查证件材料、办公电脑与首周导师日程',
+        content: '入职筹备核查统一按材料齐套率、电脑资产就绪度与首周带教安排三栏输出，提醒消息先交人事确认再发送。',
+        quote: g.slice(0, 52),
+        savedMode: ''
+      };
+      return {
+        kind: 'organize-docs',
+        docHeading: '下周拟到岗新同事入职材料与首周带教核查单',
+        conclusions: [
+          { text: '材料齐套情况：下周拟到岗 3 位新同事中，2 位已齐套；沈佳（前端工程师）尚缺原单位离职证明扫描件，已拟定温和提醒草稿待确认。', source: readableFiles[0] || '新员工首周入职准备清单.md · §1' },
+          { text: '办公设备进度：IT 资产组已完成 3 台笔记本预装与企业邮箱开通，工位铭牌与门禁卡定于入职前一日发放。', source: 'IT 资产准备进度同步' },
+          { text: '首周带教安排：已为每位新同事匹配直属导师与首周 5 天上手日程草案，待你确认后自动同步至导师日程。', source: '入职与首周带教指引 v2' }
+        ],
+        actions: [
+          { task: '发送离职证明补交温和提醒给沈佳', owner: '林晓', due: '2026-12-02', status: '待确认发出' },
+          { task: '确认 3 位新同事首周导师带教日程表', owner: '用人主管', due: '2026-12-03', status: '可执行' },
+          { task: '核对到岗当日迎新礼包与会议室引导安排', owner: '', due: '2026-12-04', status: '待补齐负责人' }
+        ],
+        followupChips: [
+          { label: '＋ 拟定材料补交温和提醒', prompt: '帮我起草发给沈佳的温和提醒说明，确认到岗前补交离职证明' },
+          { label: '＋ 补齐迎新负责人为林晓', prompt: '把待补齐负责人设为林晓，截止时间改为 2026-12-03' }
+        ],
+        usedMemories: usedMemories,
+        badFiles: badFiles,
+        tasksSynced: false,
+        diffNote: ''
+      };
+    }
+
+    if (session.domain === 'specialist-mall') {
+      session.memoryCandidate = {
+        kind: '售后规范',
+        title: '公开商品参数可直接引用，内部补偿底线严禁向买家透露原文',
+        content: '处理商城客诉时，对外回复仅使用公开服务承诺与关怀方案，绝不暴露出厂成本与最高赔付上限。',
+        quote: g.slice(0, 52),
+        savedMode: ''
+      };
+      return {
+        kind: 'organize-docs',
+        docHeading: '商城售后客诉关怀方案与合规对外回复草稿',
+        conclusions: [
+          { text: '对外建议回复草稿：「非常抱歉包裹运输途中外箱出现压痕影响您的开箱体验！如商品本体完好，我们优先为您申请 30 元店铺关怀券；若您开箱后发现任何划痕或功能异常，支持 7 天无理由免费换新，运费由我们承担。」', source: '公开质保说明 · 7 天无理由政策' },
+          { text: '内部档位核定：该单属于「外箱轻微挤压、商品完好」一档，30 元关怀券处于客服自主权限内，无需升级大额审批。', source: '内部阶梯补偿标准（仅内部参考）' },
+          { text: '保密隔离核验：已屏蔽成本底价与最高补偿上限原文，确保对外话术温和得体且不越权承诺。', source: '两层保密与引用权限检查' }
+        ],
+        actions: [
+          { task: '确认并向买家发送一档关怀回复草稿', owner: '售后客服', due: '2026-12-01', status: '待确认外发' },
+          { task: '登记工单备注「外箱压痕 · 已给 30 元关怀券方案」', owner: '售后客服', due: '2026-12-01', status: '可执行' },
+          { task: '如买家坚持更高额退赔，升级转交主管审批', owner: '', due: '2026-12-02', status: '待补齐负责人' }
+        ],
+        followupChips: [
+          { label: '＋ 语气再更温和诚恳一些', prompt: '把买家回复草稿语气调整得更温和诚恳，并补充支持优先补发配件说明' },
+          { label: '＋ 精简为客服快捷三句回复', prompt: '精简为三点汇报摘要，突出结论与风险' }
+        ],
+        usedMemories: usedMemories,
+        badFiles: badFiles,
+        tasksSynced: false,
+        diffNote: ''
+      };
+    }
+
     // organize-docs or general-collab
     var isSales = /销售|流失|q3|客户/i.test(g) || readableFiles.some(function (f) { return /销售|客户/.test(f); });
     session.memoryCandidate = {
@@ -3187,14 +3433,14 @@
           ],
       actions: isSales
         ? [
-            { task: '拉取 12 月到期重点客户名单并排定联合回访', owner: '周宁', due: '11月29日', status: '可执行' },
-            { task: '准备客户自助数据看板快速启用模板', owner: '林晓', due: '12月02日', status: '可执行' },
-            { task: '确认续约专项支持折扣审批口径', owner: '', due: '11月30日', status: '待补齐负责人' }
+            { task: '拉取 12 月到期重点客户名单并排定联合回访', owner: '周宁', due: '2026-11-29', status: '可执行' },
+            { task: '准备客户自助数据看板快速启用模板', owner: '林晓', due: '2026-12-02', status: '可执行' },
+            { task: '确认续约专项支持折扣审批口径', owner: '', due: '2026-11-30', status: '待补齐负责人' }
           ]
         : [
-            { task: '完成统一入口到会话协同的端到端验收用例', owner: '陈晨', due: '11月29日', status: '可执行' },
-            { task: '核对全局记忆「待确认 / 冲突」状态的调用拦截规则', owner: '林晓', due: '11月30日', status: '可执行' },
-            { task: '补充历史扫描件合同的文字版归档负责人', owner: '', due: '12月01日', status: '待补齐负责人' }
+            { task: '完成统一入口到会话协同的端到端验收用例', owner: '陈晨', due: '2026-11-29', status: '可执行' },
+            { task: '核对全局记忆「待确认 / 冲突」状态的调用拦截规则', owner: '林晓', due: '2026-11-30', status: '可执行' },
+            { task: '补充历史扫描件合同的文字版归档负责人', owner: '', due: '2026-12-01', status: '待补齐负责人' }
           ],
       usedMemories: usedMemories,
       badFiles: badFiles,
@@ -3206,13 +3452,45 @@
   function buildFastQaReply(message, session, includeContextHeader) {
     var clean = String(message || '').trim();
     var header = (includeContextHeader && session && session.routeLabel) ? renderSessionContextPills(session) : '';
+    if (/起草|润色|改写|翻译|话术|说明邮件|群公告/.test(clean)) {
+      if (/群公告|一句话/.test(clean)) {
+        return (
+          header +
+          '<p>已为你精简为一句话群公告版本，方便直接复制到工作群：</p>' +
+          '<div class="sb-plan-box"><strong>一句话群公告</strong><p style="margin:4px 0 0">【同步提醒】请各位在周五 17:00 前确认各自模块时间节点与风险项，如有排期冲突请提前群内说明。</p></div>'
+        );
+      }
+      if (/超标|住宿/.test(clean)) {
+        return (
+          header +
+          '<p>已按现行《员工差旅住宿与报销标准》例外条款为你起草事前审批说明，补齐日期与酒店比价截图即可提交：</p>' +
+          '<div class="sb-plan-box"><strong>超标住宿事前审批说明</strong><p style="margin:4px 0 0">因本次出差期间会展旺季周边房源紧张，目标区域协议酒店均已满房。经比价附近 3 家同档位酒店，拟预订酒店超出城市上限约 10%（在 15% 例外审批范围内），现附上比价截图申请事前审批，感谢确认！</p></div>'
+        );
+      }
+      if (/增配|显示器|外设/.test(clean)) {
+        return (
+          header +
+          '<p>已按《办公资产与外设管理办法》为你起草增配申请说明，确认岗位信息后可直接发给部门总监审批：</p>' +
+          '<div class="sb-plan-box"><strong>新员工高配显示器增配申请</strong><p style="margin:4px 0 0">因新同事入职后需承担多屏交互原型评审与复杂数据看板核对工作，常规单屏效率受限，特申请增配 27 寸外接显示器 1 台，随入职资产包一并发放，烦请审批确认。</p></div>'
+        );
+      }
+      return (
+        header +
+        '<p>已按简洁得体的商务沟通语气为你起草请假交接说明（可直接发给直属负责人审批）：</p>' +
+        '<div class="sb-plan-box"><strong>请假工作交接说明草稿</strong><p style="margin:4px 0 0">您好，因个人安排计划申请 2 天年假。休假期间当前推进事项已整理好交接清单与对接同事，日常跟进节点均已提前同步；如有紧急事项可随时微信或电话联系我，烦请确认工作安排并审批，谢谢！</p></div>' +
+        '<div class="sb-followup-row">' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="再精简成一句话群公告版本">精简为一句话群公告</button>' +
+        '</div>'
+      );
+    }
     if (/年假|休假|请假/.test(clean)) {
       return (
         header +
-        '<p><strong>结论先行</strong>：员工年假资格与可休天数按<strong>累计工作年限</strong>及公司现行制度确定；提交申请后由<strong>直属负责人确认工作安排并审批</strong>。<span class="sb-source-cite">出处：员工休假管理办法</span></p>' +
+        '<p><strong>结论先行</strong>：员工年假资格与可休天数按<strong>累计工作年限</strong>及公司现行制度确定；提交申请后由<strong>直属负责人确认工作安排并审批</strong>。<span class="sb-source-cite">出处：员工休假管理办法 · 第 4 条</span></p>' +
         '<ul>' +
-          '<li><strong>常规流程</strong>：在人事系统发起年假申请 → 直属负责人排班确认 → 审批生效。</li>' +
-          '<li><strong>个案边界</strong>：涉及你个人剩余额度或跨年折算时，需核对考勤台账，Super Bear 不直接代替人事作最终天数裁定。</li>' +
+          '<li><strong>跨年折算规则</strong>：当年未休完的法定年假原则上顺延至次年 3 月 31 日前休完，逾期未休按现行考勤办法执行。</li>' +
+          '<li><strong>常规申请链路</strong>：在人事系统发起年假申请 → 直属负责人排班确认 → 审批生效。</li>' +
+          '<li><strong>个案边界</strong>：涉及你个人剩余额度或特殊折算时，需核对考勤台账，数字同事不直接代替人事作最终天数裁定。</li>' +
         '</ul>' +
         '<div class="sb-followup-row">' +
           '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="帮我起草一段向直属负责人请 2 天年假的工作交接说明">起草请假交接说明</button>' +
@@ -3220,19 +3498,37 @@
         '</div>'
       );
     }
-    if (/润色|改写|翻译/.test(clean)) {
+    if (/差旅|住宿|报销|发票/.test(clean)) {
       return (
         header +
-        '<p>已按简洁专业的商务沟通语气为你润色（保留全部原始事实，不额外添油加醋）：</p>' +
-        '<div class="sb-plan-box"><strong>润色建议版本</strong><p style="margin:4px 0 0">烦请各位在周五 17:00 前确认各自负责模块的时间节点与风险项；如有排期冲突请提前同步，以便我们及时协调资源。</p></div>' +
+        '<p><strong>结论先行</strong>：一线城市（北上广深）出差住宿标准上限为 <strong>650 元/晚</strong>，二线及省会城市为 <strong>480 元/晚</strong>；需在行程结束后 <strong>15 个工作日内</strong>提交发票与出行审批单。<span class="sb-source-cite">出处：员工差旅住宿与报销标准 2026 · 第 3.2 条</span></p>' +
+        '<ul>' +
+          '<li><strong>必备报销凭证</strong>：已审批通过的出差申请单、合规增值税电子普通/专用发票、行程水单或登机牌。</li>' +
+          '<li><strong>超标例外规则</strong>：因旺季会展导致房源紧张超标 15% 以内，需提前附比价截图并由部门负责人审批通过。</li>' +
+        '</ul>' +
         '<div class="sb-followup-row">' +
-          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="再精简成一句话群公告版本">精简为一句话群公告</button>' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="帮我起草一封超标住宿事前审批说明邮件">起草超标事前说明</button>' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="帮我查询跨年年假折算与审批流程">再查一下年假折算规则</button>' +
+        '</div>'
+      );
+    }
+    if (/电脑|设备|外设|申领/.test(clean)) {
+      return (
+        header +
+        '<p><strong>结论先行</strong>：新同事办公电脑由人事在入职前 3 个工作日统一发起资产申领，经<strong>用人主管与行政 IT 确认</strong>后于到岗当日领取。<span class="sb-source-cite">出处：办公资产与外设管理办法 · 第 2.1 条</span></p>' +
+        '<ul>' +
+          '<li><strong>标准配置</strong>：研发与设计岗位配高性能笔记本 + 27 寸外接显示器，综合职能岗位配轻薄办公笔记本 + 扩展坞。</li>' +
+          '<li><strong>增配与变更</strong>：特殊外设或高配机型需附岗位业务说明，经部门总监审批后采购发放。</li>' +
+        '</ul>' +
+        '<div class="sb-followup-row">' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="帮我起草一份新员工高配显示器增配申请说明">起草增配申请说明</button>' +
+          '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="请查询一线城市出差住宿标准及报销所需凭证">查询差旅住宿标准</button>' +
         '</div>'
       );
     }
     return (
       header +
-      '<p>你好！我是 <strong>Super Bear</strong>，当前已连接工作区「' + E(session.workspace) + '」。</p>' +
+      '<p>你好！我是 <strong>' + E(session.actorLabel || 'Super Bear') + '</strong>，当前已连接工作区「' + E(session.workspace) + '」。</p>' +
       '<p>简单问题我会直接给出可核查的答复；如果你需要<strong>构建业务应用、搭建专属业务伙伴，或跨多份资料归纳行动清单</strong>，直接用一句话描述目标即可，我会在本会话内分步协同并在关键节点请你确认。</p>' +
       '<div class="sb-followup-row">' +
         '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="帮我构建一个客户拜访跟进应用，包含客户台账、拜访表单与本周待办看板">试一试：构建客户跟进应用</button>' +
@@ -3241,19 +3537,24 @@
     );
   }
 
-  function createSessionObject(message, explicitTabId, ws, attachments, references, forcedId) {
+  function createSessionObject(message, explicitTabId, ws, attachments, references, forcedId, explicitSpecId) {
     var tab = tabById(explicitTabId);
     var finalMessage = String(message || '').trim() || '请帮我整理并分析所附资料的核心结论与待办行动项';
-    var triage = triageRequest(finalMessage, tab ? tab.id : '', attachments, references);
+    var triage = triageRequest(finalMessage, tab ? tab.id : '', attachments, references, explicitSpecId);
     var sessionId = forcedId || makeUid('sbs');
     var nowTime = nowTimeLabel();
+    var actorLabel = triage.actorLabel || (tab ? ('Super Bear · ' + tab.atHandle) : 'Super Bear');
+    var actorHandle = triage.actorHandle || (tab ? tab.atHandle : '');
 
     var session = {
       id: sessionId,
       title: finalMessage.replace(/\s+/g, ' ').slice(0, 22),
       goal: finalMessage,
       explicitIntent: tab ? tab.id : '',
-      intentTitle: tab ? tab.title : '',
+      specialistId: triage.specialistId || explicitSpecId || '',
+      actorHandle: actorHandle,
+      actorLabel: actorLabel,
+      intentTitle: tab ? tab.title : (triage.actorHandle || ''),
       route: triage.route,
       domain: triage.domain,
       routeLabel: triage.routeLabel,
@@ -3271,7 +3572,7 @@
       memoryCandidate: null,
       turns: [],
       trace: [
-        { time: nowTime, actor: '统一入口装配', detail: '工作区「' + (ws || '默认工作区') + '」' + (tab ? ' · 显式方向「' + tab.title + '」' : ' · 自动意图识别') + (attachments.length ? ' · 附件 ' + attachments.length + ' 份' : '') + (references.length ? ' · 引用 ' + references.length + ' 项' : '') },
+        { time: nowTime, actor: '统一入口装配', detail: '工作区「' + (ws || '默认工作区') + '」' + (actorHandle ? ' · 已召唤 ' + actorHandle : (tab ? ' · 显式方向「' + tab.title + '」' : ' · 自动意图识别')) + (attachments.length ? ' · 附件 ' + attachments.length + ' 份' : '') + (references.length ? ' · 引用 ' + references.length + ' 项' : '') },
         { time: nowTime, actor: '主控分流引擎', detail: '判定路径为「' + triage.routeLabel + '」' }
       ]
     };
@@ -3287,20 +3588,23 @@
     if (triage.route === 'fast-qa') {
       var fastHtml = buildFastQaReply(finalMessage, session, true);
       session.turns.push({ role: 'user', text: finalMessage, attachments: attachments });
-      session.turns.push({ role: 'assistant', kind: 'fast-qa', html: fastHtml });
-      session.trace.push({ time: nowTime, actor: 'Super Bear 主控', detail: '轻量单步问题，无需拉起子执行体，已完成直答与来源标注' });
+      session.turns.push({ role: 'assistant', kind: 'fast-qa', actorLabel: actorLabel, html: fastHtml });
+      queueStreamTurn(session, true);
+      session.trace.push({ time: nowTime, actor: actorLabel, detail: '轻量单步问题，已完成思考检索与来源标注直答' });
     } else if (triage.route === 'partner-wizard') {
       session.turns.push({ role: 'user', text: finalMessage, attachments: attachments });
-      session.turns.push({ role: 'assistant', kind: 'wizard-step', step: 1 });
+      session.turns.push({ role: 'assistant', kind: 'wizard-step', step: 1, actorLabel: actorLabel });
+      queueStreamTurn(session, true);
       session.trace.push({ time: nowTime, actor: '@同事导师', detail: '启动轻量多轮引导共创（第 1/4 步：明确职责与核心交付重点）' });
     } else if (triage.route === 'clarify') {
       session.turns.push({ role: 'user', text: finalMessage, attachments: attachments });
-      session.turns.push({ role: 'assistant', kind: 'clarify' });
-      session.trace.push({ time: nowTime, actor: 'Super Bear 主控', detail: '检测到关键边界或槽位缺失，先在会话内发起对齐追问' });
+      session.turns.push({ role: 'assistant', kind: 'clarify', actorLabel: actorLabel });
+      queueStreamTurn(session, true);
+      session.trace.push({ time: nowTime, actor: actorLabel, detail: '检测到关键边界或槽位缺失，先在会话内发起对齐追问' });
     } else {
       session.deliverable = buildInitialDeliverable(session);
       session.turns.push({ role: 'user', text: finalMessage, attachments: attachments });
-      session.turns.push({ role: 'assistant', kind: 'orchestration' });
+      session.turns.push({ role: 'assistant', kind: 'orchestration', actorLabel: actorLabel });
       recordGlobalMemoryRecall(session);
       if (isReducedMotion()) {
         session.runStatus = 'done';
@@ -3338,6 +3642,11 @@
       stageController = null;
     }
     document.body.dataset.page = 'chat';
+    if (window.history && typeof window.history.replaceState === 'function') {
+      try {
+        window.history.replaceState(null, '', 'chat.html?from=super-bear&sbSession=' + encodeURIComponent(session.id));
+      } catch (ignoreHistoryErr) { /* ignore file:// restrictions */ }
+    }
     main.innerHTML = renderChatShell(session.workspace, fallbackComposer);
     mountChatSession();
     return true;
@@ -3355,7 +3664,7 @@
 
     if (!message && !state.attachments.length) {
       triggerBearWave(1100);
-      showBearBubble('先写一句目标，或点选下方能力卡片开始 ✨', 2600);
+      showBearBubble('先写一句目标，或点选下方能力卡片开始', 2600);
       D.toast('请先描述你想完成的目标，或点击下方三个能力卡片快速带入');
       input.focus();
       return;
@@ -3375,7 +3684,7 @@
     if (activeSpec && message.indexOf(activeSpec.atHandle) < 0) {
       message = activeSpec.atHandle + ' ' + message;
     }
-    var session = createSessionObject(message, state.activeTab, ws, attachments, references);
+    var session = createSessionObject(message, state.activeTab, ws, attachments, references, '', activeSpec ? activeSpec.id : '');
 
     state.submitting = true;
     var pageEl = document.getElementById('sb-entry-page');
@@ -3397,6 +3706,7 @@
       id: session.id,
       m: session.goal,
       t: state.activeTab,
+      s: activeSpec ? activeSpec.id : '',
       w: ws,
       a: attachments,
       r: references
@@ -3662,6 +3972,7 @@
   function advancePartnerWizardStep(session, explicitUserText, fastFinishAll) {
     var wiz = session.partnerWizard;
     if (!wiz || wiz.completed) return;
+    cancelActiveStream();
     commitOpenCustomInputsFromDom(session);
     wiz.customOpen = {};
     var cur = wiz.currentStep || 1;
@@ -3701,7 +4012,7 @@
       session.runStatus = isReducedMotion() ? 'done' : 'running';
       session.deliverable = buildInitialDeliverable(session);
       session.title = session.deliverable.partnerName.slice(0, 22);
-      session.turns.push({ role: 'assistant', kind: 'orchestration' });
+      session.turns.push({ role: 'assistant', kind: 'orchestration', actorLabel: session.actorLabel || 'Super Bear · @同事导师' });
       session.trace.push({
         time: nowTimeLabel(),
         actor: '@同事导师',
@@ -3715,7 +4026,8 @@
 
     wiz.currentStep = cur + 1;
     var stepNames = { 2: '知识库与长期记忆接入', 3: '插件与外部连接器配置', 4: '触发调度与把关边界' };
-    session.turns.push({ role: 'assistant', kind: 'wizard-step', step: wiz.currentStep });
+    session.turns.push({ role: 'assistant', kind: 'wizard-step', step: wiz.currentStep, actorLabel: session.actorLabel || 'Super Bear · @同事导师' });
+    queueStreamTurn(session, true);
     session.trace.push({
       time: nowTimeLabel(),
       actor: '@同事导师',
@@ -3830,7 +4142,7 @@
                 '</span>'
               );
             }).join('') +
-            '<button type="button" class="sb-lite-chip is-ghost-action" data-sb-chat-action="wiz-attach-sample">📎 附上补充文档</button>' +
+            '<button type="button" class="sb-lite-chip is-ghost-action" data-sb-chat-action="wiz-attach-sample">附上补充文档</button>' +
             renderInlineCustomTabHtml(openMap, 'kb', '自定义知识源…', '如：华东销售报价规范库…') +
           '</div>' +
           '<div class="sb-lite-foot">' +
@@ -3968,7 +4280,7 @@
     if (!badFiles || !badFiles.length) return '';
     return (
       '<div class="sb-warn-banner">' +
-        '<div><strong>⚠️ 资料预检异常说明</strong>：附件 <code>' + E(badFiles.join('、')) + '</code> 缺少可提取文本层。Super Bear 已诚实跳过该文件且<strong>未编造任何缺失条款</strong>，以下结果仅基于其余可读资料生成。</div>' +
+        '<div><strong>资料预检异常说明</strong>：附件 <code>' + E(badFiles.join('、')) + '</code> 缺少可提取文本层。Super Bear 已诚实跳过该文件且<strong>未编造任何缺失条款</strong>，以下结果仅基于其余可读资料生成。</div>' +
         '<button type="button" class="btn" data-sb-chat-action="remove-bad-file">移除异常文件重跑</button>' +
       '</div>'
     );
@@ -4229,10 +4541,26 @@
             '</div>') +
       '</div>' +
       '<div class="sb-followup-row">' +
-        '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="把待补齐负责人设为林晓，截止时间改为 11月30日">＋ 补齐负责人为林晓</button>' +
-        '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="精简为三点汇报摘要，突出结论与风险">＋ 精简为三点摘要</button>' +
+        ((d.followupChips && d.followupChips.length)
+          ? d.followupChips.map(function (chip) {
+              return '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="' + E(chip.prompt) + '">' + E(chip.label) + '</button>';
+            }).join('')
+          : '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="把待补齐负责人设为林晓，截止时间改为 2026-11-30">＋ 补齐负责人为林晓</button>' +
+            '<button type="button" class="sb-followup-chip" data-sb-chat-action="quick-followup" data-prompt="精简为三点汇报摘要，突出结论与风险">＋ 精简为三点摘要</button>') +
       '</div>'
     );
+  }
+
+  function buildDeliverableLeadText(session) {
+    var d = session && session.deliverable;
+    if (!d) return '已为你整理好协同成果：';
+    if (d.kind === 'build-partner') {
+      return '已完成「' + d.partnerName + '」的能力装配（已挂 ' + ((d.selectedKbs || []).length) + ' 项知识源与 ' + ((d.selectedPlugins || []).length) + ' 项能力插件），请核对完整配置单，建议先做全链路双样本试跑后再正式上岗：';
+    }
+    if (d.kind === 'build-app') {
+      return '已为你生成「' + d.appName + '」首版页面、字段与流转方案，请先预览确认后再正式启用：';
+    }
+    return '已完成「' + (d.docHeading || session.title) + '」的交叉核验与整理，关键结论、原文出处与待确认事项如下：';
   }
 
   function renderOrchestrationTurnHtml(session, isSuperseded) {
@@ -4243,7 +4571,7 @@
       if (isSuperseded) {
         return '<p class="sb-gate-note" style="margin:2px 0">已按后续补充要求更新至 <strong>v' + (session.revision || 2) + '</strong> ↓</p>';
       }
-      return renderDeliverableSection(session);
+      return '<p class="sb-lite-lead" style="margin:0 0 10px">' + E(buildDeliverableLeadText(session)) + '</p>' + renderDeliverableSection(session);
     }
 
     var statusText = isRunning ? '正在整理…' : '已暂停';
@@ -4278,11 +4606,14 @@
     );
   }
 
-  function renderChatAssistantBlock(htmlContent, actorLabel) {
+  function renderChatAssistantBlock(htmlContent, actorLabel, thinking, doneTitle) {
+    var thinkingHtml = (thinking && thinking.length && window.DSH_STREAM && typeof window.DSH_STREAM.thinkingMarkup === 'function')
+      ? window.DSH_STREAM.thinkingMarkup(thinking, doneTitle)
+      : '';
     return (
       '<article class="message assistant-message">' +
         '<div class="assistant-identity">' + D.fish(22, 'assistant') + '<span>' + E(actorLabel || 'Super Bear') + '</span></div>' +
-        '<div class="assistant-content">' + htmlContent + '</div>' +
+        '<div class="assistant-content">' + thinkingHtml + (htmlContent || '') + '</div>' +
       '</article>'
     );
   }
@@ -4303,7 +4634,7 @@
             '<span class="sb-orch-title">' + I('gauge-outline', 16) + '<span>Super Bear 会话编排与安全核验轨迹</span></span>' +
             '<span class="sb-status-pill is-done">共 ' + session.trace.length + ' 条记录</span>' +
           '</div>' +
-          '<p class="sb-gate-note">完整记录从统一入口上下文装配、意图复杂度分流、子执行体调度到人工确认门禁的执行链路：</p>' +
+          '<p class="sb-gate-note">完整记录从统一入口上下文装配、意图复杂度分流、子数字同事调度到人工确认门禁的执行链路：</p>' +
           '<ul class="sb-trace-list">' +
             session.trace.map(function (item) {
               return (
@@ -4320,18 +4651,21 @@
 
     if (activeChatView === 'changes') {
       var d = session.deliverable;
+      var inProgress = session.runStatus === 'running' || session.runStatus === 'paused';
       return (
         '<div class="sb-trace-panel">' +
           '<div class="sb-orch-head">' +
             '<span class="sb-orch-title">' + I('deliver-doc', 16) + '<span>' + (session.domain === 'build-partner' ? '数字同事完整能力配置单' : '本轮交付成果快照与修订记录') + '</span></span>' +
             '<span class="sb-ver-badge">当前版本 v' + (session.revision || 1) + '</span>' +
           '</div>' +
-          (d
-            ? '<p style="font-size:13px;margin:4px 0 10px">当前成果类型：<strong>' + E(session.routeLabel) + '</strong> · 最近更新：' + E(d.diffNote || '首版协同生成草案') + '</p>' +
-              renderDeliverableSection(session)
-            : (session.domain === 'build-partner' && session.partnerWizard
-                ? renderPartnerLivePreviewHtml(session)
-                : '<p class="sb-gate-note">当前会话为轻量直答或尚在对齐关键需求阶段，暂无结构化产物变更。</p>')) +
+          (inProgress
+            ? '<p class="sb-gate-note">当前协同任务正在准备方案（已完成 ' + E(String(session.currentStep || 0)) + ' / ' + E(String((session.steps || []).length || 1)) + ' 步），待全部步骤核验完成后将呈现可确认的交付方案，请切回「对话」查看实时进度。</p>'
+            : (d
+                ? '<p style="font-size:13px;margin:4px 0 10px">当前成果类型：<strong>' + E(session.routeLabel) + '</strong> · 最近更新：' + E(d.diffNote || '首版协同生成草案') + '</p>' +
+                  renderDeliverableSection(session)
+                : (session.domain === 'build-partner' && session.partnerWizard
+                    ? renderPartnerLivePreviewHtml(session)
+                    : '<p class="sb-gate-note">当前会话为轻量直答或尚在对齐关键需求阶段，暂无结构化产物变更。</p>'))) +
         '</div>'
       );
     }
@@ -4339,22 +4673,49 @@
     // Default: conversation view (only latest deliverable turn renders full interactive card to avoid duplication)
     var lastDeliverableTurnIdx = -1;
     session.turns.forEach(function (t, i) {
-      if (t.kind === 'orchestration' || t.kind === 'revision') lastDeliverableTurnIdx = i;
+      if (t.kind === 'orchestration' || t.kind === 'revision' || t.kind === 'trial-result' || t.kind === 'onboard-confirm' || t.kind === 'publish-confirm' || t.kind === 'sync-confirm') {
+        lastDeliverableTurnIdx = i;
+      }
     });
 
-    var assistantName = session.domain === 'build-partner' ? 'Super Bear · @同事导师' : 'Super Bear';
+    var defaultAssistantName = session.actorLabel || (session.domain === 'build-partner' ? 'Super Bear · @同事导师' : 'Super Bear');
     return session.turns.map(function (turn, idx) {
       if (turn.role === 'user') return renderChatUserBlock(turn.text, turn.attachments);
-      if (turn.kind === 'wizard-step') return renderChatAssistantBlock(renderPartnerWizardTurnHtml(session, turn.step), assistantName);
-      if (turn.kind === 'clarify') return renderChatAssistantBlock(renderClarifyAssistantHtml(session), assistantName);
-      if (turn.kind === 'orchestration') return renderChatAssistantBlock(renderOrchestrationTurnHtml(session, idx < lastDeliverableTurnIdx), assistantName);
+      var turnActor = turn.actorLabel || defaultAssistantName;
+      if (turn.kind === 'wizard-step') return renderChatAssistantBlock(renderPartnerWizardTurnHtml(session, turn.step), turnActor, turn.thinking, turn.doneThinkingTitle);
+      if (turn.kind === 'clarify') return renderChatAssistantBlock(renderClarifyAssistantHtml(session), turnActor, turn.thinking, turn.doneThinkingTitle);
+      if (turn.kind === 'orchestration') return renderChatAssistantBlock(renderOrchestrationTurnHtml(session, idx < lastDeliverableTurnIdx), turnActor, turn.thinking, turn.doneThinkingTitle);
+      if (turn.kind === 'trial-result') {
+        var trialBody = idx === lastDeliverableTurnIdx
+          ? '<p class="sb-lite-lead" style="margin:0 0 10px">' + E(turn.leadText || '已完成「常规标准样本 + 边界压力样本」全链路对比试跑，2/2 项核验均已通过，请审阅实测详情并确认上岗：') + '</p>' + renderDeliverableSection(session)
+          : '<p class="sb-gate-note">已完成双样本试跑（2/2 项通过），最新配置与状态见下方卡片 ↓</p>';
+        return renderChatAssistantBlock(trialBody, turnActor, turn.thinking, turn.doneThinkingTitle);
+      }
+      if (turn.kind === 'onboard-confirm') {
+        var onboardBody = idx === lastDeliverableTurnIdx
+          ? '<p class="sb-lite-lead" style="margin:0 0 10px">' + E(turn.leadText || ('已按「' + (turn.modeName || '伴飞把关') + '」模式激活并写入数字同事名录，现在可以直接查看或交办首项试运行任务：')) + '</p>' + renderDeliverableSection(session)
+          : '<p class="sb-gate-note">已按「' + E(turn.modeName || '伴飞把关') + '」模式正式上岗 ↓</p>';
+        return renderChatAssistantBlock(onboardBody, turnActor, turn.thinking, turn.doneThinkingTitle);
+      }
+      if (turn.kind === 'publish-confirm') {
+        var pubBody = idx === lastDeliverableTurnIdx
+          ? '<p class="sb-lite-lead" style="margin:0 0 10px">' + E(turn.leadText || ('已按「' + (turn.scope || '部门共享') + '」权限范围正式发布至业务应用中心：')) + '</p>' + renderDeliverableSection(session)
+          : '<p class="sb-gate-note">已按「' + E(turn.scope || '部门共享') + '」正式发布至业务应用中心 ↓</p>';
+        return renderChatAssistantBlock(pubBody, turnActor, turn.thinking, turn.doneThinkingTitle);
+      }
+      if (turn.kind === 'sync-confirm') {
+        var syncBody = idx === lastDeliverableTurnIdx
+          ? '<p class="sb-lite-lead" style="margin:0 0 10px">' + E(turn.leadText || '已将本次核对后的待办行动清单同步写入「待我确认」工作台：') + '</p>' + renderDeliverableSection(session)
+          : '<p class="sb-gate-note">已将行动清单同步至「待我确认」工作台 ↓</p>';
+        return renderChatAssistantBlock(syncBody, turnActor, turn.thinking, turn.doneThinkingTitle);
+      }
       if (turn.kind === 'revision') {
         var revBody = idx === lastDeliverableTurnIdx
-          ? '<p>' + E(turn.leadText || ('已更新成果至 v' + (turn.rev || session.revision))) + '</p>' + renderDeliverableSection(session)
+          ? '<p class="sb-lite-lead" style="margin:0 0 10px">' + E(turn.leadText || ('已更新成果至 v' + (turn.rev || session.revision))) + '</p>' + renderDeliverableSection(session)
           : '<p class="sb-gate-note">历史修订快照 v' + E(String(turn.rev || 1)) + '：' + E(turn.diffSummary || '已合并至下方最新版本') + '</p>';
-        return renderChatAssistantBlock(revBody, assistantName);
+        return renderChatAssistantBlock(revBody, turnActor, turn.thinking, turn.doneThinkingTitle);
       }
-      return renderChatAssistantBlock(turn.html || '', assistantName);
+      return renderChatAssistantBlock(turn.html || '', turnActor, turn.thinking, turn.doneThinkingTitle);
     }).join('');
   }
 
@@ -4375,7 +4736,7 @@
             '<button class="selector" data-action="workspace-menu">' + E(workspaceName) + '</button>' +
             '<span>/</span>' +
             '<span class="current" id="chat-title">' + E(title) + '</span>' +
-            '<button class="icon-button" type="button" title="会话菜单" aria-label="会话菜单" data-action="session-menu">' + I('ellipsis-outline', 16) + '</button>' +
+            '<button class="icon-button" type="button" title="更多会话操作" aria-label="更多会话操作" data-action="session-menu">' + I('ellipsis-outline', 16) + '</button>' +
             '<button class="icon-button" type="button" title="打开右侧边栏" aria-label="打开右侧边栏" data-action="right-toggle">' + I('panel-right', 16) + '</button>' +
           '</div>' +
           '<nav class="chat-tabs" aria-label="会话视图">' +
@@ -4390,13 +4751,224 @@
     );
   }
 
+  function lastUserTextIn(session) {
+    var turns = session && session.turns ? session.turns : [];
+    for (var i = turns.length - 1; i >= 0; i--) {
+      if (turns[i].role === 'user') return String(turns[i].text || '');
+    }
+    return '';
+  }
+
+  function thinkingStepsFor(session, turn) {
+    if (turn.kind === 'orchestration') {
+      return (session.steps || []).map(function (st) { return st.label; });
+    }
+    if (turn.kind === 'wizard-step') {
+      var stepNum = Number(turn.step || 1);
+      var wiz = session.partnerWizard || {};
+      var pName = wiz.partnerName || '专属数字同事';
+      if (stepNum === 1) {
+        return [
+          '理解你的业务目标与当前工作区上下文',
+          '匹配 @同事导师 岗位模板与「' + pName + '」核心能力项',
+          '整理首轮需确认的职责与产出重点'
+        ];
+      }
+      if (stepNum === 2) {
+        return [
+          '已记录第 1 步确认的职责与产出重点',
+          '检索工作区可用企业资料库与授权长期记忆',
+          '标注各资料库公开引用与内部保密策略供核选'
+        ];
+      }
+      if (stepNum === 3) {
+        return [
+          '绑定已选企业知识源与两层保密规则',
+          '筛选适配「' + pName + '」的渠道连接器与工具能力',
+          '预选推荐插件组合供你复核'
+        ];
+      }
+      return [
+        '汇总职责重点、知识源与已挂插件能力',
+        '评估常见触发节奏与对外发送风险点',
+        '生成定时调度与人工把关边界选项'
+      ];
+    }
+    if (turn.kind === 'clarify') {
+      return [
+        '理解你的业务目标与工作区上下文',
+        '检查关键业务范围、必填字段与源资料是否齐备',
+        '梳理需先对齐的确认选项，避免凭空假设'
+      ];
+    }
+    if (turn.kind === 'trial-result') {
+      return [
+        '加载常规标准业务样本与边界压力样本',
+        '调用授权知识库检索并核验原文段落溯源',
+        '执行内部保密红线屏蔽与越权外发拦截测试',
+        '汇总 2/2 项对比核验结论并生成实测报告'
+      ];
+    }
+    if (turn.kind === 'onboard-confirm') {
+      return [
+        '核验授权知识库保密策略与插件调用边界',
+        '绑定触发调度节奏与「' + (turn.modeName || '伴飞把关') + '」人工把关门禁',
+        '写入数字同事名录并完成上岗激活'
+      ];
+    }
+    if (turn.kind === 'publish-confirm') {
+      return [
+        '核验应用台账字段、表单结构与写入门禁',
+        '配置「' + (turn.scope || '部门共享') + '」可见范围权限',
+        '发布至企业业务应用中心并生成访问入口'
+      ];
+    }
+    if (turn.kind === 'sync-confirm') {
+      return [
+        '核对待办行动清单、负责人与截止日期',
+        '写入「待我确认」工作台并更新待办提醒计数'
+      ];
+    }
+    if (turn.kind === 'assign-first-task') {
+      return [
+        '读取已上岗数字同事配置与授权知识源',
+        '按岗位作业规则生成首项试运行任务初稿',
+        '挂载原文出处并推送至「待我确认」待审队列'
+      ];
+    }
+    if (turn.kind === 'revision') {
+      if (session.domain === 'build-app') return ['读取上一版应用方案', '定位需要调整的模块与字段', '生成修订说明并重置发布确认'];
+      if (session.domain === 'build-partner') return ['读取完整能力配置单', '定位需要补充的插件、知识库或规则', '刷新核验状态并生成修订说明'];
+      return ['读取上一版整理成果', '定位需要更新的结论与行动项', '刷新版本并生成修订说明'];
+    }
+    var question = lastUserTextIn(session);
+    if (/年假|休假|请假|假期/.test(question)) return ['识别为休假制度类问题', '检索行政制度库 · 员工休假管理办法', '核对申请条件、跨年折算与审批链路', '组织回答并标注条款出处'];
+    if (/报销|差旅|费用|发票|住宿/.test(question)) return ['识别为差旅与费用报销类问题', '检索现行《员工差旅住宿与报销标准》', '核对城市额度标准与凭证要求', '组织回答并标注条款出处'];
+    if (/电脑|设备|外设|申领/.test(question)) return ['识别为办公资产申领类问题', '检索《办公资产与外设管理办法》', '核对岗位配置标准与审批流程', '组织回答并标注条款出处'];
+    if (/考勤|加班|打卡|排班/.test(question)) return ['识别为考勤管理类问题', '检索考勤制度与例外规则', '核对审批要求与记录方式', '组织回答并标注出处'];
+    if (/润色|改写|翻译|措辞|公告|起草/.test(question)) return ['理解原始内容与使用场景', '确认语气、对象与格式要求', '在不改动事实的前提下组织草稿', '生成建议文本版本'];
+    if (/合同|条款|违约|法务/.test(question)) return ['识别为合同审阅类问题', '检索合同模板与风险条款库', '核对关键条款与缺失信息', '组织回答并给出风险提示'];
+    if (turn.kind === 'fast-qa') return ['理解问题意图与所需范围', '检索企业知识与授权长期记忆', '核对依据并组织回答'];
+    return ['确认当前执行状态', '梳理可继续或调整的下一步', '组织回复'];
+  }
+
+  function isStreamableTurn(session, turn) {
+    if (!turn || turn.role !== 'assistant') return false;
+    if (turn.kind === 'orchestration') {
+      return Boolean(session && session.runStatus === 'done');
+    }
+    return Boolean(
+      turn.html ||
+      turn.kind === 'wizard-step' ||
+      turn.kind === 'clarify' ||
+      turn.kind === 'revision' ||
+      turn.kind === 'trial-result' ||
+      turn.kind === 'onboard-confirm' ||
+      turn.kind === 'publish-confirm' ||
+      turn.kind === 'sync-confirm' ||
+      turn.kind === 'assign-first-task'
+    );
+  }
+
+  function maybeStreamLatestTurn(session, transcript) {
+    if (!session || !transcript || activeChatView !== 'conversation') return;
+    var turns = session.turns || [];
+    var turn = turns[turns.length - 1];
+    if (!isStreamableTurn(session, turn)) {
+      if (session.streamPending && (!turn || turn.kind !== 'orchestration')) session.streamPending = false;
+      return;
+    }
+    var isQueued = Boolean(queuedStreamTurns && queuedStreamTurns.has(turn));
+    if (!isQueued && !session.streamPending) return;
+    if (!window.DSH_STREAM || typeof window.DSH_STREAM.streamInto !== 'function') return;
+    var steps = (turn.thinking && turn.thinking.length) ? turn.thinking.slice() : thinkingStepsFor(session, turn);
+    var alreadyThought = Boolean(turn.alreadyThought);
+    var doneTitle = turn.doneThinkingTitle || (turn.kind === 'orchestration' ? '已完成协同思考' : '已完成思考');
+
+    if (typeof window.DSH_STREAM.prefersReducedMotion === 'function' && window.DSH_STREAM.prefersReducedMotion()) {
+      if (steps.length) {
+        turn.thinking = steps.slice();
+        turn.doneThinkingTitle = doneTitle;
+      }
+      if (queuedStreamTurns) queuedStreamTurns.delete(turn);
+      session.streamPending = false;
+      saveSession(session);
+      var rmArticle = transcript.lastElementChild;
+      var rmContent = rmArticle && rmArticle.classList && rmArticle.classList.contains('assistant-message') ? rmArticle.querySelector('.assistant-content') : null;
+      if (rmContent && steps.length && !rmContent.querySelector('.dsh-thinking') && typeof window.DSH_STREAM.thinkingMarkup === 'function') {
+        rmContent.insertAdjacentHTML('afterbegin', window.DSH_STREAM.thinkingMarkup(steps, doneTitle));
+      }
+      return;
+    }
+    var article = transcript.lastElementChild;
+    if (!article || !article.classList || !article.classList.contains('assistant-message')) return;
+    var content = article.querySelector('.assistant-content');
+    if (!content) return;
+    var streamHtml = turn.html || content.innerHTML;
+    if (!String(streamHtml).trim()) return;
+
+    activeStreamingTurn = turn;
+    // 先同步收起完整回复并显示生成态，避免整段内容闪现一帧
+    article.classList.add('is-streaming');
+    article.setAttribute('aria-busy', 'true');
+    content.innerHTML = alreadyThought && steps.length && typeof window.DSH_STREAM.thinkingMarkup === 'function'
+      ? window.DSH_STREAM.thinkingMarkup(steps, doneTitle) + '<span class="dsh-stream-thinking" aria-label="正在生成回复"><i></i><i></i><i></i></span>'
+      : '<span class="dsh-stream-thinking" aria-label="正在思考"><i></i><i></i><i></i></span>';
+    transcript.scrollTop = transcript.scrollHeight;
+
+    if (streamStartTimer) window.clearTimeout(streamStartTimer);
+    streamStartTimer = window.setTimeout(function () {
+      streamStartTimer = 0;
+      var liveSession = getActiveSession();
+      var liveTurns = liveSession && liveSession.turns ? liveSession.turns : [];
+      var liveTurn = liveTurns[liveTurns.length - 1];
+      if (!liveTurn || liveTurn !== turn) {
+        if (liveSession) liveSession.streamPending = false;
+        activeStreamingTurn = null;
+        return;
+      }
+      var stillQueued = Boolean(queuedStreamTurns && queuedStreamTurns.has(turn));
+      if (!stillQueued && !liveSession.streamPending) return;
+      var liveTranscript = document.getElementById('chat-transcript');
+      if (!liveTranscript) return;
+      var liveArticle = liveTranscript.lastElementChild;
+      if (!liveArticle || !liveArticle.classList || !liveArticle.classList.contains('assistant-message')) return;
+      var liveContent = liveArticle.querySelector('.assistant-content');
+      if (!liveContent) return;
+      if (steps.length) {
+        turn.thinking = steps.slice();
+        turn.doneThinkingTitle = doneTitle;
+      }
+      window.DSH_STREAM.streamInto(liveContent, {
+        html: streamHtml,
+        scroll: liveTranscript,
+        thinkMs: steps.length ? 0 : 140,
+        thinking: steps,
+        alreadyThought: alreadyThought,
+        doneTitle: doneTitle,
+        onDone: function () {
+          if (activeStreamingTurn === turn) activeStreamingTurn = null;
+          if (queuedStreamTurns) queuedStreamTurns.delete(turn);
+          if (turn.alreadyThought) turn.alreadyThought = false;
+          var doneSession = getActiveSession();
+          if (doneSession) {
+            doneSession.streamPending = false;
+            saveSession(doneSession);
+          }
+        }
+      });
+    }, 60);
+  }
+
   function refreshChatDom(scrollToBottom) {
     var session = getActiveSession();
     if (!session) return;
+    cancelActiveStream();
     var transcript = document.getElementById('chat-transcript');
     if (transcript) {
       transcript.innerHTML = renderActiveChatBody(session);
       if (scrollToBottom) transcript.scrollTop = transcript.scrollHeight;
+      maybeStreamLatestTurn(session, transcript);
     }
     var titleEl = document.getElementById('chat-title');
     if (titleEl) titleEl.textContent = session.title;
@@ -4435,7 +5007,14 @@
       live.currentStep += 1;
       if (live.currentStep >= live.steps.length) {
         live.runStatus = 'done';
-        live.trace.push({ time: nowTimeLabel(), actor: 'Super Bear 主控', detail: '汇总核验通过，生成 v' + (live.revision || 1) + ' 成果草案并等待关键操作人工确认' });
+        live.trace.push({ time: nowTimeLabel(), actor: live.actorLabel || 'Super Bear 主控', detail: '汇总核验通过，生成 v' + (live.revision || 1) + ' 成果草案并等待关键操作人工确认' });
+        var lastTurn = live.turns && live.turns[live.turns.length - 1];
+        if (lastTurn && lastTurn.role === 'assistant' && lastTurn.kind === 'orchestration') {
+          lastTurn.thinking = (live.steps || []).map(function (st) { return st.label; });
+          lastTurn.alreadyThought = true;
+          lastTurn.doneThinkingTitle = '已完成协同思考';
+          queueStreamTurn(live, true);
+        }
         saveSession(live);
         refreshChatDom(true);
       } else {
@@ -4457,6 +5036,13 @@
   }
 
   function switchChatView(view) {
+    var session = getActiveSession();
+    var interruptedTurn = activeStreamingTurn;
+    cancelActiveStream();
+    if (interruptedTurn && session) {
+      if (queuedStreamTurns) queuedStreamTurns.add(interruptedTurn);
+      session.streamPending = true;
+    }
     activeChatView = view || 'conversation';
     refreshChatDom(false);
   }
@@ -4502,7 +5088,7 @@
         (atts.length
           ? atts.map(function (f) {
               var bad = isUnreadableFile(f);
-              return '<div class="sb-right-card"><strong>' + E(f) + '</strong><span>' + (bad ? '⚠️ 无可提取文本层（已跳过）' : '✓ 已解析纳入上下文') + '</span></div>';
+              return '<div class="sb-right-card"><strong>' + E(f) + '</strong><span>' + (bad ? '无可提取文本层（已跳过）' : '✓ 已解析纳入上下文') + '</span></div>';
             }).join('')
           : '<div class="sb-right-card"><span>本轮未上传外部附件</span></div>') +
         (session.deliverable
@@ -4516,6 +5102,7 @@
   function handleChatMessage(message, newAttachments) {
     var session = getActiveSession();
     if (!session) return;
+    cancelActiveStream();
     activeChatView = 'conversation';
 
     var clean = String(message || '').trim();
@@ -4532,9 +5119,11 @@
         clearTimeout(runStepTimer);
         session.runStatus = 'paused';
         session.trace.push({ time: nowTimeLabel(), actor: '用户指令', detail: '暂停协同执行，保留已完成步骤' });
-        session.turns.push({ role: 'assistant', html: '<p>已为你暂停当前执行进度。你可以随时点击上方卡片中的「继续执行」，或直接告诉我需要调整的目标范围。</p>' });
+        session.turns.push({ role: 'assistant', actorLabel: session.actorLabel || 'Super Bear', html: '<p>已为你暂停当前执行进度。你可以随时点击上方卡片中的「继续执行」，或直接告诉我需要调整的目标范围。</p>' });
+        queueStreamTurn(session, true);
       } else {
-        session.turns.push({ role: 'assistant', html: '<p>当前步骤已执行完毕，如需调整现有成果，直接描述你想修改的字段、规则或结论即可。</p>' });
+        session.turns.push({ role: 'assistant', actorLabel: session.actorLabel || 'Super Bear', html: '<p>当前步骤已执行完毕，如需调整现有成果，直接描述你想修改的字段、规则或结论即可。</p>' });
+        queueStreamTurn(session, true);
       }
       saveSession(session);
       refreshChatDom(true);
@@ -4547,6 +5136,54 @@
       saveSession(session);
       refreshChatDom(true);
       stepOrchestrationRunner();
+      return;
+    }
+
+    // 1B. Explicit mid-chat @colleague summoning (switching colleague inside an active session)
+    var midSummon = detectSummonedColleague(clean, '', '');
+    if (midSummon.kind !== 'default' && clean.indexOf(midSummon.atHandle) === 0 && midSummon.atHandle !== session.actorHandle) {
+      clearTimeout(runStepTimer);
+      var midTriage = triageRequest(clean, midSummon.kind === 'tab' ? midSummon.id : '', newAttachments || [], session.references, midSummon.kind === 'spec' ? midSummon.id : '');
+      session.actorHandle = midTriage.actorHandle || midSummon.atHandle;
+      session.actorLabel = midTriage.actorLabel || midSummon.actorLabel;
+      session.specialistId = midTriage.specialistId || (midSummon.kind === 'spec' ? midSummon.id : '');
+      session.goal = clean;
+      session.routeLabel = midTriage.routeLabel;
+      session.runStatus = 'done';
+      if (session.partnerWizard) session.partnerWizard.completed = true;
+      if (midTriage.route !== 'partner-wizard') session.partnerWizard = null;
+      if (midTriage.route !== 'clarify') session.clarifySpec = null;
+      if (midTriage.route !== 'orchestrate') session.deliverable = null;
+      if (midTriage.route === 'partner-wizard') {
+        session.domain = 'build-partner';
+        session.route = 'partner-wizard';
+        session.partnerWizard = midTriage.partnerWizard;
+        session.turns.push({ role: 'assistant', kind: 'wizard-step', step: 1, actorLabel: session.actorLabel });
+        queueStreamTurn(session, true);
+      } else if (midTriage.route === 'fast-qa') {
+        session.domain = midTriage.domain;
+        session.route = 'fast-qa';
+        session.turns.push({ role: 'assistant', kind: 'fast-qa', actorLabel: session.actorLabel, html: buildFastQaReply(clean, session, false) });
+        queueStreamTurn(session, true);
+      } else if (midTriage.route === 'clarify') {
+        session.domain = midTriage.domain;
+        session.route = 'clarify';
+        session.clarifySpec = { question: midTriage.question, options: midTriage.options, resolved: false };
+        session.turns.push({ role: 'assistant', kind: 'clarify', actorLabel: session.actorLabel });
+        queueStreamTurn(session, true);
+      } else {
+        session.domain = midTriage.domain;
+        session.route = 'orchestrate';
+        session.steps = buildOrchestrationSteps(session.domain);
+        session.currentStep = isReducedMotion() ? session.steps.length : 0;
+        session.runStatus = isReducedMotion() ? 'done' : 'running';
+        session.deliverable = buildInitialDeliverable(session);
+        session.turns.push({ role: 'assistant', kind: 'orchestration', actorLabel: session.actorLabel });
+      }
+      session.trace.push({ time: nowTimeLabel(), actor: session.actorLabel, detail: '会话内召唤接管：' + session.routeLabel });
+      saveSession(session);
+      refreshChatDom(true);
+      if (session.runStatus === 'running') stepOrchestrationRunner();
       return;
     }
 
@@ -4564,13 +5201,13 @@
       session.clarifySpec.resolved = true;
       session.goal = session.goal + '（补充说明：' + clean + '）';
       session.route = 'orchestrate';
-      session.routeLabel = session.domain === 'build-app' ? '应用构建协同' : session.domain === 'build-partner' ? '业务伙伴编排' : '资料归纳与沉淀';
+      session.routeLabel = session.domain === 'build-app' ? '@应用工匠 · 应用构建协同' : session.domain === 'build-partner' ? '@同事导师 · 业务伙伴编排' : '@知识馆长 · 资料归纳与沉淀';
       session.steps = buildOrchestrationSteps(session.domain);
       session.currentStep = 0;
       session.runStatus = isReducedMotion() ? 'done' : 'running';
       if (session.runStatus === 'done') session.currentStep = session.steps.length;
       session.deliverable = buildInitialDeliverable(session);
-      session.turns.push({ role: 'assistant', kind: 'orchestration' });
+      session.turns.push({ role: 'assistant', kind: 'orchestration', actorLabel: session.actorLabel || 'Super Bear' });
       session.trace.push({ time: nowTimeLabel(), actor: '需求对齐完成', detail: '已采纳用户补充范围，启动协同构建' });
       saveSession(session);
       refreshChatDom(true);
@@ -4585,8 +5222,11 @@
       session.domain = 'build-partner';
       session.route = 'partner-wizard';
       session.routeLabel = nextTriage.routeLabel;
+      session.actorHandle = nextTriage.actorHandle || '@同事导师';
+      session.actorLabel = nextTriage.actorLabel || 'Super Bear · @同事导师';
       session.partnerWizard = nextTriage.partnerWizard;
-      session.turns.push({ role: 'assistant', kind: 'wizard-step', step: 1 });
+      session.turns.push({ role: 'assistant', kind: 'wizard-step', step: 1, actorLabel: session.actorLabel });
+      queueStreamTurn(session, true);
       session.trace.push({ time: nowTimeLabel(), actor: '@同事导师', detail: '从快问快答转入多轮引导共创（第 1/4 步）' });
       saveSession(session);
       refreshChatDom(true);
@@ -4597,11 +5237,12 @@
       session.domain = nextTriage.domain;
       session.route = 'orchestrate';
       session.routeLabel = nextTriage.routeLabel;
+      if (nextTriage.actorLabel) session.actorLabel = nextTriage.actorLabel;
       session.steps = buildOrchestrationSteps(session.domain);
       session.currentStep = isReducedMotion() ? session.steps.length : 0;
       session.runStatus = isReducedMotion() ? 'done' : 'running';
       session.deliverable = buildInitialDeliverable(session);
-      session.turns.push({ role: 'assistant', kind: 'orchestration' });
+      session.turns.push({ role: 'assistant', kind: 'orchestration', actorLabel: session.actorLabel || 'Super Bear' });
       session.trace.push({ time: nowTimeLabel(), actor: '主控分流升级', detail: '识别到复杂协同目标，进入「' + session.routeLabel + '」' });
       saveSession(session);
       refreshChatDom(true);
@@ -4632,9 +5273,11 @@
           role: 'assistant',
           kind: 'revision',
           rev: session.revision,
+          actorLabel: session.actorLabel || 'Super Bear · @应用工匠',
           diffSummary: d.diffNote,
           leadText: '已根据你的调整生成 v' + session.revision + ' 应用方案（因行为范围变更，正式发布门禁已重新置为待确认）：'
         });
+        queueStreamTurn(session, true);
       } else if (d.kind === 'build-partner') {
         if (!Array.isArray(d.sopSteps)) d.sopSteps = [d.duty];
         if (!Array.isArray(d.selectedPlugins)) d.selectedPlugins = [];
@@ -4693,15 +5336,17 @@
           role: 'assistant',
           kind: 'revision',
           rev: session.revision,
+          actorLabel: session.actorLabel || 'Super Bear · @同事导师',
           diffSummary: d.diffNote,
           leadText: d.dualTrial
             ? '已将你的调整更新至完整能力配置单 v' + session.revision + '，并同步刷新全链路核验状态：'
             : '已更新数字同事完整能力配置单至 v' + session.revision + '，建议运行全链路双样本试跑检验：'
         });
+        queueStreamTurn(session, true);
       } else {
-        // organize-docs refinement
+        // organize-docs & specialist-* refinement
         var ownerMatch = /负责人(?:设为|改为|指定为)?\s*([^\s，,。；;]{2,6})/.exec(clean) || /把.*设为\s*([^\s，,。；;]{2,6})/.exec(clean);
-        var dueMatch = /(\d{1,2}月\d{1,2}日)/.exec(clean);
+        var dueMatch = /(\d{4}-\d{2}-\d{2}|\d{1,2}月\d{1,2}日)/.exec(clean);
         if (ownerMatch) {
           d.actions.forEach(function (act) {
             if (!act.owner) {
@@ -4711,6 +5356,26 @@
             }
           });
           d.diffNote = '已将待补齐行动项负责人更新为「' + ownerMatch[1] + '」' + (dueMatch ? '（截止 ' + dueMatch[1] + '）' : '');
+        } else if (/二面.*追问|追问清单|考察要点/.test(clean)) {
+          d.conclusions.push(
+            { text: '二面追问 · 周颖：请结合简历负责的审批流模块，拆解近 12 个月实际续费率、客单价变化及核心阻力，核验商业化指标贡献。', source: '待核实项定向追问' },
+            { text: '二面追问 · 林舟：请复盘 0 到 1 企业级 SaaS 交付中一次跨研发/实施范围冲突的取舍过程，核验复杂协同落地能力。', source: '岗位说明书 v3 · 协作维度' }
+          );
+          d.diffNote = '已按候选人待核实项生成二面重点追问清单与考察要点';
+        } else if (/离职证明|补交.*提醒|温和提醒/.test(clean)) {
+          d.conclusions.push({
+            text: '温和提醒草稿（致沈佳）：「欢迎加入团队！我们已完成您的办公电脑与邮箱准备，目前入职档案仅差原单位离职证明扫描件，方便的话请在到岗前 1 个工作日上传至入职链接，如有开具进度问题随时告诉我。」',
+            source: '入职沟通标准草稿（待人事确认发出）'
+          });
+          d.diffNote = '已拟定发给沈佳的温和材料补交提醒草稿';
+        } else if (/更温和|诚恳|安抚|配件补发/.test(clean)) {
+          if (d.conclusions && d.conclusions[0]) {
+            d.conclusions[0] = {
+              text: '升级安抚回复草稿：「实在抱歉这次快递颠簸让外箱受压，影响了您的开箱心情！我们已第一时间为您申请 30 元无门槛关怀券，同时如开箱后发现任何小配件划痕，我们优先为您免费顺丰补发配件或 7 天无理由免费换新，您完全不用承担任何运费。」',
+              source: '公开服务承诺 · 内部保密隔离已核验'
+            };
+          }
+          d.diffNote = '已按更温和诚恳语气重写买家回复，并补充优先免费补发配件说明';
         } else if (/精简|三点|高管/.test(clean)) {
           d.conclusions = d.conclusions.slice(0, 3).map(function (c) {
             return { text: c.text.slice(0, 44) + (c.text.length > 44 ? '。' : ''), source: c.source };
@@ -4725,9 +5390,11 @@
           role: 'assistant',
           kind: 'revision',
           rev: session.revision,
+          actorLabel: session.actorLabel || 'Super Bear',
           diffSummary: d.diffNote,
           leadText: '已更新整理成果至 v' + session.revision + '（行动清单已刷新，确认无误后可同步至今日工作）：'
         });
+        queueStreamTurn(session, true);
       }
 
       session.trace.push({ time: nowTimeLabel(), actor: '会话内修订 v' + session.revision, detail: d.diffNote });
@@ -4738,8 +5405,9 @@
 
     // Fallback Fast-QA reply
     var replyHtml = buildFastQaReply(clean, session);
-    session.turns.push({ role: 'assistant', kind: 'fast-qa', html: replyHtml });
-    session.trace.push({ time: nowTimeLabel(), actor: 'Super Bear 主控', detail: '完成本轮对话答复' });
+    session.turns.push({ role: 'assistant', kind: 'fast-qa', actorLabel: session.actorLabel || 'Super Bear', html: replyHtml });
+    queueStreamTurn(session, true);
+    session.trace.push({ time: nowTimeLabel(), actor: session.actorLabel || 'Super Bear 主控', detail: '完成本轮对话答复' });
     saveSession(session);
     refreshChatDom(true);
   }
@@ -4838,17 +5506,17 @@
           '<div class="sb-apple-arch-flow">' +
             '<div class="sb-apple-arch-node">' +
               '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#fffbeb;color:#b45309;font-size:11px;font-weight:600;margin-bottom:6px">第一步 · 记下你的修改</span>' +
-              '<strong>不必反复交代同一条规矩</strong>' +
+              '<strong>记下工作要求</strong>' +
               '<p>当你在审核结果时补充一条要求，系统会自动整理成清晰的工作规则建议。</p>' +
             '</div>' +
             '<div class="sb-apple-arch-node">' +
               '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#2563eb;font-size:11px;font-weight:600;margin-bottom:6px">第二步 · 过往记录验证</span>' +
-              '<strong>升级前先拿历史样本试跑</strong>' +
+              '<strong>验证历史样本</strong>' +
               '<p>用过往完成的真实记录先行核验，确保新规则既准确又不影响原有流程。</p>' +
             '</div>' +
             '<div class="sb-apple-arch-node">' +
               '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:600;margin-bottom:6px">第三步 · 由你确认升级</span>' +
-              '<strong>晨间进化日报一键拍板</strong>' +
+              '<strong>确认日报建议</strong>' +
               '<p>每天按时收到数字同事进化日报，点一下即可确认升级，也能随时退回上一版。</p>' +
             '</div>' +
           '</div>'
@@ -4920,6 +5588,7 @@
       id: 'summon-mentor',
       tabId: 'build-partner',
       label: '让 @同事导师 带一位新数字同事',
+      shortLabel: '创建数字同事',
       tag: '结论先行 · 附原文出处',
       desc: '进入首页后直接打开 @同事导师，并记住你偏好「先给结论、附上原文依据」。',
       memoryTitle: '所有推荐与汇报先给结论，并附上原文段落依据',
@@ -4929,6 +5598,7 @@
       id: 'summon-architect',
       tabId: 'build-app',
       label: '让 @应用工匠 搭一套业务台账',
+      shortLabel: '搭建业务台账',
       tag: '清晰台账 · 先预览再启用',
       desc: '进入首页后直接打开 @应用工匠，为你匹配本岗位常用的登记表单与进度看板模板。',
       memoryTitle: '管理与跟进事项优先整理为清晰的台账与状态看板',
@@ -4938,6 +5608,7 @@
       id: 'summon-curator',
       tabId: 'organize-docs',
       label: '让 @知识馆长 建一个资料库',
+      shortLabel: '创建资料库',
       tag: '区分公开与内部保密',
       desc: '进入首页后直接打开 @知识馆长，帮你把公开说明与内部保密标准分开整理好。',
       memoryTitle: '引用资料时严格区分公开可引用内容与内部保密标准',
@@ -4947,6 +5618,7 @@
       id: 'super-master',
       tabId: '',
       label: '直接向小熊交代手头任务',
+      shortLabel: '处理手头任务',
       tag: '自动叫上合适同事',
       desc: '保持清爽首页，每次直接说出目标，由小熊自动叫上最合适的数字同事配合你。',
       memoryTitle: '日常汇报按「核心结论、风险提醒、下一步安排」三段呈现',
@@ -4997,7 +5669,7 @@
         ? '你日常接触的工作资料有哪些特点？'
         : '今天想先从哪件事开始？';
     var stepSub = step === 0
-      ? '选好后，工作台将只展示与你岗位相关的数字同事、常用模板和示例资料，不堆砌无关业务。'
+      ? '选好后，工作台将只展示与你岗位相关的数字同事、常用模板和业务资料，不堆砌无关业务。'
       : step === 1
         ? '帮你提前设好合适的资料保密范围，省去每次手动配置。'
         : '选好后将记住你的汇报偏好，并为你准备好对应的工作入口。';
@@ -5044,7 +5716,7 @@
         '<div class="sb-jtbd-step-track">' +
           '<button type="button" class="sb-jtbd-step-pill' + (step === 0 ? ' is-current' : ' is-done') + '" data-sb-guide-action="survey-step" data-step="0"><span>1. 工作方向</span><strong>' + E(roleObj.label) + '</strong></button>' +
           '<button type="button" class="sb-jtbd-step-pill' + (step === 1 ? ' is-current' : (step > 1 ? ' is-done' : '')) + '" data-sb-guide-action="survey-step" data-step="1"><span>2. 团队与资料</span><strong>' + E(ctxObj.tag) + '</strong></button>' +
-          '<button type="button" class="sb-jtbd-step-pill' + (step === 2 ? ' is-current' : '') + '" data-sb-guide-action="survey-step" data-step="2"><span>3. 今天先办</span><strong>' + E(goalObj.label) + '</strong></button>' +
+          '<button type="button" class="sb-jtbd-step-pill' + (step === 2 ? ' is-current' : '') + '" data-sb-guide-action="survey-step" data-step="2"><span>3. 今天先办</span><strong>' + E(goalObj.shortLabel || goalObj.label) + '</strong></button>' +
         '</div>' +
         '<h2 class="sb-apple-headline" id="sb-apple-survey-title">' + E(stepHeadline) + '</h2>' +
         '<p class="sb-apple-subhead">' + E(stepSub) + '</p>' +
@@ -5289,6 +5961,7 @@
           refreshChatDom(false);
           stepOrchestrationRunner();
         } else if (cAction === 'clarify-pick') {
+          cancelActiveStream();
           var optIdx = Number(chatBtn.dataset.optIndex || 0);
           var opt = session.clarifySpec && session.clarifySpec.options && session.clarifySpec.options[optIdx];
           if (!opt) return;
@@ -5302,23 +5975,38 @@
           session.title = opt.label.slice(0, 22);
           session.turns.push({ role: 'user', text: opt.label, attachments: opt.attach || [] });
           session.route = 'orchestrate';
-          session.routeLabel = session.domain === 'build-app' ? '应用构建协同' : session.domain === 'build-partner' ? '业务伙伴编排' : '资料归纳与沉淀';
+          session.routeLabel = session.domain === 'build-app' ? '@应用工匠 · 应用构建协同' : session.domain === 'build-partner' ? '@同事导师 · 业务伙伴编排' : '@知识馆长 · 资料归纳与沉淀';
           session.steps = buildOrchestrationSteps(session.domain);
           session.currentStep = isReducedMotion() ? session.steps.length : 0;
           session.runStatus = isReducedMotion() ? 'done' : 'running';
           session.deliverable = buildInitialDeliverable(session);
-          session.turns.push({ role: 'assistant', kind: 'orchestration' });
+          session.turns.push({ role: 'assistant', kind: 'orchestration', actorLabel: session.actorLabel || 'Super Bear' });
           session.trace.push({ time: nowTimeLabel(), actor: '关键信息已对齐', detail: '用户选择「' + opt.label + '」，启动后台协同' });
           saveSession(session);
           refreshChatDom(true);
           if (session.runStatus === 'running') stepOrchestrationRunner();
         } else if (cAction === 'remove-bad-file') {
+          cancelActiveStream();
           session.attachments = (session.attachments || []).filter(function (f) { return !isUnreadableFile(f); });
-          if (session.deliverable) session.deliverable.badFiles = [];
+          if (session.deliverable) {
+            session.deliverable.badFiles = [];
+            session.revision = (session.revision || 1) + 1;
+            session.deliverable.diffNote = '已移除无文本层异常文件，并基于其余可读资料完成重新核验';
+          }
+          session.turns.push({ role: 'user', text: '移除无文本层异常文件，并基于其余可读资料重新核验', attachments: [] });
+          session.turns.push({
+            role: 'assistant',
+            kind: 'revision',
+            rev: session.revision,
+            actorLabel: session.actorLabel || 'Super Bear',
+            diffSummary: '已移除异常文件并重新核验',
+            leadText: '已移除无文本层扫描件并重新完成核验（v' + (session.revision || 2) + '），最新成果如下：'
+          });
+          queueStreamTurn(session, true);
           session.trace.push({ time: nowTimeLabel(), actor: '资料修正', detail: '已移除无文本层异常文件并重新核验结果' });
           saveSession(session);
-          refreshChatDom(false);
-          D.toast('已移除异常文件并更新核验状态');
+          refreshChatDom(true);
+          D.toast('已移除异常文件并重新核验');
         } else if (cAction === 'open-app-builder') {
           var draftRec = persistAppDraftRecord(session, false);
           session.trace.push({ time: nowTimeLabel(), actor: '衔接应用搭建台', detail: '已将草案写入本地应用库并打开深度搭建台' });
@@ -5326,22 +6014,35 @@
           location.href = 'chat.html?mode=app-builder&draft=' + encodeURIComponent(draftRec.id);
         } else if (cAction === 'preview-app-ui') {
           var prevRec = persistAppDraftRecord(session, false);
-          session.trace.push({ time: nowTimeLabel(), actor: '沙盒页面预览', detail: '打开独立业务系统 UI 预览' });
+          session.trace.push({ time: nowTimeLabel(), actor: '应用界面预览', detail: '打开独立业务系统 UI 预览' });
           saveSession(session);
           location.href = 'application-run.html?draft=' + encodeURIComponent(prevRec.id) + '&preview=1&version=' + encodeURIComponent(prevRec.version);
         } else if (cAction === 'confirm-publish-app') {
+          if (session.runStatus !== 'done') { D.toast('方案正在整理中，请等待当前步骤完成后再确认'); return; }
+          cancelActiveStream();
           var scopeStr = chatBtn.dataset.scope || (session.workspace + '成员');
           persistAppDraftRecord(session, true, scopeStr);
           if (session.deliverable) {
             session.deliverable.published = true;
             session.deliverable.publishedScope = scopeStr;
           }
-          logToWorkbench('从 Super Bear 发布业务应用', (session.deliverable ? session.deliverable.appName : session.title) + ' · 范围：' + scopeStr);
+          var appTitle = session.deliverable ? session.deliverable.appName : session.title;
+          logToWorkbench('从 Super Bear 发布业务应用', appTitle + ' · 范围：' + scopeStr);
+          session.turns.push({ role: 'user', text: '确认按「' + scopeStr + '」权限范围正式启用「' + appTitle + '」', attachments: [] });
+          session.turns.push({
+            role: 'assistant',
+            kind: 'publish-confirm',
+            scope: scopeStr,
+            actorLabel: session.actorLabel || 'Super Bear · @应用工匠',
+            leadText: '已将「' + appTitle + '」按「' + scopeStr + '」可见范围正式发布至业务应用中心，团队成员现在即可进入使用：'
+          });
+          queueStreamTurn(session, true);
           session.trace.push({ time: nowTimeLabel(), actor: '人工确认门禁通过', detail: '用户确认按「' + scopeStr + '」发布应用至业务应用中心' });
           saveSession(session);
-          refreshChatDom(false);
+          refreshChatDom(true);
           D.toast('已确认发布至业务应用中心');
         } else if (cAction === 'wiz-open-custom') {
+          finalizeCurrentTurnStream(session);
           var openG = chatBtn.dataset.group || '';
           if (!openG) return;
           setCustomGroupOpen(session, openG, true);
@@ -5352,12 +6053,14 @@
             if (focusInp && typeof focusInp.focus === 'function') focusInp.focus();
           }
         } else if (cAction === 'wiz-cancel-custom') {
+          finalizeCurrentTurnStream(session);
           var cancelG = chatBtn.dataset.group || '';
           if (!cancelG) return;
           setCustomGroupOpen(session, cancelG, false);
           saveSession(session);
           refreshChatDom(false);
         } else if (cAction === 'wiz-commit-custom') {
+          finalizeCurrentTurnStream(session);
           var commitG = chatBtn.dataset.group || '';
           if (!commitG) return;
           var pillBox = chatBtn.closest ? chatBtn.closest('[data-custom-group]') : null;
@@ -5377,11 +6080,13 @@
           }
         } else if (cAction === 'wiz-pick-role') {
           if (!session.partnerWizard || session.partnerWizard.completed) return;
+          finalizeCurrentTurnStream(session);
           session.partnerWizard.selectedRoleIdx = Number(chatBtn.dataset.idx || 0);
           saveSession(session);
           refreshChatDom(false);
         } else if (cAction === 'wiz-toggle-focus') {
           if (!session.partnerWizard || session.partnerWizard.completed) return;
+          finalizeCurrentTurnStream(session);
           var fId = chatBtn.dataset.id || '';
           var fArr = session.partnerWizard.selectedFocusIds || [];
           var fPos = fArr.indexOf(fId);
@@ -5396,6 +6101,7 @@
           refreshChatDom(false);
         } else if (cAction === 'wiz-toggle-kb') {
           if (!session.partnerWizard || session.partnerWizard.completed) return;
+          finalizeCurrentTurnStream(session);
           var kbId = chatBtn.dataset.id || '';
           var kbArr = session.partnerWizard.selectedKbs || [];
           var kbPos = kbArr.indexOf(kbId);
@@ -5406,6 +6112,7 @@
           refreshChatDom(false);
         } else if (cAction === 'wiz-attach-sample') {
           if (!session.partnerWizard || session.partnerWizard.completed) return;
+          finalizeCurrentTurnStream(session);
           var sampleFiles = getSampleFilesForRole();
           var sampleName = (sampleFiles[0] && sampleFiles[0].name) || '岗位补充业务规范_2026.docx';
           if (!Array.isArray(session.partnerWizard.uploadedDocs)) session.partnerWizard.uploadedDocs = [];
@@ -5419,6 +6126,7 @@
           refreshChatDom(false);
         } else if (cAction === 'wiz-toggle-plugin') {
           if (!session.partnerWizard || session.partnerWizard.completed) return;
+          finalizeCurrentTurnStream(session);
           var plgId = chatBtn.dataset.id || '';
           var plgArr = session.partnerWizard.selectedPlugins || [];
           var plgPos = plgArr.indexOf(plgId);
@@ -5429,11 +6137,13 @@
           refreshChatDom(false);
         } else if (cAction === 'wiz-select-trigger') {
           if (!session.partnerWizard || session.partnerWizard.completed) return;
+          finalizeCurrentTurnStream(session);
           session.partnerWizard.selectedTriggerIdx = Number(chatBtn.dataset.idx || 0);
           saveSession(session);
           refreshChatDom(false);
         } else if (cAction === 'wiz-select-guardrail') {
           if (!session.partnerWizard || session.partnerWizard.completed) return;
+          finalizeCurrentTurnStream(session);
           session.partnerWizard.selectedGuardrailIdx = Number(chatBtn.dataset.idx || 0);
           saveSession(session);
           refreshChatDom(false);
@@ -5442,7 +6152,10 @@
         } else if (cAction === 'wiz-fast-finish') {
           advancePartnerWizardStep(session, '', true);
         } else if (cAction === 'trial-partner') {
+          if (session.runStatus !== 'done') { D.toast('方案正在整理中，请等待当前步骤完成后再试跑'); return; }
+          cancelActiveStream();
           commitOpenCustomInputsFromDom(session);
+          var isRerunTrial = Boolean(session.deliverable && session.deliverable.dualTrial);
           if (session.deliverable) {
             session.deliverable.dualTrial = {
               executedAt: nowTimeLabel(),
@@ -5450,14 +6163,27 @@
               total: 2
             };
           }
+          session.turns.push({
+            role: 'user',
+            text: isRerunTrial ? '请重新运行全链路双样本试跑，复核常规交付与边界拦截效果' : '先运行全链路双样本试跑，验证常规标准样本与边界拦截效果',
+            attachments: []
+          });
+          session.turns.push({
+            role: 'assistant',
+            kind: 'trial-result',
+            rev: session.revision,
+            actorLabel: session.actorLabel || 'Super Bear · @同事导师',
+            leadText: '已完成「常规标准样本 + 边界压力样本」全链路对比试跑，2/2 项核验均已通过（原文溯源、缺项标为待核实与保密屏蔽全部达标），请审阅实测结果并确认上岗：'
+          });
+          queueStreamTurn(session, true);
           session.trace.push({
             time: nowTimeLabel(),
-            actor: '沙盒双样本验收',
+            actor: '双样本联调验收',
             detail: '完成「常规标准样本 + 边界压力样本」对比干跑，原文溯源、缺项待核实与保密屏蔽全部通过'
           });
           saveSession(session);
           refreshChatDom(true);
-          D.toast('已完成常规 + 边界双样本试跑，2/2 项核验通过');
+          D.toast('已启动全链路双样本试跑，正在核验 2/2 项指标');
         } else if (cAction === 'calibrate-partner') {
           var calRule = chatBtn.dataset.rule || '';
           if (calRule) {
@@ -5465,6 +6191,7 @@
           }
         } else if (cAction === 'select-onboard-mode') {
           if (session.deliverable) {
+            finalizeCurrentTurnStream(session);
             var nextMode = chatBtn.dataset.mode || 'supervised';
             session.deliverable.onboardMode = nextMode;
             session.deliverable.onboardModeLabel = chatBtn.dataset.label || (nextMode === 'shadow' ? '影子试运行' : '伴飞把关');
@@ -5472,6 +6199,8 @@
             refreshChatDom(false);
           }
         } else if (cAction === 'confirm-enable-partner') {
+          if (session.runStatus !== 'done') { D.toast('方案正在整理中，请等待当前步骤完成后再确认上岗'); return; }
+          cancelActiveStream();
           commitOpenCustomInputsFromDom(session);
           if (session.deliverable) {
             session.deliverable.enabledInCenter = true;
@@ -5479,23 +6208,49 @@
           }
           var modeName = (session.deliverable && session.deliverable.onboardModeLabel) ||
             ((session.deliverable && session.deliverable.onboardMode === 'shadow') ? '影子试运行模式' : '伴飞把关模式');
+          var enabledName = session.deliverable ? session.deliverable.partnerName : session.title;
+          session.turns.push({
+            role: 'user',
+            text: '确认按「' + modeName + '」正式启用「' + enabledName + '」',
+            attachments: []
+          });
+          session.turns.push({
+            role: 'assistant',
+            kind: 'onboard-confirm',
+            modeName: modeName,
+            actorLabel: session.actorLabel || 'Super Bear · @同事导师',
+            leadText: '「' + enabledName + '」已按「' + modeName + '」正式上岗并写入数字同事名录，现在可以前往查看或立即交办首项试运行任务：'
+          });
+          queueStreamTurn(session, true);
           session.trace.push({
             time: nowTimeLabel(),
             actor: '上岗门禁通过',
-            detail: '已按「' + modeName + '」启用 ' + (session.deliverable ? session.deliverable.partnerName : session.title) + ' 并写入数字同事名录'
+            detail: '已按「' + modeName + '」启用 ' + enabledName + ' 并写入数字同事名录'
           });
           saveSession(session);
           refreshChatDom(true);
           D.toast('已按「' + modeName + '」正式上岗，可在「数字同事」中随时查看');
         } else if (cAction === 'assign-first-task') {
+          if (session.runStatus !== 'done') { D.toast('方案正在整理中，请稍候交办'); return; }
+          cancelActiveStream();
           if (session.deliverable) {
             session.deliverable.firstTaskDispatched = true;
             var pName = session.deliverable.partnerName;
             var exTask = session.deliverable.examplePrompt || '处理首批待核对资料并附原文依据';
-            logToWorkbench(pName + ' · 首项试运行交办', exTask);
+            var partnerAgentId = 'custom-partner-' + session.id;
+            addWorkbenchReviewTask({
+              id: 'sb-first-' + session.id,
+              title: pName + ' · 首项试运行草稿待确认',
+              agent: partnerAgentId,
+              summary: exTask + '（已附原文依据，待你确认后发出）',
+              action: '审阅首单草稿',
+              icon: 'agent-preset-outline'
+            });
             session.turns.push({ role: 'user', text: '现在按刚才确认的岗位说明书，先试办第一件事：' + exTask, attachments: [] });
             session.turns.push({
               role: 'assistant',
+              kind: 'assign-first-task',
+              actorLabel: 'Super Bear · @' + pName,
               html:
                 '<div class="sb-plan-box" style="margin:4px 0">' +
                   '<strong>✓ ' + E(pName) + ' 已接手首项任务（' + (session.deliverable.onboardMode === 'shadow' ? '影子试运行' : '伴飞把关') + '）</strong>' +
@@ -5506,18 +6261,38 @@
                   '<a class="btn" href="agents.html">查看我的数字同事</a>' +
                 '</div>'
             });
+            queueStreamTurn(session, true);
             session.trace.push({ time: nowTimeLabel(), actor: pName, detail: '接收首项试运行任务并进入伴飞待审队列' });
             saveSession(session);
             refreshChatDom(true);
-            D.toast('已交办首项试运行任务');
+            D.toast('已交办首项试运行任务并写入待我确认');
           }
         } else if (cAction === 'confirm-sync-tasks') {
+          if (session.runStatus !== 'done') { D.toast('方案正在整理中，请等待当前步骤完成后再同步'); return; }
+          cancelActiveStream();
           if (session.deliverable) session.deliverable.tasksSynced = true;
-          logToWorkbench('从 Super Bear 同步会议行动项', session.title + ' · 共 ' + (session.deliverable ? session.deliverable.actions.length : 0) + ' 项跟进');
+          var syncCount = session.deliverable ? session.deliverable.actions.length : 0;
+          var syncAgentId = session.specialistId === 'onboarding-spec' ? 'onboarding' : (session.specialistId || 'secretary');
+          addWorkbenchReviewTask({
+            id: 'sb-sync-' + session.id,
+            title: (session.deliverable && session.deliverable.docHeading ? session.deliverable.docHeading : session.title) + '（' + syncCount + '项待确认）',
+            agent: syncAgentId,
+            summary: '已从对话同步 ' + syncCount + ' 项待办行动清单与负责人信息，待你确认并推进',
+            action: '确认行动清单',
+            icon: 'checklist-outline'
+          });
+          session.turns.push({ role: 'user', text: '请将以上 ' + syncCount + ' 项行动清单同步至「待我确认」工作台', attachments: [] });
+          session.turns.push({
+            role: 'assistant',
+            kind: 'sync-confirm',
+            actorLabel: session.actorLabel || 'Super Bear',
+            leadText: '已将 ' + syncCount + ' 项待办行动清单及负责人信息写入「待我确认」工作台，后续可在今日工作集中跟进：'
+          });
+          queueStreamTurn(session, true);
           session.trace.push({ time: nowTimeLabel(), actor: '人工确认门禁通过', detail: '用户确认将行动清单同步至「今日工作」跟进记录' });
           saveSession(session);
-          refreshChatDom(false);
-          D.toast('行动项已同步至今日工作');
+          refreshChatDom(true);
+          D.toast('行动项已同步至待我确认工作台');
         } else if (cAction === 'save-memory-candidate') {
           var mode = chatBtn.dataset.mode || 'pending';
           if (saveCandidateToGlobalMemory(session, mode) && session.memoryCandidate) {

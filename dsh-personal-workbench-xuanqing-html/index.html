@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>个人 AI 工作台 · dsh-personal-workbench-xuanqing</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/shell.css">
+</head>
+<body>
+  <div id="app-root" aria-live="polite">
+    <div class="xqw-boot-splash">
+      <div class="xqw-boot-dot" aria-hidden="true"></div>
+      <span>正在载入个人 AI 工作台…</span>
+    </div>
+  </div>
+  <!-- 100% 离线经典脚本加载顺序，支持 file:// 双击直开与本地 HTTP 服务 -->
+  <script src="./vendor/react.production.min.js"></script>
+  <script src="./vendor/react-dom.production.min.js"></script>
+  <script src="./assets/mock-data.js"></script>
+  <script src="./assets/mock-host.js"></script>
+  <script src="./assets/client.js"></script>
+  <script src="./assets/bootstrap.js"></script>
+</body>
+</html>

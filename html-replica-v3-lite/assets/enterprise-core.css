@@ -60,7 +60,7 @@
 .ent-field input, .ent-field select, .ent-field textarea { width: 100%; }
 .ent-field textarea { resize: vertical; min-height: 84px; }
 .ent-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 340; padding: 24px; background: #10152350; backdrop-filter: blur(3px); }
-.ent-dialog { width: 580px; border-radius: 18px; }
+.ent-dialog { width: 640px; border-radius: 18px; }
 .ent-dialog.ent-dialog-wide { width: 880px; }
 .ent-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .ent-dialog-head h2 { margin: 0; line-height: 1.45; font-size: 18px; font-weight: 500; }

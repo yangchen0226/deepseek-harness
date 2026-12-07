@@ -61,7 +61,7 @@ body[data-ds-dark-theme] .profile-insight { background: #3b3221; color: #f2d99d;
 .document-row.selected { background: var(--panel); border-radius: 8px; padding-inline: 8px; }
 .document-row b, .note-row b, .note-row small, .profile-card-heading h3 { overflow-wrap: anywhere; }
 .runtime-overlay { position: fixed; inset: 0; z-index: 320; display: flex; align-items: center; justify-content: center; padding: 24px; background: #00000040; }
-.runtime-dialog { width: 560px; }
+.runtime-dialog { width: 640px; }
 .runtime-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .runtime-dialog-heading h2 { margin: 0; padding-top: 2px; overflow-wrap: anywhere; }
 .runtime-dialog h3 { margin: 18px 0 7px; font-size: 14px; font-weight: 500; }

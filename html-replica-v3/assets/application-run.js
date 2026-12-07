@@ -49,7 +49,10 @@
     }
     var published = readJSON('dsh-replica-application-published', []).filter(function (item) { return item && String(item.id) === String(id); })[0];
     var draft = readJSON('dsh-replica-application-drafts', []).filter(function (item) { return item && String(item.id) === String(id); })[0];
-    var record = published || draft || base || null;
+    if (preview && published && !draft) {
+      preview = false;
+    }
+    var record = preview ? (draft || published || base || null) : (published || draft || base || null);
     if (!record) {
       appError = '未找到对应的业务应用，请返回业务应用中心重新选择';
     }
@@ -140,10 +143,42 @@
     );
   }
 
+  function saveAppEditSnapshot() {
+    if (!preview || !app || !app.id || !D.save) return;
+    try {
+      D.save('dsh-replica-app-edit-snapshot', JSON.stringify({
+        id: String(app.id),
+        name: app.name || '',
+        description: app.description || '',
+        modules: Array.isArray(app.modules) ? app.modules.slice() : [],
+        businessObjects: Array.isArray(app.businessObjects) ? app.businessObjects.slice() : [],
+        fields: Array.isArray(app.fields) ? app.fields.slice() : undefined,
+        workflow: app.workflow || '',
+        creator: app.creator || '',
+        department: app.department || '',
+        scope: app.scope || '',
+        catalog: app.catalog || '',
+        pilot: app.pilot || '',
+        version: app.version || '',
+        revision: Number(app.revision) || 1,
+        status: app.status || 'draft',
+        icon: app.icon || '',
+        tone: app.tone || '',
+        type: app.type || app.uiTemplate || '',
+        uiTemplate: app.uiTemplate || app.type || ''
+      }));
+    } catch (e) { /* ignore storage fallback */ }
+  }
+
   function topbar() {
     var enterprise = Boolean(enterpriseModule());
-    var builderUrl = 'chat.html?mode=app-builder&draft=' + (preview ? encodeURIComponent(app.id) : 'new&template=' + encodeURIComponent(app.type)) + '&return=apps';
-    return '<header class="runtime-header"><div class="runtime-heading"><span class="runtime-app-icon tone-' + E(app.tone || 'blue') + '">' + icon(app.icon, 28) + '</span><div><div class="runtime-eyebrow"><span class="runtime-status' + (preview ? ' is-preview' : '') + '">' + (preview ? '草稿预览' : '已启用') + '</span><span>' + (enterprise ? E(app.department || '企业业务应用') : '应用编号 · ' + E(app.id)) + '</span></div><h1>' + E(app.name) + '</h1><p>' + E(app.description) + '</p></div></div><div class="runtime-header-actions"><a class="btn" href="application-center.html">' + I('arrow-left', 15) + ' 业务应用</a><a class="btn btn-subtle" href="' + builderUrl + '">' + I('apps-add-outline', 15) + ' ' + (preview ? '继续搭建' : '搭建同类应用') + '</a></div></header>' +
+    var appPrompt = preview
+      ? ('@应用工匠 继续完善业务应用「' + app.name + '」的页面模块与业务流转规则')
+      : ('@应用工匠 参考「' + app.name + '」为我搭建一个同类业务应用，并先确认核心模块与数据口径');
+    var builderUrl = 'index.html?summon=build-app&from=apps' +
+      (preview && app && app.id ? '&draft=' + encodeURIComponent(app.id) : '') +
+      '&prompt=' + encodeURIComponent(appPrompt);
+    return '<header class="runtime-header"><div class="runtime-heading"><span class="runtime-app-icon tone-' + E(app.tone || 'blue') + '">' + icon(app.icon, 28) + '</span><div><div class="runtime-eyebrow"><span class="runtime-status' + (preview ? ' is-preview' : '') + '">' + (preview ? '草稿预览' : '已启用') + '</span><span>' + (enterprise ? E(app.department || '企业业务应用') : '应用编号 · ' + E(app.id)) + '</span></div><h1>' + E(app.name) + '</h1><p>' + E(app.description) + '</p></div></div><div class="runtime-header-actions"><a class="btn" href="application-center.html">' + I('arrow-left', 15) + ' 业务应用</a><a class="btn btn-subtle" href="' + builderUrl + '"' + (preview ? ' data-app-continue-builder="1"' : '') + '>' + I('apps-add-outline', 15) + ' ' + (preview ? '继续搭建' : '搭建同类应用') + '</a></div></header>' +
       '<div class="runtime-meta"><span>' + (preview ? '草稿版本' : '当前版本') + ' <b>' + E(app.version) + '</b></span><span>负责人 <b>' + E(app.creator || '张帆') + '</b></span><span>所属部门 <b>' + E(app.department || '—') + '</b></span><span>适用范围 <b>' + E(app.scope || '全公司') + '</b></span>' + (preview ? '<span class="runtime-snapshot">独立预览数据</span>' : '') + '</div>';
   }
   function empty(title, description) {
@@ -293,6 +328,10 @@
   function bindRuntime() {
     var root = document.querySelector('.application-runtime'); if (!root || root.dataset.bound) return; root.dataset.bound = 'true';
     root.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-app-continue-builder]')) {
+        saveAppEditSnapshot();
+        return;
+      }
       if (ev.target.closest('[data-app-spec-open]')) {
         ev.preventDefault();
         openAppSpecModal();

@@ -31,16 +31,7 @@ body[data-ds-dark-theme] {
   --shadow: 0 0 0 1px rgba(255,255,255,.08), 0 4px 24px rgba(0,0,0,.12);
   color-scheme: dark;
 }
-@view-transition { navigation: auto; }
-.sidebar { view-transition-name: dsh-sidebar; }
-::view-transition-group(root),
-::view-transition-old(root),
-::view-transition-new(root),
-::view-transition-group(dsh-sidebar),
-::view-transition-old(dsh-sidebar),
-::view-transition-new(dsh-sidebar) {
-  animation: none !important;
-}
+/* 跨页切换由各页同步脚本与阻塞首帧渲染保障零白屏，避免跨文档 view-transition 挂起动画帧时钟 */
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; }
 body { color: var(--ink); background: var(--surface); font-family: var(--dsw-font-family); font-size: 14px; line-height: 1.55; }
@@ -85,6 +76,10 @@ h1, h2, h3, h4 { font-weight: 500; }
 .session-row.active { background: var(--selected); }
 .session-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .session-age { flex: none; color: var(--muted); font-size: 10px; }
+.session-age.is-pending-review { padding: 1px 6px; border-radius: 999px; background: #fef3c7; color: #92400e; font-weight: 600; font-size: 10.5px; }
+body[data-ds-dark-theme] .session-age.is-pending-review { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+.session-age.is-confirmed-review { padding: 1px 6px; border-radius: 999px; background: #d1fae5; color: #065f46; font-weight: 600; font-size: 10.5px; }
+body[data-ds-dark-theme] .session-age.is-confirmed-review { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
 .workspace-memory-link { color: var(--secondary); font-size: 12px; padding-left: 30px; }
 .workspace-ungrouped { margin-top: 8px; }
 .sidebar-foot { padding: 4px 3px; }
@@ -181,7 +176,7 @@ body[data-ds-dark-theme] .composer { background: #232324; }
 .menu-separator { height: 1px; background: var(--line); margin: 4px; }
 .menu-heading { padding: 5px 10px; font-size: 11px; color: var(--muted); }
 .generic-shade { position: fixed; inset: 0; background: #00000040; z-index: 300; display: flex; justify-content: center; align-items: center; padding: 24px; }
-.generic-dialog { background: var(--surface); border-radius: 24px; width: 440px; max-width: 100%; max-height: calc(100dvh - 48px); overflow: auto; box-shadow: 0 16px 80px #00000024; padding: 24px; }
+.generic-dialog { background: var(--surface); border-radius: 24px; width: 480px; max-width: 100%; max-height: calc(100dvh - 48px); overflow: auto; box-shadow: 0 16px 80px #00000024; padding: 24px; }
 .generic-dialog h2 { font-size: 18px; margin: 0 0 8px; }
 .generic-dialog p { color: var(--muted); font-size: 13px; }
 .generic-dialog label { display: block; font-size: 13px; margin-top: 16px; }
@@ -309,3 +304,263 @@ body[data-ds-dark-theme] .brand-logo .brand-logo-dark { display: block; }
 .workshop-mark { display: block; object-fit: contain; }
 .hero-mascot { display: flex; justify-content: center; margin-bottom: 16px; }
 @media (max-width:600px) { .hero-title-group > span:first-child { max-width: 280px; line-height: 1.5; } }
+
+/* ==========================================================================
+ * 跨页真实页面分步聚光灯引导 (DSH.guide)
+ * ========================================================================== */
+.ds-guide-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2400;
+  pointer-events: auto;
+}
+.ds-guide-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 22, .48);
+}
+.ds-guide-ring {
+  position: fixed;
+  pointer-events: none;
+  border: 2px solid var(--blue);
+  box-shadow: 0 0 0 9999px rgba(10, 14, 22, .48), 0 0 0 5px color-mix(in srgb, var(--blue) 22%, transparent);
+  transition: top .24s cubic-bezier(.22, 1, .36, 1), left .24s cubic-bezier(.22, 1, .36, 1), width .24s cubic-bezier(.22, 1, .36, 1), height .24s cubic-bezier(.22, 1, .36, 1), border-radius .24s ease;
+}
+.ds-guide-card {
+  position: fixed;
+  width: min(384px, calc(100vw - 24px));
+  padding: 18px 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 22px 54px rgba(15, 23, 42, .22), 0 4px 14px rgba(15, 23, 42, .08);
+  transition: top .22s cubic-bezier(.22, 1, .36, 1), left .22s cubic-bezier(.22, 1, .36, 1);
+}
+.ds-guide-card:focus {
+  outline: none;
+}
+
+.ds-guide-card.is-centered {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.ds-guide-card.is-mobile-sheet {
+  left: 12px !important;
+  right: 12px !important;
+  bottom: 12px !important;
+  top: auto !important;
+  width: auto;
+  transform: none;
+}
+.ds-guide-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ds-guide-step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  padding: 2px 10px 2px 4px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: #2456c4;
+  font-size: 12px;
+  font-weight: 500;
+}
+.ds-guide-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #2b5fd1;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ds-guide-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--muted);
+  transition: background .16s ease, color .16s ease;
+}
+.ds-guide-close:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.ds-guide-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 500;
+}
+.ds-guide-desc {
+  margin: 7px 0 0;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 21px;
+}
+.ds-guide-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 11px 0 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+.ds-guide-tip .icon {
+  flex: none;
+  margin-top: 2px;
+  color: #2456c4;
+}
+.ds-guide-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ds-guide-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: -6px;
+}
+.ds-guide-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+.ds-guide-dot::before {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #8b95a5;
+  transition: width .2s ease, background .2s ease;
+}
+.ds-guide-dot:hover::before {
+  background: #475569;
+}
+.ds-guide-dot.is-done::before {
+  background: #5a83df;
+}
+.ds-guide-dot.is-active {
+  width: 26px;
+}
+.ds-guide-dot.is-active::before {
+  width: 18px;
+  background: #2456c4;
+}
+.ds-guide-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ds-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 5px 13px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.ds-guide-card.is-mobile-sheet .ds-guide-foot {
+  gap: 6px;
+}
+.ds-guide-card.is-mobile-sheet .ds-guide-actions {
+  gap: 6px;
+}
+.ds-guide-card.is-mobile-sheet .ds-guide-btn {
+  padding: 5px 10px;
+}
+.ds-guide-btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--secondary);
+}
+.ds-guide-btn-ghost:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.ds-guide-btn-primary {
+  border: 1px solid transparent;
+  background: #2b5fd1;
+  color: #fff;
+}
+.ds-guide-btn-primary:hover {
+  background: #204db3;
+}
+body[data-ds-dark-theme] .ds-guide-backdrop {
+  background: rgba(0, 0, 0, .62);
+}
+body[data-ds-dark-theme] .ds-guide-ring {
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62), 0 0 0 5px color-mix(in srgb, var(--blue) 28%, transparent);
+}
+body[data-ds-dark-theme] .ds-guide-card {
+  border-color: rgba(232, 237, 247, .16);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .52);
+}
+body[data-ds-dark-theme] .ds-guide-step-badge {
+  background: #1d2c4a;
+  color: #b8d3ff;
+}
+body[data-ds-dark-theme] .ds-guide-step-num {
+  background: #7aa8ff;
+  color: #0f1115;
+}
+body[data-ds-dark-theme] .ds-guide-tip .icon {
+  color: var(--blue);
+}
+body[data-ds-dark-theme] .ds-guide-dot::before {
+  background: #6e7787;
+}
+body[data-ds-dark-theme] .ds-guide-dot:hover::before {
+  background: #9aa4b5;
+}
+body[data-ds-dark-theme] .ds-guide-dot.is-done::before {
+  background: #608ae6;
+}
+body[data-ds-dark-theme] .ds-guide-dot.is-active::before {
+  background: #8bb0ff;
+}
+body[data-ds-dark-theme] .ds-guide-btn-primary {
+  background: var(--blue);
+  color: #0f1115;
+}
+body[data-ds-dark-theme] .ds-guide-btn-primary:hover {
+  opacity: .9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-guide-ring, .ds-guide-card, .ds-guide-dot::before { transition: none !important; }
+}

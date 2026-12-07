@@ -1,0 +1,1772 @@
+/* ==========================================================================
+ * 统一会话画布 × 自适应右侧值守检查器样式 (bots.css)
+ * 严格使用 style.css & org-pack-v2.css 纯色高可读变量，不依赖毛玻璃变量
+ * 全文件遵循 font-weight <= 500，亮色 / 暗色（body[data-ds-dark-theme]）双态高对比
+ * ========================================================================== */
+
+.main-scroll:has(> .bots-unified-page) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.bots-unified-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 400;
+  position: relative;
+}
+
+.bots-unified-page *,
+.bots-unified-page *::before,
+.bots-unified-page *::after,
+.right-panel.is-bots-inspector *,
+.right-panel.is-bots-inspector *::before,
+.right-panel.is-bots-inspector *::after {
+  box-sizing: border-box;
+}
+
+.bots-unified-page h1,
+.bots-unified-page h2,
+.bots-unified-page h3,
+.bots-unified-page h4,
+.bots-unified-page strong,
+.right-panel.is-bots-inspector h3,
+.right-panel.is-bots-inspector h4,
+.right-panel.is-bots-inspector strong {
+  margin: 0;
+  font-weight: 500;
+}
+
+.bots-unified-page p,
+.right-panel.is-bots-inspector p {
+  margin: 0;
+  font-weight: 400;
+}
+
+/* ==========================================================================
+ * 通用胶囊、状态点、代码片段与按钮
+ * ========================================================================== */
+.bots-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.bots-dot.is-running {
+  background: #10b981;
+  box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.22);
+}
+
+.bots-dot.is-waiting {
+  background: #f59e0b;
+  box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.24);
+}
+
+.bots-dot.is-idle {
+  background: var(--blue);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--blue) 20%, transparent);
+}
+
+.bots-dot.is-paused {
+  background: var(--muted);
+  opacity: 0.7;
+}
+
+.bots-mono {
+  font-family: var(--ds-font-family-code);
+  font-variant-numeric: tabular-nums;
+}
+
+.bots-inline-code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-family: var(--ds-font-family-code);
+  font-size: 11.5px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bots-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  background: var(--panel);
+  color: var(--secondary);
+  border: 1px solid var(--line);
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.bots-pill-xs {
+  min-height: 20px;
+  padding: 1px 7px;
+  font-size: 11px;
+}
+
+.bots-pill.is-blue {
+  background: var(--blue-soft);
+  border-color: color-mix(in srgb, var(--blue) 28%, transparent);
+  color: var(--blue);
+}
+
+.bots-pill.is-green {
+  background: var(--v3-emerald-soft);
+  border-color: color-mix(in srgb, var(--v3-emerald) 24%, transparent);
+  color: var(--v3-emerald);
+}
+
+.bots-pill.is-amber {
+  background: var(--v3-amber-soft);
+  border-color: color-mix(in srgb, var(--v3-amber) 24%, transparent);
+  color: var(--v3-amber);
+}
+
+.bots-pill.is-rose {
+  background: var(--v3-rose-soft);
+  border-color: color-mix(in srgb, var(--v3-rose) 24%, transparent);
+  color: var(--v3-rose);
+}
+
+.bots-pill.is-purple {
+  background: var(--v3-indigo-soft, rgba(79, 70, 229, 0.10));
+  border-color: color-mix(in srgb, var(--v3-indigo, #4338ca) 24%, transparent);
+  color: var(--v3-indigo, #4338ca);
+}
+
+.bots-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.bots-btn:hover {
+  background: var(--panel);
+}
+
+.bots-btn-sm {
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.bots-btn-full {
+  width: 100%;
+}
+
+.bots-btn-blue {
+  background: var(--blue);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.bots-btn-blue:hover {
+  opacity: 0.9;
+  background: var(--blue);
+  color: #ffffff;
+}
+
+body[data-ds-dark-theme] .bots-btn-blue {
+  color: #0f1115;
+}
+
+body[data-ds-dark-theme] .bots-btn-blue:hover {
+  color: #0f1115;
+}
+
+.bots-btn-danger {
+  background: var(--v3-rose-soft);
+  border-color: color-mix(in srgb, var(--v3-rose) 28%, transparent);
+  color: var(--v3-rose);
+}
+
+.bots-btn-danger:hover {
+  background: color-mix(in srgb, var(--v3-rose-soft) 140%, var(--panel));
+  opacity: 0.92;
+}
+
+.bots-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.bots-cta-primary:hover {
+  opacity: 0.88;
+}
+
+.bots-cta-full {
+  width: 100%;
+  min-height: 38px;
+}
+
+/* ==========================================================================
+ * 统一顶栏 (.chat-header.bots-unified-header)
+ * ========================================================================== */
+.chat-header.bots-unified-header {
+  flex: none;
+  min-height: 0;
+  padding: 12px 24px 10px 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  z-index: 20;
+}
+
+.bots-u-head-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.bots-u-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.bots-unified-header .bots-u-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bots-channel-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--v3-emerald-soft);
+  border: 1px solid color-mix(in srgb, var(--v3-emerald) 24%, transparent);
+  color: var(--v3-emerald);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bots-channel-badge.is-blue {
+  background: var(--blue-soft);
+  border-color: color-mix(in srgb, var(--blue) 26%, transparent);
+  color: var(--blue);
+}
+
+.bots-u-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: none;
+}
+
+.bots-head-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.bots-head-btn:hover {
+  background: var(--hover);
+}
+
+.bots-head-btn[aria-expanded="true"] {
+  background: var(--blue-soft);
+  border-color: color-mix(in srgb, var(--blue) 34%, transparent);
+  color: var(--blue);
+}
+
+.bots-head-icon-btn {
+  width: 30px;
+  padding: 0;
+  color: var(--secondary);
+}
+
+.bots-head-icon-btn:hover {
+  color: var(--ink);
+}
+
+.bots-u-inspector-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--blue) 26%, transparent);
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.bots-u-inspector-btn:hover {
+  background: color-mix(in srgb, var(--blue) 14%, var(--surface));
+}
+
+.bots-u-inspector-btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--blue) 48%, transparent);
+  background: color-mix(in srgb, var(--blue) 16%, var(--surface));
+}
+
+/* 第二行：轻量治理条（成员芯片 + 精简预算胶囊） */
+.bots-u-gov-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+
+.bots-u-members {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bots-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 2px 10px 2px 4px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.bots-member-chip:hover {
+  background: var(--selected);
+}
+
+.bots-member-chip.is-selected {
+  background: var(--blue-soft);
+  border-color: color-mix(in srgb, var(--blue) 36%, transparent);
+  color: var(--blue);
+}
+
+.bots-member-chip.is-paused {
+  opacity: 0.62;
+}
+
+.bots-chip-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  flex: none;
+}
+
+.bots-chip-avatar img {
+  width: 20px;
+  height: 20px;
+  object-fit: cover;
+  display: block;
+}
+
+.bots-member-rev {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.bots-member-chip.is-selected .bots-member-rev {
+  color: var(--blue);
+  opacity: 0.85;
+}
+
+.bots-u-budget-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid transparent;
+  color: var(--secondary);
+  font-size: 11.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.bots-u-budget-btn:hover,
+.bots-u-budget-btn[aria-expanded="true"] {
+  background: var(--selected);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.bots-u-budget-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bots-u-budget-track {
+  flex: none;
+  width: 56px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bots-u-budget-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+  transition: width 0.24s ease;
+}
+
+.bots-u-budget-track > span.is-warn {
+  background: var(--v3-amber);
+}
+
+.bots-u-budget-track > span.is-danger {
+  background: var(--v3-rose);
+}
+
+/* ==========================================================================
+ * 浮层 Popover（Epoch 历史 & 房间治理）
+ * ========================================================================== */
+.bots-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 45;
+  width: 344px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body[data-ds-dark-theme] .bots-popover {
+  background: var(--panel);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.52);
+}
+
+.bots-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bots-popover-head h4 {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.bots-popover-note {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--secondary);
+}
+
+.bots-epoch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.bots-epoch-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+
+body[data-ds-dark-theme] .bots-epoch-row {
+  background: var(--surface);
+}
+
+.bots-epoch-row.is-active {
+  background: var(--blue-soft);
+  border-color: color-mix(in srgb, var(--blue) 30%, transparent);
+}
+
+.bots-epoch-row-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--ink);
+}
+
+.bots-epoch-row-summary {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+
+.bots-gov-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bots-gov-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+
+.bots-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+body[data-ds-dark-theme] .bots-seg {
+  background: var(--surface);
+}
+
+.bots-seg-btn {
+  min-height: 28px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.bots-seg-btn:hover {
+  color: var(--ink);
+}
+
+.bots-seg-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+}
+
+body[data-ds-dark-theme] .bots-seg-btn.is-active {
+  background: var(--selected);
+  box-shadow: none;
+}
+
+.bots-gov-select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+ * 居中消息时间线（复用 .chat-transcript 720px 阅读列宽）
+ * ========================================================================== */
+.chat-transcript.bots-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bots-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* 系统轮转分隔卡 */
+.bots-msg-system {
+  align-items: center;
+}
+
+.bots-system-card {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--v3-indigo-soft, rgba(79, 70, 229, 0.08));
+  border: 1px solid color-mix(in srgb, var(--v3-indigo, #4338ca) 22%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bots-system-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--v3-indigo, #4338ca);
+}
+
+.bots-system-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* 用户消息 */
+.bots-msg-user {
+  align-items: flex-end;
+}
+
+.bots-user-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding-right: 4px;
+}
+
+.bots-user-bubble {
+  max-width: min(86%, 560px);
+  padding: 11px 15px;
+  border-radius: 16px 16px 6px 16px;
+  background: var(--blue-soft);
+  border: 1px solid color-mix(in srgb, var(--blue) 22%, transparent);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+/* Bot 消息 */
+.bots-msg-bot {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.bots-msg-avatar-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.bots-msg-avatar-btn:hover {
+  transform: scale(1.04);
+  border-color: var(--blue);
+}
+
+.bots-msg-avatar-btn img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  display: block;
+}
+
+.bots-msg-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bots-msg-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bots-msg-author-link {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.bots-msg-author-link:hover {
+  color: var(--blue);
+}
+
+.bots-msg-time {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bots-bot-bubble {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bots-msg-body {
+  font-size: 14px;
+  line-height: 1.72;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* 非阻塞审批工单卡 */
+.bots-ticket-card {
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: #fffaf0;
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+body[data-ds-dark-theme] .bots-ticket-card {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.30);
+}
+
+.bots-ticket-card.is-approved {
+  background: #f0fdf6;
+  border-color: rgba(5, 150, 105, 0.26);
+}
+
+body[data-ds-dark-theme] .bots-ticket-card.is-approved {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.bots-ticket-card.is-rejected {
+  background: #fef2f2;
+  border-color: rgba(220, 38, 38, 0.24);
+}
+
+body[data-ds-dark-theme] .bots-ticket-card.is-rejected {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.28);
+}
+
+.bots-ticket-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.bots-ticket-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--v3-amber-soft);
+  color: var(--v3-amber);
+}
+
+.bots-ticket-card.is-approved .bots-ticket-icon {
+  background: var(--v3-emerald-soft);
+  color: var(--v3-emerald);
+}
+
+.bots-ticket-card.is-rejected .bots-ticket-icon {
+  background: var(--v3-rose-soft);
+  color: var(--v3-rose);
+}
+
+.bots-ticket-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bots-ticket-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bots-ticket-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bots-ticket-title-row .bots-pill {
+  flex: none;
+}
+
+.bots-ticket-sub {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+
+.bots-ticket-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bots-ticket-actions .bots-btn-workbench,
+.bots-ticket-actions .bots-btn-approve {
+  flex: 1 1 130px;
+}
+
+/* 执行回执条 (role === 'receipt') */
+.bots-receipt {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--v3-emerald-soft);
+  border: 1px solid color-mix(in srgb, var(--v3-emerald) 24%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bots-receipt.is-rejected {
+  background: var(--v3-rose-soft);
+  border-color: color-mix(in srgb, var(--v3-rose) 24%, transparent);
+}
+
+.bots-receipt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--v3-emerald);
+}
+
+.bots-receipt.is-rejected .bots-receipt-head {
+  color: var(--v3-rose);
+}
+
+.bots-receipt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bots-receipt-body {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+ * 统一底部输入区 (.chat-composer-dock.bots-unified-dock)
+ * ========================================================================== */
+.chat-composer-dock.bots-unified-dock {
+  flex: none;
+  padding-top: 6px;
+}
+
+.composer.bots-composer-card {
+  gap: 10px;
+  padding: 10px 12px 9px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s ease;
+}
+
+body[data-ds-dark-theme] .composer.bots-composer-card {
+  background: var(--panel);
+}
+
+.composer.bots-composer-card:focus-within {
+  border-color: color-mix(in srgb, var(--blue) 45%, transparent);
+}
+
+.composer-input.bots-composer-input {
+  min-height: 36px;
+  max-height: 160px;
+  padding: 2px 4px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.composer-input.bots-composer-input::placeholder {
+  color: var(--muted);
+}
+
+.bots-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bots-quick-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bots-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+body[data-ds-dark-theme] .bots-quick-chip {
+  background: var(--surface);
+}
+
+.bots-quick-chip:hover {
+  background: var(--selected);
+  border-color: color-mix(in srgb, var(--blue) 32%, transparent);
+  color: var(--ink);
+}
+
+.bots-send-circle {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--ink);
+  color: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.bots-send-circle:hover {
+  opacity: 0.88;
+  transform: scale(1.03);
+}
+
+.chat-stats.bots-u-stats {
+  margin-top: 4px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  text-align: center;
+}
+
+/* ==========================================================================
+ * 共享右侧边栏内的值守检查器 (#right-panel.is-bots-inspector)
+ * ========================================================================== */
+.right-panel.is-bots-inspector {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.right-panel.is-bots-inspector .right-header {
+  flex: none;
+  gap: 8px;
+  padding: 10px 10px 10px 14px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bots-rp-head-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.bots-rp-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bots-rp-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.bots-rp-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.bots-rp-toggle-btn:hover {
+  background: var(--selected);
+  color: var(--ink);
+}
+
+.bots-rp-toggle-btn.is-paused {
+  background: var(--v3-emerald-soft);
+  border-color: color-mix(in srgb, var(--v3-emerald) 26%, transparent);
+  color: var(--v3-emerald);
+}
+
+.right-panel.is-bots-inspector .right-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--sidebar);
+}
+
+.bots-rp-tab {
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.bots-rp-tab:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.bots-rp-tab.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+body[data-ds-dark-theme] .bots-rp-tab.is-active {
+  background: var(--selected);
+}
+
+.right-panel.is-bots-inspector .right-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.right-panel.is-bots-inspector .right-footer {
+  flex: none;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bots-rp-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 8px;
+  text-align: center;
+  color: var(--secondary);
+  font-size: 12.5px;
+}
+
+.bots-rp-empty strong {
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+/* 多 Bot 房间内极简切换条 */
+.bots-rp-switcher {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 2px;
+}
+
+.bots-rp-switch-chip {
+  height: 25px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.bots-rp-switch-chip:hover {
+  background: var(--selected);
+  color: var(--ink);
+}
+
+.bots-rp-switch-chip.is-active {
+  background: var(--blue-soft);
+  border-color: color-mix(in srgb, var(--blue) 34%, transparent);
+  color: var(--blue);
+}
+
+/* 检查器内部模块（SOUL / MEMORY / 通道与定时） */
+.bots-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--v3-emerald-soft);
+  border: 1px solid color-mix(in srgb, var(--v3-emerald) 24%, transparent);
+  color: var(--v3-emerald);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.bots-status-banner.is-amber {
+  background: var(--v3-amber-soft);
+  border-color: color-mix(in srgb, var(--v3-amber) 24%, transparent);
+  color: var(--v3-amber);
+}
+
+.bots-status-banner-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bots-hash-tag {
+  flex: none;
+  font-size: 11px;
+}
+
+.bots-banner-toggle {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--v3-emerald) 28%, transparent);
+  color: var(--v3-emerald);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.bots-banner-toggle:hover {
+  opacity: 0.86;
+}
+
+.bots-soul-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 2px 2px 6px;
+  cursor: text;
+}
+
+.bots-soul-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bots-soul-section h4 {
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.right-panel.is-bots-inspector .bots-soul-section p {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+
+.bots-soul-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--secondary);
+}
+
+.bots-soul-list li {
+  overflow-wrap: anywhere;
+}
+
+.bots-soul-list.is-ordered {
+  list-style: decimal;
+  padding-left: 18px;
+}
+
+.bots-soul-edit-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--secondary);
+}
+
+.bots-code-editor {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 220px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--ds-font-family-code);
+  font-size: 12px;
+  line-height: 1.65;
+  resize: vertical;
+  outline: none;
+}
+
+.bots-code-editor:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 14%, transparent);
+}
+
+.bots-path-box {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-family: var(--ds-font-family-code);
+  font-size: 11.5px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bots-callout {
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: var(--blue-soft);
+  border: 1px solid color-mix(in srgb, var(--blue) 26%, transparent);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bots-callout.is-warn {
+  background: var(--v3-amber-soft);
+  border-color: color-mix(in srgb, var(--v3-amber) 26%, transparent);
+}
+
+.bots-callout.is-green {
+  background: var(--v3-emerald-soft);
+  border-color: color-mix(in srgb, var(--v3-emerald) 26%, transparent);
+}
+
+.bots-info-card {
+  padding: 12px;
+  border-radius: 13px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.bots-info-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bots-info-card-head h4 {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.bots-channel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bots-channel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.bots-channel-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bots-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.bots-kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bots-kv-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.bots-kv-key {
+  flex: none;
+  color: var(--secondary);
+  font-size: 11.5px;
+}
+
+.bots-kv-val {
+  min-width: 0;
+  color: var(--ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+ * 新建常驻值守 Bot 弹窗
+ * ========================================================================== */
+.bots-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(15, 23, 42, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.bots-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 64px rgba(15, 23, 42, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+body[data-ds-dark-theme] .bots-modal {
+  background: var(--panel);
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.56);
+}
+
+.bots-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bots-modal-head h3 {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.bots-modal-form {
+  gap: 12px;
+}
+
+.bots-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bots-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bots-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+
+.bots-field input,
+.bots-field select,
+.bots-field textarea {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+}
+
+body[data-ds-dark-theme] .bots-field input,
+body[data-ds-dark-theme] .bots-field select,
+body[data-ds-dark-theme] .bots-field textarea {
+  background: var(--sidebar);
+}
+
+.bots-field input:focus,
+.bots-field select:focus,
+.bots-field textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 14%, transparent);
+}
+
+.bots-modal-error {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--v3-rose-soft);
+  border: 1px solid color-mix(in srgb, var(--v3-rose) 28%, transparent);
+  color: var(--v3-rose);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.bots-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* ==========================================================================
+ * 工作台工单弹窗内的 Bot 工单补充样式
+ * ========================================================================== */
+.wb-bot-ticket-meta {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--blue-soft);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.wb-bot-args-pre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-family: var(--ds-font-family-code);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+ * 响应式适配：平板 <= 1100px 与移动端 <= 767px
+ * ========================================================================== */
+@media (max-width: 1100px) {
+  .chat-header.bots-unified-header {
+    padding: 11px 16px 10px;
+  }
+
+  .bots-head-btn,
+  .bots-u-inspector-btn {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  .bots-head-icon-btn {
+    width: 28px;
+    padding: 0;
+  }
+
+  .bots-popover {
+    width: min(344px, calc(100vw - 24px));
+  }
+}
+
+@media (max-width: 767px) {
+  .chat-header.bots-unified-header {
+    padding: 10px 12px 9px;
+    gap: 8px;
+  }
+
+  .bots-u-head-top {
+    gap: 8px;
+  }
+
+  .bots-u-head-left {
+    flex: 1 1 100%;
+  }
+
+  .bots-u-head-actions {
+    width: 100%;
+    gap: 5px;
+  }
+
+  .bots-u-gov-strip {
+    gap: 6px;
+  }
+
+  .bots-u-budget-btn {
+    width: 100%;
+    justify-content: space-between;
+    border-radius: 10px;
+  }
+
+  .bots-popover {
+    position: fixed;
+    top: 106px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 124px);
+    overflow-y: auto;
+  }
+
+  .chat-transcript.bots-timeline {
+    padding: 16px 14px;
+    gap: 14px;
+  }
+
+  .bots-msg-avatar-btn,
+  .bots-msg-avatar-btn img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .bots-user-bubble {
+    max-width: 92%;
+  }
+
+  .bots-ticket-title-row {
+    flex-wrap: wrap;
+  }
+
+  .chat-composer-dock.bots-unified-dock {
+    width: calc(100% - 20px);
+    padding-bottom: 6px;
+  }
+
+  .composer-input.bots-composer-input {
+    font-size: 16px;
+  }
+
+  .chat-stats.bots-u-stats {
+    font-size: 10.5px;
+    gap: 2px 10px;
+  }
+
+  .bots-code-editor {
+    font-size: 14px;
+    min-height: 190px;
+  }
+
+  .bots-modal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -10,6 +10,9 @@
   function C() { return window.DSH_ENTERPRISE_CORE; }
   function E(v) { return C().E(v); }
   function I(n, s) { return C().I(n, s || 16); }
+  function metrics(rows) {
+    return '<div class="ent-metrics">' + rows.map(function (row) { return C().metric(row[0], String(row[1]), row[2], row[3]); }).join('') + '</div>';
+  }
 
   /* ------------------------------------------------------------------------
    * 1. 新员工入职与带教系统 (onboarding-suite)
@@ -118,6 +121,24 @@
           C().metric('带教计划确认率', '100%', '均已指派直属业务导师', 'green') +
         '</div>';
 
+      if (onboardState.view === 'mentoring') {
+        kpis = metrics([
+          ['带教员工人数', hires.length + ' 人', '每人均已制定首周计划', 'blue'],
+          ['业务导师人数', new Set(hires.map(function (h) { return h.mentor; }).filter(Boolean)).size + ' 人', '按实际指派导师去重', 'purple'],
+          ['首周交接事项', hires.reduce(function (n, h) { return n + h.firstWeek.length; }, 0) + ' 项', '覆盖培训、业务熟悉与复盘', 'blue'],
+          ['计划覆盖率', Math.round(hires.filter(function (h) { return h.firstWeek.length && h.mentor; }).length / Math.max(1, hires.length) * 100) + '%', '已配导师且有首周安排', 'green']
+        ]);
+      } else if (onboardState.view === 'division') {
+        var remaining = hires.reduce(function (n, h) { return n + h.materials.concat(h.devices).filter(function (x) { return !x.done; }).length; }, 0);
+        var totalChecks = hires.reduce(function (n, h) { return n + h.materials.length + h.devices.length; }, 0);
+        kpis = metrics([
+          ['协同团队数', '4 个', '人事、IT、行政与用人部门', 'blue'],
+          ['准备事项就绪率', Math.round((totalChecks - remaining) / Math.max(1, totalChecks) * 100) + '%', '按当前批次材料与设备核验项计算', 'green'],
+          ['待办卡点数', remaining + ' 项', '未完成核验项需协同处理', remaining ? 'orange' : 'green'],
+          ['协同通知已发送', hires.filter(function (h) { return h.notified; }).length + ' / ' + hires.length, '导师及 IT 支持组通知进度', 'purple']
+        ]);
+      }
+
       var bodyHtml = '';
       if (onboardState.view === 'roster') {
         bodyHtml =
@@ -134,7 +155,7 @@
               '<div class="ent-filter-bar">' +
                 '<label class="ent-search">' + I('search-outline', 15) + '<input type="search" data-ent-input="onb-search" placeholder="搜索员工姓名、岗位、部门或编号…" value="' + E(onboardState.query) + '"></label>' +
               '</div>' +
-              '<div class="ent-table-wrap"><table class="ent-table"><thead><tr><th>入职编号 / 姓名</th><th>入职部门与岗位</th><th>预计到岗日期</th><th>带教导师</th><th>准备状态</th></tr></thead><tbody>' +
+              '<div class="ent-table-wrap"><table class="ent-table ent-onboarding-table"><thead><tr><th>入职编号 / 姓名</th><th>入职部门与岗位</th><th>预计到岗日期</th><th>带教导师</th><th>准备状态</th></tr></thead><tbody>' +
                 (visible.length ? visible.map(function (h) {
                   var realIdx = hires.indexOf(h);
                   var allReady = h.materials.every(function (m) { return m.done; }) && h.devices.every(function (d) { return d.done; });
@@ -367,6 +388,23 @@
           C().metric('按期办结率', '94%', '到期前 24 小时自动发送提醒', 'green') +
         '</div>';
 
+      if (meetingState.view === 'minutes') {
+        kpis = metrics([
+          ['当前归档会议', meetings.length + ' 场', '当前会议纪要目录', 'blue'],
+          ['已归档决议', meetings.reduce(function (n, m) { return n + m.resolutions.length; }, 0) + ' 条', '每项决议保留正式结论', 'purple'],
+          ['关联行动项', actions.filter(function (a) { return meetings.some(function (m) { return m.title === a.meeting; }); }).length + ' 项', '可从纪要追踪待办', 'blue'],
+          ['录音摘录覆盖率', Math.round(meetings.filter(function (m) { return m.excerpt; }).length / Math.max(1, meetings.length) * 100) + '%', '含关键发言与时间点', 'green']
+        ]);
+      } else if (meetingState.view === 'reminders') {
+        var reminders = data.reminders || [];
+        kpis = metrics([
+          ['已发送催办通知', reminders.length + ' 条', '全部通知记录', 'blue'],
+          ['通知责任人数', new Set(reminders.map(function (r) { return r.target; })).size + ' 人', '按接收责任人去重', 'purple'],
+          ['已有处理回执', reminders.filter(function (r) { return r.receipt; }).length + ' 条', '已读、处理中与办结回执', 'green'],
+          ['已办结通知', reminders.filter(function (r) { return r.receipt.indexOf('办结') >= 0; }).length + ' 条', '已确认完成的催办事项', 'green']
+        ]);
+      }
+
       if (meetingState.view === 'actions') {
         var q = meetingState.query.trim().toLowerCase();
         var filtered = actions.filter(function (a) {
@@ -396,7 +434,7 @@
                 '<option value="done"' + (meetingState.filter === 'done' ? ' selected' : '') + '>已完成</option>' +
               '</select>' +
             '</div>' +
-            '<div class="ent-table-wrap"><table class="ent-table"><thead><tr><th>编号</th><th>待办事项内容</th><th>来源会议与时间点</th><th>责任人</th><th>截止日期</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+            '<div class="ent-table-wrap"><table class="ent-table ent-meeting-table"><thead><tr><th>编号</th><th>待办事项内容</th><th>来源会议与时间点</th><th>责任人</th><th>截止日期</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
               (filtered.length ? filtered.map(function (act) {
                 var realIdx = actions.indexOf(act);
                 var stTone = act.status === '已完成' ? 'green' : !act.owner ? 'orange' : 'blue';
@@ -404,7 +442,7 @@
                   '<td><b>' + E(act.id) + '</b></td>' +
                   '<td class="saas-wrap-cell"><b>' + E(act.task) + '</b></td>' +
                   '<td>' + E(act.meeting) + '<small>录音位置 ' + E(act.timeRef) + '</small></td>' +
-                  '<td>' + (act.owner ? E(act.owner) : C().badge('待指派', 'orange')) + '</td>' +
+                  '<td>' + (act.owner ? E(act.owner) : '<span class="ent-muted">未指派</span>') + '</td>' +
                   '<td>' + E(act.due) + '</td>' +
                   '<td>' + C().badge(act.status, stTone) + '</td>' +
                   '<td><div class="ent-inline">' +
@@ -689,6 +727,22 @@
           C().metric('内部底价保密合规率', '100%', '核算成本与赔付上限零外露', 'green') +
         '</div>';
 
+      if (mallState.view === 'policies') {
+        kpis = metrics([
+          ['生效补偿规则', data.policies.filter(function (p) { return p[5] === '生效中'; }).length + ' 条', '当前启用的分级补偿标准', 'blue'],
+          ['覆盖客诉场景', new Set(data.policies.map(function (p) { return p[1]; })).size + ' 类', '外箱、配件与异常索赔', 'purple'],
+          ['现金主管审批阈值', '超过 ¥100', '折让超实付 15% 也需审批', 'orange'],
+          ['保密要求覆盖率', Math.round(data.policies.filter(function (p) { return p[4]; }).length / Math.max(1, data.policies.length) * 100) + '%', '每条规则均声明对外沟通边界', 'green']
+        ]);
+      } else if (mallState.view === 'faq') {
+        kpis = metrics([
+          ['公开问答条目', data.faqs.length + ' 条', '经审核允许直接对外答复', 'blue'],
+          ['覆盖商品与服务', new Set(data.faqs.map(function (f) { return f[1]; })).size + ' 类', '规格、退换货与发票说明', 'purple'],
+          ['条款出处覆盖率', Math.round(data.faqs.filter(function (f) { return f[3]; }).length / Math.max(1, data.faqs.length) * 100) + '%', '正式说明章节可追溯', 'green'],
+          ['最近更新日期', data.faqs.map(function (f) { return f[5]; }).sort().reverse()[0] || '暂无', '按公开问答最近维护日期', 'blue']
+        ]);
+      }
+
       if (mallState.view === 'tickets') {
         var q = mallState.query.trim().toLowerCase();
         var filtered = tickets.filter(function (t) {
@@ -867,7 +921,7 @@
    * ------------------------------------------------------------------------ */
   var policyState = { view: 'travel', cityTier: 'tier1', rank: 'staff', query: '' };
   var POLICY_DOCS = [
-    ['ADM-2026-01', '员工考勤与各类休假管理办法（2026 现行版）', '人事行政部', '年假按累计社会工龄折算（满1年5天、满10年10天、满20年15天），跨年度结转须于次年3月31日前使用完毕。', '2026-01-15'],
+    ['ADM-2026-01', '员工考勤与各类休假管理办法（2026 现行版）', '人事行政部', '年假按累计社会工龄折算（满1年5天、满10年10天、满20年15天），跨年度结转须于次年2026-03-31前使用完毕。', '2026-01-15'],
     ['ADM-2026-02', '国内差旅交通与住宿分级报销细则', '财务与行政部', '一线及重点新一线城市住宿标准按职级区分；同行人员同性别合住可上浮 20% 额度；超标预订须提前附业务说明。', '2026-03-01'],
     ['ADM-2026-03', '办公设备申领、维修与折旧管理规范', 'IT 支持与行政部', '主力办公笔记本电脑标准使用年限为 4 年，因岗位调动或性能不足申请更换需直属主管审批。', '2026-05-10'],
     ['ADM-2026-04', '会议室与展厅场地分级预约管理规定', '综合行政部', '超过 15 人的跨部门评审会或外部客户接待可优先预约一楼展厅会议室，需提前 1 个工作日登记茶歇与投影需求。', '2026-08-20']
@@ -893,6 +947,15 @@
           C().metric('本月差旅预检单', '86 单', '超标行程提前补充说明 4 单', 'purple') +
           C().metric('条款出处核验率', '100%', '每条标准关联正式制度文号', 'green') +
         '</div>';
+
+      if (policyState.view === 'policies') {
+        kpis = metrics([
+          ['现行制度目录', POLICY_DOCS.length + ' 份', '当前可查阅的正式制度', 'blue'],
+          ['制度负责团队', new Set(POLICY_DOCS.map(function (p) { return p[2]; })).size + ' 个', '按发布与维护团队去重', 'purple'],
+          ['制度摘要完整率', Math.round(POLICY_DOCS.filter(function (p) { return p[3]; }).length / Math.max(1, POLICY_DOCS.length) * 100) + '%', '关键适用条件均有摘要', 'green'],
+          ['最近生效日期', POLICY_DOCS.map(function (p) { return p[4]; }).sort().reverse()[0], '按目录现行版本日期', 'blue']
+        ]);
+      }
 
       if (policyState.view === 'travel') {
         var tierObj = TRAVEL_MATRIX[policyState.cityTier] || TRAVEL_MATRIX.tier1;
@@ -925,9 +988,9 @@
           '</section>' +
           '<section class="ent-panel">' +
             '<div class="ent-panel-head"><h3>常见行政与休假制度条款速查</h3></div>' +
-            '<div class="ent-table-wrap"><table class="ent-table"><thead><tr><th>制度文号</th><th>制度名称</th><th>归口部门</th><th>核心执行口径摘要</th><th>生效日期</th></tr></thead><tbody>' +
+            '<div class="ent-table-wrap"><table class="ent-table ent-policy-table"><thead><tr><th>制度文号</th><th>制度名称</th><th>归口部门</th><th>核心执行口径摘要</th><th>生效日期</th></tr></thead><tbody>' +
               POLICY_DOCS.map(function (d) {
-                return '<tr><td><b>' + E(d[0]) + '</b></td><td><b>' + E(d[1]) + '</b></td><td>' + E(d[2]) + '</td><td class="saas-wrap-cell">' + E(d[3]) + '</td><td>' + E(d[4]) + '</td></tr>';
+                return '<tr><td><b>' + E(d[0]) + '</b></td><td><b>' + E(d[1]) + '</b></td><td>' + E(d[2]) + '</td><td class="saas-wrap-cell"><span class="ent-policy-summary" title="' + E(d[3]) + '">' + E(d[3]) + '</span></td><td>' + E(d[4]) + '</td></tr>';
               }).join('') +
             '</tbody></table></div>' +
           '</section>';
@@ -945,9 +1008,9 @@
           '<div class="ent-filter-bar">' +
             '<label class="ent-search">' + I('search-outline', 15) + '<input type="search" data-ent-input="pol-search" placeholder="搜索制度文号、休假、差旅或设备规定…" value="' + E(policyState.query) + '"></label>' +
           '</div>' +
-          '<div class="ent-table-wrap"><table class="ent-table"><thead><tr><th>制度文号</th><th>制度名称</th><th>归口部门</th><th>核心执行口径摘要</th><th>生效日期</th></tr></thead><tbody>' +
+          '<div class="ent-table-wrap"><table class="ent-table ent-policy-table"><thead><tr><th>制度文号</th><th>制度名称</th><th>归口部门</th><th>核心执行口径摘要</th><th>生效日期</th></tr></thead><tbody>' +
             (docs.length ? docs.map(function (d) {
-              return '<tr><td><b>' + E(d[0]) + '</b></td><td><b>' + E(d[1]) + '</b></td><td>' + E(d[2]) + '</td><td class="saas-wrap-cell">' + E(d[3]) + '</td><td>' + E(d[4]) + '</td></tr>';
+              return '<tr><td><b>' + E(d[0]) + '</b></td><td><b>' + E(d[1]) + '</b></td><td>' + E(d[2]) + '</td><td class="saas-wrap-cell"><span class="ent-policy-summary" title="' + E(d[3]) + '">' + E(d[3]) + '</span></td><td>' + E(d[4]) + '</td></tr>';
             }).join('') : '<tr><td colspan="5">' + C().empty('没有匹配的现行制度') + '</td></tr>') +
           '</tbody></table></div>' +
         '</section>';
@@ -974,7 +1037,7 @@
   };
 
   /* ------------------------------------------------------------------------
-   * 5. 版本发布验收与问题跟进看板 (testing-platform — 面向业务交付验收语言)
+   * 5. 质量测试与发布验收中心 (testing-platform — 面向业务交付验收语言)
    * ------------------------------------------------------------------------ */
   var acceptState = { view: 'items', filter: 'all' };
   var ACCEPT_KEY = 'dsh-enterprise-acceptance-saas-v4';
@@ -1012,11 +1075,21 @@
           C().metric('预计上线窗口', '本周五 20:00', '全部高优项通过后正式发布', 'purple') +
         '</div>';
 
+      if (acceptState.view === 'issues') {
+        var openIssues = items.filter(function (i) { return i.status !== '验收通过'; });
+        kpis = metrics([
+          ['待修复缺陷', openIssues.length + ' 项', '尚未通过复核的问题单', 'orange'],
+          ['高优阻塞项', openIssues.filter(function (i) { return i.priority === '高优'; }).length + ' 项', '修复并复核后方可发布', 'orange'],
+          ['已验证事项', passed + ' 项', '本批次已通过验收', 'green'],
+          ['待跟进责任人', new Set(openIssues.map(function (i) { return i.owner; })).size + ' 人', '按问题负责人去重', 'purple']
+        ]);
+      }
+
       var listToShow = acceptState.view === 'issues' ? items.filter(function (i) { return i.status !== '验收通过'; }) : filtered;
 
       return nav +
         '<div class="ent-toolbar">' +
-          '<div><h2>' + (acceptState.view === 'issues' ? '待修复问题单' : '上线验收清单') + '</h2><p class="ent-muted">按业务模块逐项核对关键流程、权限边界与数据准确性</p></div>' +
+          '<div><h2>' + (acceptState.view === 'issues' ? '待修复问题单' : '上线验收清单') + '</h2><p class="ent-muted">覆盖版本上线验收清单、阻塞问题定位与修复闭环跟进</p></div>' +
         '</div>' +
         kpis +
         '<section class="ent-panel">' +

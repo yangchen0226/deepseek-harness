@@ -1,7 +1,7 @@
 /* ==========================================================================
  * 业务应用中心专属样式 (application-center.css)
- * 与「数字同事 (execution-center.css)」形成清晰的产品形态区分：
- * - 数字同事：采用拟人化 2.5D 角色图标 + “试试这样说”会话气泡
+ * 与「智能体 (execution-center.css)」形成清晰的产品形态区分：
+ * - 智能体：采用专属 2.5D 角色图标 + “试试这样说”会话气泡
  * - 业务应用：采用克制专业的 B2B 应用几何图标 + 功能模块标签矩阵 + 业务范围/运行成效台账信息 + 双按钮底栏
  * ========================================================================== */
 
@@ -305,7 +305,7 @@ body[data-ds-dark-theme] .application-summary strong {
 .application-card {
   display: flex;
   flex-direction: column;
-  min-height: 274px;
+  min-height: 218px;
   padding: 18px 20px 16px;
   border: 1px solid #dfe6f2;
   border-radius: 16px;
@@ -364,8 +364,13 @@ body[data-ds-dark-theme] .application-card {
   line-height: 22px;
   font-weight: 500;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-height: 44px;
+  max-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .application-card-dept {
@@ -582,7 +587,7 @@ body.application-dialog-open {
 }
 
 .application-dialog {
-  width: min(520px, 100%);
+  width: min(640px, 100%);
   max-height: min(680px, calc(100dvh - 48px));
   overflow: auto;
   padding: 24px;
@@ -707,4 +712,11 @@ body[data-ds-dark-theme] .application-detail-list div {
   .application-page { padding: 20px 16px 40px; }
   .application-head { flex-direction: column; gap: 14px; }
   .application-grid { grid-template-columns: 1fr; }
+}
+
+.application-status.is-featured { background: var(--panel); color: var(--secondary); }
+@media (min-width: 761px) and (max-width: 1300px) {
+  .application-card-head { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; }
+  .application-card-title { grid-column: 2; min-width: 0; }
+  .application-card-head > .application-status { grid-column: 2; justify-self: start; margin-top: 4px; }
 }

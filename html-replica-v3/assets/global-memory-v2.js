@@ -9,104 +9,131 @@
   var I = D.icon;
 
   var STORAGE_KEY = 'dsh-replica.global-memory.v2';
-  var ALL_AGENTS = ['Super Bear', '文档助手', '招聘助理', '会议秘书', '数据分析师'];
+  var LEGACY_AGENT_NAME_TO_ID = {
+    'Super Bear': 'super-bear',
+    '文档助手': 'builtin-document',
+    '招聘助理': 'recruiter',
+    '会议秘书': 'secretary',
+    '入职助理': 'onboarding',
+    '制度助手': 'policy',
+    '商城售后助手': 'mall-agent',
+    '数据分析师': 'builtin-data',
+    '深度研究员': 'builtin-research'
+  };
+  var DEFAULT_AGENT_OPTIONS = [
+    { id: 'super-bear', name: 'Super Bear' },
+    { id: 'builtin-document', name: '文档助手' },
+    { id: 'recruiter', name: '招聘助理' },
+    { id: 'secretary', name: '会议秘书' },
+    { id: 'policy', name: '制度助手' },
+    { id: 'mall-agent', name: '商城售后助手' }
+  ];
 
-  var SEED_PERSONAL = [
+  function emIcon(name, size) {
+    var s = Number(size) || 18;
+    var paths = {
+      bear: '<circle cx="6.2" cy="5.8" r="2.1"/><circle cx="17.8" cy="5.8" r="2.1"/><path d="M5.5 11.4c0-3.3 2.8-5.9 6.5-5.9s6.5 2.6 6.5 5.9c0 3.7-2.8 6.8-6.5 6.8s-6.5-3.1-6.5-6.8Z"/><circle cx="9.6" cy="11.2" r="0.9" fill="currentColor" stroke="none"/><circle cx="14.4" cy="11.2" r="0.9" fill="currentColor" stroke="none"/><path d="M10.4 14.1c.5.5 1.1.8 1.6.8s1.1-.3 1.6-.8"/>',
+      layers: '<path d="m12 3 8.5 4.2L12 11.4 3.5 7.2 12 3Z"/><path d="m3.5 12 8.5 4.2L20.5 12"/><path d="m3.5 16.8 8.5 4.2 8.5-4.2"/>',
+      project: '<path d="M12 2.8 19.6 7.2v9.6L12 21.2 4.4 16.8V7.2L12 2.8Z"/><path d="m4.8 7.5 7.2 4.1 7.2-4.1M12 11.6V21"/>',
+      lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/>'
+    };
+    return '<svg class="icon em-svg-icon" aria-hidden="true" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.layers) + '</svg>';
+  }
+
+  function normalizeAgentPermId(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    if (s === 'onboarding-spec') return 'onboarding';
+    return LEGACY_AGENT_NAME_TO_ID[s] || s;
+  }
+
+  function normalizeAllowedAgentIds(list) {
+    if (!Array.isArray(list)) return null;
+    var out = [];
+    list.forEach(function (entry) {
+      var id = normalizeAgentPermId(entry);
+      if (id && out.indexOf(id) < 0) out.push(id);
+    });
+    return out;
+  }
+
+  function getDynamicAgentOptions() {
+    var list = [{ id: 'super-bear', name: 'Super Bear' }];
+    var seen = { 'super-bear': true };
+    var wb = window.DSH_WORKBENCH || WB;
+    if (wb) {
+      var owned = Array.isArray(wb.agents) ? wb.agents : [];
+      var builtins = Array.isArray(wb.builtinAgents) ? wb.builtinAgents : [];
+      owned.concat(builtins).forEach(function (a) {
+        if (!a || !a.id || seen[a.id]) return;
+        seen[a.id] = true;
+        list.push({ id: a.id, name: a.name || a.id });
+      });
+    }
+    if (list.length <= 1) return DEFAULT_AGENT_OPTIONS.slice();
+    return list;
+  }
+
+  function resolveAgentLabel(idOrName) {
+    var normId = normalizeAgentPermId(idOrName);
+    var opts = getDynamicAgentOptions();
+    for (var i = 0; i < opts.length; i++) {
+      if (opts[i].id === normId) return opts[i].name;
+    }
+    return String(idOrName || '智能体');
+  }
+
+  function formatAllowedAgentLabels(list) {
+    var ids = normalizeAllowedAgentIds(list);
+    if (!ids) return ['Super Bear'];
+    if (!ids.length) return [];
+    return ids.map(resolveAgentLabel);
+  }
+
+  var SEED_ORG = [
     {
-      id: 'gm-1',
-      scope: 'personal',
-      kind: '沟通偏好',
+      id: 'org-redline-1',
+      layer: 'org',
+      scope: 'org',
+      kind: '企业红线',
       status: 'confirmed',
-      title: '汇报先给结论，再列风险与行动',
-      content: '先说明结论，随后列出主要风险与下一步行动',
-      quote: '先把结论说清楚，再告诉我风险和下一步。',
-      source: '项目复盘会话',
-      sourceTime: '11月27日 10:20',
-      dateLabel: '今天 10:20',
-      hits: 18,
-      project: '跨工作区',
-      scopeNote: '仅用于本人发起的任务',
-      allowedAgents: ['Super Bear', '文档助手'],
-      lastUsed: { time: '今天 10:40', summary: '文档助手用于「产品方案汇报」' }
-    },
-    {
-      id: 'gm-2',
-      scope: 'personal',
-      kind: '工作背景',
-      status: 'confirmed',
-      title: '我负责产品设计与跨部门协作',
-      content: '负责企业 AI 产品设计，主要协作对象为研发和运营',
-      quote: '我主要负责企业 AI 产品设计，日常和研发、运营一起推进项目。',
-      source: '个人介绍',
-      sourceTime: '11月20日 14:15',
-      dateLabel: '11月20日',
-      hits: 12,
-      project: '跨工作区',
-      scopeNote: '仅用于本人发起的任务',
-      allowedAgents: ['Super Bear', '文档助手', '会议秘书'],
-      lastUsed: { time: '昨天 16:10', summary: 'Super Bear 用于「跨部门评审提纲整理」' }
-    },
-    {
-      id: 'gm-3',
-      scope: 'personal',
-      kind: '项目约定',
-      status: 'confirmed',
-      title: '招聘初筛要保留原文依据',
-      content: '建议附简历原文，缺少证据时标记待核实',
-      quote: '推荐理由都要附上简历里的原文依据，没写清楚的标成待核实。',
-      source: '招聘复盘',
-      doc: 'jd',
-      sourceTime: '11月25日 16:40',
-      dateLabel: '11月25日',
-      hits: 9,
-      project: '适用于招聘项目',
-      scopeNote: '仅在招聘相关工作区与任务中生效',
-      allowedAgents: ['Super Bear', '招聘助理'],
-      lastUsed: { time: '今天 10:40', summary: '招聘助理用于「产品经理简历初筛」', workbenchUrl: 'workbench.html' }
+      title: '客诉赔付底线严禁对外暴露',
+      content: '商城客诉补偿档位与成本核销底线仅供内部判断，对外答复强制脱敏，禁止暴露原文条款',
+      quote: '涉及客诉赔付底线和成本价时，智能体只能在内部推理判断档位，对外回复绝对不能出现内部底线原文。',
+      source: '客诉赔付红线评审',
+      doc: 'faq',
+      sourceTime: '2026-11-26 18:20',
+      dateLabel: '昨天 18:20',
+      hits: 14,
+      project: '制度与红线',
+      scopeNote: '全企业受控推理 · 严禁原文外露',
+      allowedAgents: ['Super Bear', '商城售后助手'],
+      lastUsed: { time: '今天 10:15', summary: '商城售后助手用于「云感人体工学椅客诉答复」', workbenchUrl: 'workbench.html' }
     },
     {
       id: 'gm-4',
-      scope: 'personal',
-      kind: '工作经验',
+      layer: 'org',
+      scope: 'org',
+      kind: '部门规范',
       status: 'pending',
       title: '会议行动项写明负责人和期限',
-      content: '从最近会话整理，确认后才用于后续任务',
+      content: '跨部门周会行动项统一记录事项、负责人与截止日期，确认后自动用于后续纪要整理',
       quote: '每次周会整理行动项，记得把负责人和截止日期都列清楚。',
       source: '周会复盘',
       doc: 'minutes',
-      sourceTime: '11月27日 09:48',
+      sourceTime: '2026-11-27 09:48',
       dateLabel: '今天 09:48',
       hits: 0,
-      project: '跨工作区',
-      scopeNote: '待确认后才可被数字同事调用',
+      project: '人事行政部',
+      scopeNote: '部门待核对规范 · 确认后自动启用',
       allowedAgents: ['Super Bear', '会议秘书'],
       lastUsed: null
     },
     {
-      id: 'gm-5',
-      scope: 'personal',
-      kind: '沟通偏好',
-      status: 'conflict',
-      title: '周报使用简版还是详细版',
-      content: '发现两次不同表述，请选择当前适用规则',
-      quote: '内部例会用简版三点结论；月度经营复盘需要附完整指标明细。',
-      source: '2 次会话',
-      sourceTime: '11月26日 17:30',
-      dateLabel: '昨天 17:30',
-      hits: 4,
-      project: '跨工作区',
-      scopeNote: '核对冲突前暂停自动调用',
-      allowedAgents: ['Super Bear', '文档助手'],
-      conflicts: [
-        { key: 'concise', label: '表述 A（最近）', text: '周报控制在 3 条核心进展与风险，不贴原始长表', meta: '部门周会会话 · 昨天 17:30' },
-        { key: 'detailed', label: '表述 B（较早）', text: '周报需附完整数据表与各项目阶段明细', meta: '经营复盘会话 · 11月19日 18:10' }
-      ],
-      lastUsed: { time: '11月22日 17:50', summary: '文档助手用于「产品团队周报汇总」' }
-    },
-    {
       id: 'gm-6',
-      scope: 'personal',
-      kind: '项目约定',
+      layer: 'org',
+      scope: 'org',
+      kind: '企业制度',
       status: 'conflict',
       docChanged: true,
       title: '年假答复需先核对累计工龄与剩余天数',
@@ -114,17 +141,59 @@
       quote: '涉及员工年假具体天数时，先核对工龄与剩余额度，助手不直接作最终判断。',
       source: '员工休假管理办法',
       doc: 'leave',
-      sourceTime: '11月24日 11:00',
-      dateLabel: '11月24日',
+      sourceTime: '2026-11-24 11:00',
+      dateLabel: '2026-11-24',
       hits: 6,
-      project: '适用于人事制度答复',
-      scopeNote: '来源文档变更，核对后恢复调用',
-      allowedAgents: ['Super Bear'],
+      project: '制度与红线',
+      scopeNote: '来源制度已更新 · 核对后恢复调用',
+      allowedAgents: ['Super Bear', '制度助手'],
       lastUsed: { time: '昨天 09:18', summary: '制度助手用于「员工假期咨询答复」', workbenchUrl: 'workbench.html' }
+    }
+  ];
+
+  var SEED_PROJECT = [
+    {
+      id: 'gm-3',
+      layer: 'project',
+      scope: 'project',
+      kind: '项目约定',
+      status: 'confirmed',
+      title: '招聘初筛要保留原文依据',
+      content: '建议附简历原文，缺少证据时标记待核实，推荐名单由用人负责人最终确认',
+      quote: '推荐理由都要附上简历里的原文依据，没写清楚的标成待核实。',
+      source: '招聘复盘',
+      doc: 'jd',
+      sourceTime: '2026-11-25 16:40',
+      dateLabel: '2026-11-25',
+      hits: 9,
+      project: 'Q4 产品招聘',
+      scopeNote: '仅在 Q4 产品招聘项目与授权智能体中生效',
+      allowedAgents: ['Super Bear', '招聘助理'],
+      lastUsed: { time: '今天 10:40', summary: '招聘助理用于「产品经理简历初筛」', workbenchUrl: 'workbench.html' }
+    },
+    {
+      id: 'gm-8',
+      layer: 'project',
+      scope: 'project',
+      kind: '项目约定',
+      status: 'confirmed',
+      title: '商城售后回复优先核对公开商品服务说明',
+      content: '回复商品规格与售后咨询时优先引用公开服务说明并附出处；涉及内部赔付底线仅作内部判断，严禁向买家外露原文',
+      quote: '商城售后答复先核对公开商品服务说明，内部阶梯赔付底线只做内部判断，绝对不能把底价原文直接发给买家。',
+      source: '商城售后复盘',
+      doc: 'faq',
+      sourceTime: '2026-11-26 15:10',
+      dateLabel: '昨天 15:10',
+      hits: 11,
+      project: '商城大促售后',
+      scopeNote: '仅在商城大促售后项目与授权智能体中生效',
+      allowedAgents: ['Super Bear', '商城售后助手'],
+      lastUsed: { time: '今天 10:15', summary: '商城售后助手用于「云感人体工学椅客诉答复」', workbenchUrl: 'workbench.html' }
     },
     {
       id: 'gm-7',
-      scope: 'personal',
+      layer: 'project',
+      scope: 'project',
       kind: '工作经验',
       status: 'pending',
       title: '面试记录按项目经历、依据、待核实三栏整理',
@@ -132,704 +201,76 @@
       quote: '面试评价统一按项目经历、判断依据、待核实问题三块写，方便横向对比。',
       source: '招聘复盘会话',
       doc: 'jd',
-      sourceTime: '11月27日 09:15',
+      sourceTime: '2026-11-27 09:15',
       dateLabel: '今天 09:15',
       hits: 0,
-      project: '适用于招聘项目',
-      scopeNote: '待确认后才可被数字同事调用',
+      project: 'Q4 产品招聘',
+      scopeNote: '待确认后才可被智能体调用',
       allowedAgents: ['Super Bear', '招聘助理'],
       lastUsed: null
     }
   ];
 
-  var SEED_PROFILE = [
+  var SEED_PERSONAL = [
     {
-      id: 'prof-1',
-      category: '沟通与汇报习惯',
-      title: '结论先行，随后列明关键风险与下一步行动',
-      detail: '在项目复盘、方案汇报与纪要整理中优先输出清晰结论，避免冗长铺垫。',
-      memoryIds: ['gm-1'],
-      active: true
+      id: 'gm-1',
+      layer: 'personal',
+      scope: 'personal',
+      kind: '沟通偏好',
+      status: 'confirmed',
+      title: '汇报先给结论，再列风险与行动',
+      content: '先说明结论，随后列出主要风险与下一步行动',
+      quote: '先把结论说清楚，再告诉我风险和下一步。',
+      source: '项目复盘会话',
+      sourceTime: '2026-11-27 10:20',
+      dateLabel: '今天 10:20',
+      hits: 18,
+      project: '汇报习惯',
+      scopeNote: '仅用于本人发起的任务',
+      allowedAgents: ['Super Bear', '文档助手'],
+      lastUsed: { time: '今天 10:40', summary: '文档助手用于「产品方案汇报」' }
     },
     {
-      id: 'prof-2',
-      category: '角色与工作背景',
-      title: '企业 AI 产品设计负责人，常与研发、运营跨团队协作',
-      detail: '关注界面体验一致性、业务边界清晰度与可验证的交付标准。',
-      memoryIds: ['gm-2'],
-      active: true
-    },
-    {
-      id: 'prof-3',
-      category: '业务核验原则',
-      title: '涉及简历筛选与制度答复时必须保留原文出处，缺失项标为待核实',
-      detail: '避免无依据推断候选人经历或个案假期额度，关键结果由本人最终确认。',
-      memoryIds: ['gm-3', 'gm-6'],
-      active: true
-    }
-  ];
-
-  var SEED_LOGS = [
-    { id: 'log-1', kind: '召回', time: '今天 10:40', memoryId: 'gm-1', memoryTitle: '汇报先给结论，再列风险与行动', detail: '文档助手在「产品方案汇报」中调用该记忆生成结构化结论摘要', workbenchUrl: 'workbench.html' },
-    { id: 'log-2', kind: '召回', time: '今天 10:40', memoryId: 'gm-3', memoryTitle: '招聘初筛要保留原文依据', detail: '招聘助理在「产品经理简历初筛」中附上了候选人简历原文出处', workbenchUrl: 'workbench.html' },
-    { id: 'log-3', kind: '新增', time: '今天 09:48', memoryId: 'gm-4', memoryTitle: '会议行动项写明负责人和期限', detail: '从「周会复盘」自动提取为待确认记忆，确认前不会自动调用' },
-    { id: 'log-4', kind: '修正', time: '昨天 17:30', memoryId: 'gm-5', memoryTitle: '周报使用简版还是详细版', detail: '检测到与 11月19日表述不一致，已标记为「需核对」等待确认适用场景' },
-    { id: 'log-5', kind: '授权', time: '11月25日 16:45', memoryId: 'gm-3', memoryTitle: '招聘初筛要保留原文依据', detail: '允许「招聘助理」在本人发起的招聘项目任务中调用；记忆本身仍保持个人私有' }
-  ];
-
-  function loadStore() {
-    var fallback = {
-      overrides: {},
-      added: [],
-      forgotten: [],
-      sharedRecords: [
-        { id: 'share-init-1', memoryId: 'gm-3', title: '招聘初筛要保留原文依据', kind: '项目约定', targetScope: 'department', targetLabel: '人事行政部', sharedAt: '11月25日 17:00', revoked: false }
+      id: 'gm-5',
+      layer: 'personal',
+      scope: 'personal',
+      kind: '沟通偏好',
+      status: 'conflict',
+      title: '周报使用简版还是详细版',
+      content: '发现两次不同表述，请选择当前适用规则',
+      quote: '内部例会用简版三点结论；月度经营复盘需要附完整指标明细。',
+      source: '2 次会话',
+      sourceTime: '2026-11-26 17:30',
+      dateLabel: '昨天 17:30',
+      hits: 4,
+      project: '汇报习惯',
+      scopeNote: '核对冲突前暂停自动调用',
+      allowedAgents: ['Super Bear', '文档助手'],
+      conflicts: [
+        { key: 'concise', label: '表述 A（最近）', text: '周报控制在 3 条核心进展与风险，不贴原始长表', meta: '部门周会会话 · 昨天 17:30' },
+        { key: 'detailed', label: '表述 B（较早）', text: '周报需附完整数据表与各项目阶段明细', meta: '经营复盘会话 · 2026-11-19 18:10' }
       ],
-      agentGlobalAllow: {
-        'Super Bear': true,
-        '文档助手': true,
-        '招聘助理': true,
-        '会议秘书': true,
-        '数据分析师': false
-      },
-      profileOverrides: {},
-      logs: []
-    };
-    try {
-      var parsed = JSON.parse(D.read(STORAGE_KEY, '{}') || '{}');
-      return Object.assign(fallback, parsed && typeof parsed === 'object' ? parsed : {});
-    } catch (err) {
-      return fallback;
+      lastUsed: { time: '2026-11-22 17:50', summary: '文档助手用于「产品团队周报汇总」' }
+    },
+    {
+      id: 'gm-2',
+      layer: 'personal',
+      scope: 'personal',
+      kind: '工作背景',
+      status: 'confirmed',
+      title: '我负责产品设计与跨部门协作',
+      content: '负责企业 AI 产品设计，主要协作对象为研发和运营',
+      quote: '我主要负责企业 AI 产品设计，日常和研发、运营一起推进项目。',
+      source: '个人介绍',
+      sourceTime: '2026-11-20 14:15',
+      dateLabel: '2026-11-20',
+      hits: 12,
+      project: '仅本人可见',
+      scopeNote: '仅用于本人发起的任务',
+      allowedAgents: ['Super Bear', '文档助手', '会议秘书'],
+      lastUsed: { time: '昨天 16:10', summary: 'Super Bear 用于「跨部门评审提纲整理」' }
     }
-  }
-
-  var store = loadStore();
-
-  function saveStore() {
-    D.save(STORAGE_KEY, JSON.stringify(store));
-  }
-
-  function appendLog(kind, memoryId, memoryTitle, detail) {
-    var now = new Date();
-    var hh = String(now.getHours()).padStart(2, '0');
-    var mm = String(now.getMinutes()).padStart(2, '0');
-    store.logs.unshift({
-      id: 'log-' + Date.now(),
-      kind: kind,
-      time: '刚刚 ' + hh + ':' + mm,
-      memoryId: memoryId || '',
-      memoryTitle: memoryTitle || '记忆设置',
-      detail: detail
-    });
-    saveStore();
-  }
-
-  var uiState = {
-    view: 'library', // library | profile | usage | permissions
-    scope: 'personal', // personal | department | enterprise
-    search: '',
-    kindFilter: '',
-    statusFilter: 'all', // all | review
-    sort: 'updated',
-    page: 1,
-    pageSize: 5,
-    selectedId: 'gm-1',
-    detailOpen: true,
-    usageFilter: '全部',
-    usageMemoryFilter: ''
-  };
-
-  function getActiveUserRole() {
-    try {
-      var prof = JSON.parse(D.read('dsh-replica.apple-onboarding.v1', 'null') || 'null');
-      return prof && prof.roleId ? prof.roleId : '';
-    } catch (e) { return ''; }
-  }
-
-  function roleAdaptedSeeds() {
-    var roleId = getActiveUserRole();
-    return SEED_PERSONAL.filter(function (item) {
-      if (roleId === 'hr') return ['gm-1', 'gm-2', 'gm-3', 'gm-6', 'gm-7'].indexOf(item.id) >= 0;
-      if (roleId === 'admin') return ['gm-1', 'gm-2', 'gm-4', 'gm-5', 'gm-6'].indexOf(item.id) >= 0;
-      if (roleId === 'mall') return ['gm-1', 'gm-2', 'gm-5'].indexOf(item.id) >= 0;
-      return true;
-    }).map(function (item) {
-      if (item.id === 'gm-2') {
-        if (roleId === 'hr') {
-          return Object.assign({}, item, {
-            title: '我负责人事招聘与入职协同',
-            content: '负责岗位简历筛选、面试排期评估与新员工入职跟进，常与各用人部门配合',
-            quote: '我平时主要负责公司招聘和新人入职协同，日常和各用人主管一起推进面试。',
-            allowedAgents: ['Super Bear', '招聘助理', '文档助手'],
-            lastUsed: { time: '昨天 16:10', summary: '招聘助理用于「候选人初筛评估汇总」' }
-          });
-        }
-        if (roleId === 'admin') {
-          return Object.assign({}, item, {
-            title: '我负责行政运营与跨部门例会督办',
-            content: '负责公司例会纪要跟进、差旅考勤制度答疑与日常办公保障',
-            quote: '我主要负责行政运营和跨部门周会行动项跟进，经常解答同事的制度问题。',
-            allowedAgents: ['Super Bear', '会议秘书', '文档助手'],
-            lastUsed: { time: '昨天 16:10', summary: '会议秘书用于「跨部门周会纪要整理」' }
-          });
-        }
-        if (roleId === 'mall') {
-          return Object.assign({}, item, {
-            title: '我负责电商运营与售后客户服务',
-            content: '负责商品咨询解答、售后补偿方案审核与店铺高频问题整理',
-            quote: '我日常负责商城客服与售后工单处理，既要回复及时又要守住内部赔付底线。',
-            allowedAgents: ['Super Bear', '文档助手'],
-            lastUsed: { time: '昨天 16:10', summary: '用于「本周高频售后问题复盘」' }
-          });
-        }
-      }
-      return item;
-    });
-  }
-
-  function buildScopeMemories(scope) {
-    var list = [];
-    if (scope === 'personal') {
-      var custom = (store.added || []).filter(function (m) { return m.scope === 'personal'; });
-      var roleId = getActiveUserRole();
-      var workbenchExtra = (!roleId && WB) ? WB.memories('personal').slice(3, 18).map(function (item, idx) {
-        return {
-          id: 'wb-' + item.id,
-          scope: 'personal',
-          kind: item.kind || '工作背景',
-          status: 'confirmed',
-          title: item.title,
-          content: item.content,
-          quote: item.content,
-          source: item.source || '历史协作会话',
-          doc: item.doc || '',
-          sourceTime: item.date + ' ' + (item.time || '14:20'),
-          dateLabel: item.date.slice(5).replace('-', '月') + '日',
-          hits: item.hits || (idx % 6),
-          project: '跨工作区',
-          scopeNote: '仅用于本人发起的任务',
-          allowedAgents: ['Super Bear', '文档助手'],
-          lastUsed: { time: '近期协作', summary: 'Super Bear 在相关工作区任务中按需参考' }
-        };
-      }) : [];
-      list = custom.concat(roleAdaptedSeeds(), workbenchExtra);
-    } else {
-      var customScoped = (store.added || []).filter(function (m) { return m.scope === scope; });
-      var sharedIntoScope = (store.sharedRecords || []).filter(function (s) { return !s.revoked && s.targetScope === scope; }).map(function (s) {
-        return {
-          id: 'shared-' + s.id,
-          scope: scope,
-          kind: s.kind || '项目约定',
-          status: 'confirmed',
-          title: s.title,
-          content: '由本人明确授权共享至' + s.targetLabel + '，供授权范围内协作复用',
-          quote: s.title,
-          source: '本人授权共享',
-          sourceTime: s.sharedAt,
-          dateLabel: s.sharedAt.split(' ')[0],
-          hits: 5,
-          project: s.targetLabel,
-          scopeNote: s.targetLabel + '成员可见 · 可随时在共享与授权中撤回',
-          allowedAgents: ['Super Bear', '文档助手'],
-          lastUsed: { time: '本周', summary: s.targetLabel + '成员在协作任务中引用' }
-        };
-      });
-      var wbScoped = WB ? WB.memories(scope).map(function (item) {
-        return {
-          id: 'wb-' + item.id,
-          scope: scope,
-          kind: item.kind === '工作方式' ? '工作经验' : (item.kind || '项目约定'),
-          status: 'confirmed',
-          title: item.title,
-          content: item.content,
-          quote: item.content,
-          source: item.source || (scope === 'department' ? '人事行政部整理' : '企业制度整理'),
-          doc: item.doc || '',
-          sourceTime: item.date + ' 09:30',
-          dateLabel: item.date.slice(5).replace('-', '月') + '日',
-          hits: item.hits || 6,
-          project: scope === 'department' ? '人事行政部' : '全企业通用',
-          scopeNote: scope === 'department' ? '人事行政部可见 · 经负责人确认' : '企业授权共享 · 仅使用已确认条目',
-          allowedAgents: ['Super Bear', '制度助手'],
-          lastUsed: { time: '本周', summary: '部门协作任务按权限引用' }
-        };
-      }) : [];
-      list = customScoped.concat(sharedIntoScope, wbScoped);
-    }
-
-    return list.filter(function (item) {
-      return store.forgotten.indexOf(item.id) < 0;
-    }).map(function (item) {
-      var ov = store.overrides[item.id];
-      return ov ? Object.assign({}, item, ov) : item;
-    });
-  }
-
-  function isReviewNeeded(item) {
-    return item.status === 'pending' || item.status === 'conflict';
-  }
-
-  function filteredMemories() {
-    var all = buildScopeMemories(uiState.scope);
-    var q = uiState.search.trim().toLowerCase();
-    var list = all.filter(function (item) {
-      if (uiState.kindFilter && item.kind !== uiState.kindFilter) return false;
-      if (uiState.statusFilter === 'review' && !isReviewNeeded(item)) return false;
-      if (q) {
-        var hay = (item.title + ' ' + item.content + ' ' + item.kind + ' ' + item.source + ' ' + (item.project || '')).toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
-      }
-      return true;
-    });
-    if (uiState.sort === 'hits') {
-      list = list.slice().sort(function (a, b) { return (b.hits || 0) - (a.hits || 0); });
-    }
-    return { all: all, list: list };
-  }
-
-  function kindTagClass(kind) {
-    if (kind === '沟通偏好') return 'gm2-type-blue';
-    if (kind === '工作背景') return 'gm2-type-amber';
-    return 'gm2-type-slate';
-  }
-
-  function kindIconName(kind) {
-    if (kind === '沟通偏好') return 'new-chat-outline';
-    if (kind === '工作背景') return 'user-outline';
-    if (kind === '项目约定') return 'goal-outline';
-    return 'layers-outline';
-  }
-
-  function statusBadgeHtml(item) {
-    if (item.status === 'pending' || item.status === 'conflict') {
-      var label = item.docChanged ? '待核对 · 制度更新' : '待核对';
-      return '<span class="gm2-status-pill is-review"><span class="gm2-dot gm2-dot-pending"></span>' + E(label) + '</span>';
-    }
-    if (item.status === 'paused') {
-      return '<span class="gm2-status-pill is-paused"><span class="gm2-dot gm2-dot-paused"></span>已暂停</span>';
-    }
-    return '<span class="gm2-status-pill is-confirmed"><span class="gm2-dot gm2-dot-confirmed"></span>已确认</span>';
-  }
-
-  function crystalSvg() {
-    return (
-      '<svg class="gm2-banner-crystal" viewBox="0 0 40 40" fill="none" aria-hidden="true">' +
-        '<polygon points="20,4 33,15 20,35 7,15" fill="url(#gm2CrystalGrad)" stroke="#7AA2FF" stroke-width="1.2"/>' +
-        '<polyline points="7,15 20,19 33,15" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1.1"/>' +
-        '<line x1="20" y1="4" x2="20" y2="35" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1"/>' +
-        '<defs><linearGradient id="gm2CrystalGrad" x1="7" y1="4" x2="33" y2="35" gradientUnits="userSpaceOnUse">' +
-          '<stop stop-color="#DCE8FF"/><stop offset="0.52" stop-color="#8AB0FF"/><stop offset="1" stop-color="#5878E6"/>' +
-        '</linearGradient></defs>' +
-      '</svg>'
-    );
-  }
-
-  function renderBanner(allItems) {
-    var total = allItems.length;
-    var weekAdded = uiState.scope === 'personal' ? 12 + (store.added || []).filter(function (m) { return m.scope === 'personal'; }).length : (uiState.scope === 'department' ? 4 : 2);
-    var weekUsed = uiState.scope === 'personal' ? 46 : (uiState.scope === 'department' ? 19 : 31);
-    return (
-      '<section class="gm2-banner" aria-label="记忆概览">' +
-        '<div class="gm2-banner-copy">' +
-          '<h2>把值得记住的事，留给下一次协作</h2>' +
-          '<p class="gm2-banner-stats">' + total + ' 条记忆 · ' + weekAdded + ' 条本周新增 · ' + weekUsed + ' 次本周使用</p>' +
-        '</div>' +
-        '<div class="gm2-banner-art" aria-hidden="true">' +
-          crystalSvg() +
-          '<img class="gm2-banner-bear" src="assets/brand/ip/ip-memory-hero.png" alt="" width="82" height="82" draggable="false">' +
-        '</div>' +
-      '</section>'
-    );
-  }
-
-  function renderDetailPanel(selected) {
-    if (!selected || !uiState.detailOpen) return '';
-    var allowed = selected.allowedAgents && selected.allowedAgents.length ? selected.allowedAgents : ['Super Bear'];
-    var paused = selected.status === 'paused';
-    var wikiRef = getWikiRefForMemory(selected);
-
-    var specialBox = '';
-    if (selected.status === 'pending') {
-      specialBox = (
-        '<div class="gm2-conflict-box">' +
-          '<strong>这条新提取的记忆尚未生效</strong>' +
-          '<p class="gm2-sub-note">确认内容无误后，才允许所选数字同事在后续任务中调用。</p>' +
-          '<div class="gm2-conflict-actions">' +
-            '<button type="button" class="btn wb-primary" data-gm2-action="confirm-item" data-id="' + E(selected.id) + '">确认启用</button>' +
-            '<button type="button" class="btn" data-gm2-action="edit-item" data-id="' + E(selected.id) + '">修改后确认</button>' +
-          '</div>' +
-        '</div>'
-      );
-    } else if (selected.status === 'conflict' && selected.conflicts) {
-      specialBox = (
-        '<div class="gm2-conflict-box">' +
-          '<strong>发现不同表述，请选择适用规则</strong>' +
-          '<div class="gm2-conflict-grid">' +
-            selected.conflicts.map(function (c) {
-              return (
-                '<div class="gm2-conflict-option">' +
-                  '<strong>' + E(c.label) + '</strong>' +
-                  '<p>' + E(c.text) + '</p>' +
-                  '<span>' + E(c.meta) + '</span>' +
-                '</div>'
-              );
-            }).join('') +
-          '</div>' +
-          '<div class="gm2-conflict-actions">' +
-            '<button type="button" class="btn wb-primary" data-gm2-action="resolve-conflict" data-id="' + E(selected.id) + '" data-mode="split">分场景保留</button>' +
-            '<button type="button" class="btn" data-gm2-action="resolve-conflict" data-id="' + E(selected.id) + '" data-mode="concise">统一采用简版</button>' +
-            '<button type="button" class="btn" data-gm2-action="resolve-conflict" data-id="' + E(selected.id) + '" data-mode="defer">暂缓处理</button>' +
-          '</div>' +
-        '</div>'
-      );
-    } else if (selected.status === 'conflict' && selected.docChanged) {
-      specialBox = (
-        '<div class="gm2-conflict-box">' +
-          '<strong>关联知识文档已更新</strong>' +
-          '<p class="gm2-sub-note">《员工休假管理办法》近期有修订，请核对这条记忆摘要与新制度是否一致。</p>' +
-          '<div class="gm2-conflict-actions">' +
-            '<button type="button" class="btn wb-primary" data-gm2-action="confirm-item" data-id="' + E(selected.id) + '">核对无误，继续启用</button>' +
-            '<button type="button" class="btn" data-gm2-action="open-source" data-id="' + E(selected.id) + '">查看最新制度原文 ↗</button>' +
-          '</div>' +
-        '</div>'
-      );
-    }
-
-    var scopeTitle = uiState.scope === 'personal'
-      ? ('个人 · ' + (selected.project && selected.project !== '跨工作区' ? selected.project : '仅本人任务'))
-      : (uiState.scope === 'department' ? '人事行政部 · 部门共享' : '企业共享 · 全员受控引用');
-
-    var shortLastUsed = selected.lastUsed
-      ? (selected.lastUsed.time + ' ' + String(selected.lastUsed.summary || '').replace(/^.*用于「|」$/g, ''))
-      : '';
-
-    return (
-      '<aside class="gm2-detail-panel" aria-label="记忆详情">' +
-        '<div class="gm2-detail-top">' +
-          '<div class="gm2-detail-brand">' +
-            D.fish(26) +
-            '<span class="gm2-detail-heading-label">记忆详情</span>' +
-            statusBadgeHtml(selected) +
-          '</div>' +
-          '<button type="button" class="icon-button gm2-detail-close" data-gm2-action="close-detail" aria-label="关闭记忆详情" title="关闭详情">' + I('x', 15) + '</button>' +
-        '</div>' +
-        '<h2 class="gm2-detail-title">' + E(selected.title) + '</h2>' +
-        specialBox +
-        '<div class="gm2-detail-blocks">' +
-          '<div class="gm2-info-card">' +
-            '<div class="gm2-info-card-title">原始依据与关联出处</div>' +
-            '<div class="gm2-quote-text">“' + E(selected.quote || selected.content) + '”</div>' +
-            '<div class="gm2-quote-meta">' +
-              '<button type="button" class="gm2-source-btn" data-gm2-action="open-source" data-id="' + E(selected.id) + '">' +
-                '<span>' + E(selected.source) + ' ↗</span>' +
-              '</button>' +
-              '<span>· ' + E(selected.sourceTime || selected.dateLabel) + '</span>' +
-            '</div>' +
-            (wikiRef
-              ? '<div class="gm2-wiki-hop">' +
-                  '<span>关联资料：《' + E(wikiRef.docTitle) + '》</span>' +
-                  '<a class="gm2-text-link" href="knowledge.html?library=' + encodeURIComponent(wikiRef.library) + '&doc=' + encodeURIComponent(wikiRef.docTitle) + '">在资料库打开 ↗</a>' +
-                '</div>'
-              : '') +
-          '</div>' +
-
-          '<div class="gm2-info-card gm2-info-split">' +
-            '<div class="gm2-info-col">' +
-              '<span class="gm2-info-k">生效范围：</span>' +
-              '<strong class="gm2-info-v">' + E(scopeTitle) + '</strong>' +
-            '</div>' +
-            '<div class="gm2-info-col">' +
-              '<span class="gm2-info-k">最近调用：</span>' +
-              (selected.lastUsed
-                ? ('<strong class="gm2-info-v">' + E(shortLastUsed) + '</strong>' +
-                   '<div class="gm2-mini-links">' +
-                     '<button type="button" class="gm2-text-link" data-gm2-action="view-item-usage" data-id="' + E(selected.id) + '">使用记录 ↗</button>' +
-                     (selected.lastUsed.workbenchUrl ? '<a class="gm2-text-link" href="' + E(selected.lastUsed.workbenchUrl) + '">关联任务 ↗</a>' : '') +
-                   '</div>')
-                : '<strong class="gm2-info-v is-muted">尚未在协作任务中调用</strong>') +
-            '</div>' +
-          '</div>' +
-
-          '<div class="gm2-info-card">' +
-            '<div class="gm2-info-head-between">' +
-              '<span class="gm2-info-k">授权数字同事：</span>' +
-              '<button type="button" class="gm2-text-link" data-gm2-action="manage-agents" data-id="' + E(selected.id) + '">管理权限</button>' +
-            '</div>' +
-            '<div class="gm2-agent-chips">' +
-              allowed.map(function (ag) {
-                var ic = ag === 'Super Bear' ? 'sparkle' : 'deliver-doc';
-                return '<span class="gm2-agent-chip">' + I(ic, 12) + '<span>' + E(ag) + '</span></span>';
-              }).join('') +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        '<footer class="gm2-detail-footer">' +
-          '<div class="gm2-detail-actions">' +
-            '<button type="button" class="km-btn km-btn-primary-sm" data-gm2-action="edit-item" data-id="' + E(selected.id) + '">' + I('edit-outline', 13) + '<span>编辑</span></button>' +
-            '<button type="button" class="km-btn km-btn-ghost-sm" data-gm2-action="toggle-pause" data-id="' + E(selected.id) + '">' + I(paused ? 'play-outline' : 'pause-outline', 13) + '<span>' + (paused ? '恢复使用' : '暂停使用') + '</span></button>' +
-            '<button type="button" class="km-btn km-btn-ghost-sm" data-gm2-action="share-item" data-id="' + E(selected.id) + '">' + I('share-outline', 13) + '<span>分享</span></button>' +
-            '<button type="button" class="km-btn km-btn-ghost-sm is-danger-hover" data-gm2-action="forget-item" data-id="' + E(selected.id) + '">' + I('trash-outline', 13) + '<span>遗忘</span></button>' +
-          '</div>' +
-        '</footer>' +
-      '</aside>'
-    );
-  }
-
-  function renderLibraryView(data) {
-    var all = data.all;
-    var list = data.list;
-    var totalPages = Math.max(1, Math.ceil(list.length / uiState.pageSize));
-    if (uiState.page > totalPages) uiState.page = totalPages;
-    var startIdx = (uiState.page - 1) * uiState.pageSize;
-    var pageItems = list.slice(startIdx, startIdx + uiState.pageSize);
-
-    var selected = list.filter(function (m) { return m.id === uiState.selectedId; })[0] || pageItems[0] || null;
-    if (selected && uiState.selectedId !== selected.id) uiState.selectedId = selected.id;
-
-    var scopeName = uiState.scope === 'personal' ? '个人' : uiState.scope === 'department' ? '部门' : '企业';
-    var weekUsed = uiState.scope === 'personal' ? 46 : (uiState.scope === 'department' ? 19 : 31);
-
-    var pageButtons = [];
-    var maxPageButtons = Math.min(totalPages, 3);
-    for (var p = 1; p <= maxPageButtons; p++) {
-      pageButtons.push('<button type="button" class="gm2-page-btn' + (uiState.page === p ? ' active' : '') + '" data-gm2-action="goto-page" data-page="' + p + '">' + p + '</button>');
-    }
-    if (totalPages > 3) {
-      pageButtons.push('<span style="padding:0 4px">…</span>');
-      pageButtons.push('<button type="button" class="gm2-page-btn' + (uiState.page === totalPages ? ' active' : '') + '" data-gm2-action="goto-page" data-page="' + totalPages + '">' + totalPages + '</button>');
-    }
-
-    return (
-      '<div class="gm2-master-detail' + (!selected || !uiState.detailOpen ? ' is-detail-closed' : '') + '">' +
-        '<section class="gm2-list-panel" aria-label="记忆列表">' +
-          '<header class="gm2-list-head">' +
-            '<span class="gm2-list-summary">共 <strong>' + all.length + '</strong> 条' + scopeName + '记忆 · 本周调用 <strong>' + weekUsed + '</strong> 次</span>' +
-            '<select class="gm2-capsule-select gm2-sort-capsule" aria-label="排序方式" data-gm2-sort>' +
-              '<option value="updated"' + (uiState.sort === 'updated' ? ' selected' : '') + '>最近更新</option>' +
-              '<option value="hits"' + (uiState.sort === 'hits' ? ' selected' : '') + '>使用次数</option>' +
-            '</select>' +
-          '</header>' +
-          (pageItems.length
-            ? ('<div class="gm2-list">' +
-                pageItems.map(function (item) {
-                  var isSelected = selected && selected.id === item.id && uiState.detailOpen;
-                  var tailMeta = item.hits
-                    ? ('使用 ' + item.hits + ' 次')
-                    : (item.project && item.project !== '跨工作区' ? E(item.project) : E(item.dateLabel || '刚刚'));
-                  return (
-                    '<article class="gm2-row' + (isSelected ? ' is-selected' : '') + '" data-gm2-action="select-row" data-id="' + E(item.id) + '" tabindex="0">' +
-                      '<div class="gm2-row-tag-col">' +
-                        '<span class="gm2-type-tag ' + kindTagClass(item.kind) + '">' + E(item.kind) + '</span>' +
-                      '</div>' +
-                      '<div class="gm2-row-body">' +
-                        '<h3 class="gm2-row-title">' + E(item.title) + '</h3>' +
-                        '<div class="gm2-row-meta">' +
-                          '<button type="button" class="gm2-source-btn" data-gm2-action="open-source" data-id="' + E(item.id) + '">' +
-                            '<span>' + E(item.source) + ' ↗</span>' +
-                          '</button>' +
-                          (tailMeta ? '<span>· ' + tailMeta + '</span>' : '') +
-                        '</div>' +
-                      '</div>' +
-                      '<div class="gm2-row-right">' +
-                        statusBadgeHtml(item) +
-                        '<button type="button" class="gm2-more-btn" data-gm2-action="row-more" data-id="' + E(item.id) + '" aria-label="更多操作" title="更多操作">' +
-                          I('ellipsis-outline', 15) +
-                        '</button>' +
-                      '</div>' +
-                    '</article>'
-                  );
-                }).join('') +
-              '</div>' +
-              (totalPages > 1
-                ? ('<footer class="gm2-list-footer">' +
-                    '<span>显示 ' + (startIdx + 1) + '–' + (startIdx + pageItems.length) + ' 条，共 ' + list.length + ' 条</span>' +
-                    '<nav class="gm2-pagination" aria-label="记忆分页">' +
-                      '<button type="button" class="gm2-page-btn" data-gm2-action="goto-page" data-page="' + Math.max(1, uiState.page - 1) + '"' + (uiState.page <= 1 ? ' disabled' : '') + '>‹</button>' +
-                      pageButtons.join('') +
-                      '<button type="button" class="gm2-page-btn" data-gm2-action="goto-page" data-page="' + Math.min(totalPages, uiState.page + 1) + '"' + (uiState.page >= totalPages ? ' disabled' : '') + '>›</button>' +
-                    '</nav>' +
-                  '</footer>')
-                : ''))
-            : UI.empty('没有匹配的记忆', '尝试更换关键词，或切换筛选条件查看其他条目', '<button type="button" class="km-btn km-btn-ghost-sm" data-gm2-action="reset-filters">清除筛选条件</button>')) +
-        '</section>' +
-        renderDetailPanel(selected) +
-      '</div>'
-    );
-  }
-
-  function renderProfileView(allItems) {
-    var traits = SEED_PROFILE.map(function (p) {
-      return Object.assign({}, p, store.profileOverrides[p.id] || {});
-    });
-    var reviewItems = allItems.filter(isReviewNeeded);
-
-    return (
-      '<div class="gm2-section-grid">' +
-        '<section class="gm2-card-surface">' +
-          '<header class="gm2-card-head">' +
-            '<h2>协作画像（每项均关联有效记忆）</h2>' +
-            '<span class="gm2-sub-note">遗忘或停用底层记忆会自动更新画像</span>' +
-          '</header>' +
-          traits.map(function (trait) {
-            var activeMems = trait.memoryIds.map(function (id) {
-              return allItems.filter(function (m) { return m.id === id && m.status !== 'paused'; })[0];
-            }).filter(Boolean);
-            var enabled = trait.active && activeMems.length > 0;
-            return (
-              '<article class="gm2-profile-item' + (!enabled ? ' is-disabled' : '') + '">' +
-                '<div class="gm2-item-main">' +
-                  '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
-                    '<span class="gm2-type-tag gm2-type-blue">' + E(trait.category) + '</span>' +
-                    '<span class="gm2-status-text"><span class="gm2-dot ' + (enabled ? 'gm2-dot-confirmed' : 'gm2-dot-paused') + '"></span>' + (enabled ? '生效中' : '已停用') + '</span>' +
-                  '</div>' +
-                  '<h3>' + E(trait.title) + '</h3>' +
-                  '<p>' + E(trait.detail) + '</p>' +
-                  '<div class="gm2-item-links">' +
-                    '<span>关联有效记忆：</span>' +
-                    (activeMems.length
-                      ? activeMems.map(function (m) {
-                          return '<button type="button" class="gm2-source-btn" data-gm2-action="jump-memory" data-id="' + E(m.id) + '">' + I('link-outline', 12) + E(m.title) + '</button>';
-                        }).join('')
-                      : '<span>底层记忆已停用或遗忘</span>') +
-                  '</div>' +
-                '</div>' +
-                '<div class="gm2-item-actions">' +
-                  '<button type="button" class="btn" data-gm2-action="edit-profile" data-id="' + E(trait.id) + '">纠正</button>' +
-                  '<button type="button" class="btn" data-gm2-action="toggle-profile" data-id="' + E(trait.id) + '">' + (trait.active ? '停用' : '启用') + '</button>' +
-                '</div>' +
-              '</article>'
-            );
-          }).join('') +
-        '</section>' +
-        '<aside class="gm2-card-surface">' +
-          '<header class="gm2-card-head">' +
-            '<h2>反思与待核对提醒</h2>' +
-          '</header>' +
-          (reviewItems.length
-            ? reviewItems.map(function (item) {
-                return (
-                  '<article class="gm2-profile-item">' +
-                    '<div class="gm2-item-main">' +
-                      '<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">' + statusBadgeHtml(item) + '</div>' +
-                      '<h3>' + E(item.title) + '</h3>' +
-                      '<p>' + E(item.content) + '</p>' +
-                      '<div class="gm2-item-links">' +
-                        '<button type="button" class="gm2-text-link" data-gm2-action="jump-memory" data-id="' + E(item.id) + '">前往记忆库处理 →</button>' +
-                      '</div>' +
-                    '</div>' +
-                  '</article>'
-                );
-              }).join('')
-            : '<div style="padding:20px 18px;color:var(--muted)">当前所有提取与变更记忆均已核对完毕</div>') +
-        '</aside>' +
-      '</div>'
-    );
-  }
-
-  function renderUsageView() {
-    var logs = (store.logs || []).concat(SEED_LOGS);
-    var cats = ['全部', '新增', '修正', '授权', '召回'];
-    var filtered = logs.filter(function (row) {
-      if (uiState.usageFilter !== '全部' && row.kind !== uiState.usageFilter) return false;
-      if (uiState.usageMemoryFilter && row.memoryId !== uiState.usageMemoryFilter) return false;
-      return true;
-    });
-
-    return (
-      '<div class="gm2-toolbar">' +
-        '<div class="gm2-filter-pills" role="group" aria-label="使用记录类型">' +
-          cats.map(function (cat) {
-            return '<button type="button" class="gm2-pill' + (uiState.usageFilter === cat ? ' active' : '') + '" data-gm2-action="usage-filter" data-filter="' + E(cat) + '">' + E(cat) + '</button>';
-          }).join('') +
-        '</div>' +
-        (uiState.usageMemoryFilter
-          ? '<button type="button" class="btn" data-gm2-action="clear-usage-mem">查看全部记忆记录 ×</button>'
-          : '') +
-      '</div>' +
-      '<section class="gm2-card-surface" aria-label="使用记录列表">' +
-        (filtered.length
-          ? filtered.map(function (row) {
-              var badgeCls = row.kind === '召回' ? 'gm2-type-blue' : row.kind === '授权' ? 'gm2-type-amber' : 'gm2-type-slate';
-              return (
-                '<article class="gm2-usage-row">' +
-                  '<div class="gm2-item-main">' +
-                    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
-                      '<span class="gm2-type-tag ' + badgeCls + '">' + E(row.kind) + '</span>' +
-                      '<time style="color:var(--muted);font-size:12px">' + E(row.time) + '</time>' +
-                    '</div>' +
-                    '<h3>' + E(row.memoryTitle) + '</h3>' +
-                    '<p>' + E(row.detail) + '</p>' +
-                    '<div class="gm2-item-links">' +
-                      (row.memoryId ? '<button type="button" class="gm2-text-link" data-gm2-action="jump-memory" data-id="' + E(row.memoryId) + '">定位记忆详情</button>' : '') +
-                      (row.workbenchUrl ? '<a class="gm2-text-link" href="' + E(row.workbenchUrl) + '">前往今日工作查看关联任务 ↗</a>' : '') +
-                    '</div>' +
-                  '</div>' +
-                '</article>'
-              );
-            }).join('')
-          : UI.empty('暂无匹配的使用记录', '切换筛选类型查看其他新增、修正、授权或召回记录')) +
-      '</section>'
-    );
-  }
-
-  function renderPermissionsView(allPersonal) {
-    return (
-      '<div class="gm2-section-grid">' +
-        '<section class="gm2-card-surface">' +
-          '<header class="gm2-card-head">' +
-            '<h2>私有记忆的数字同事调用许可</h2>' +
-            '<span class="gm2-sub-note">允许调用不等于公开分享；记忆仍仅本人可见</span>' +
-          '</header>' +
-          ALL_AGENTS.map(function (ag) {
-            var enabled = store.agentGlobalAllow[ag] !== false;
-            var count = allPersonal.filter(function (m) {
-              return m.status === 'confirmed' && (!m.allowedAgents || m.allowedAgents.indexOf(ag) >= 0);
-            }).length;
-            return (
-              '<article class="gm2-perm-row">' +
-                '<div class="gm2-item-main">' +
-                  '<h3>' + E(ag) + '</h3>' +
-                  '<p>' + (enabled ? ('可在你本人发起的任务中按需调用已授权私有记忆（当前关联 ' + count + ' 条）') : '已禁止该数字同事自动调用你的私有记忆') + '</p>' +
-                '</div>' +
-                '<div class="gm2-item-actions">' +
-                  '<button type="button" class="btn' + (enabled ? '' : ' wb-primary') + '" data-gm2-action="toggle-global-agent" data-agent="' + E(ag) + '">' +
-                    (enabled ? '暂停调用许可' : '开启调用许可') +
-                  '</button>' +
-                '</div>' +
-              '</article>'
-            );
-          }).join('') +
-        '</section>' +
-        '<section class="gm2-card-surface">' +
-          '<header class="gm2-card-head">' +
-            '<h2>部门与企业共享授权</h2>' +
-            '<button type="button" class="btn" data-gm2-action="open-share-picker">＋ 新增共享授权</button>' +
-          '</header>' +
-          ((store.sharedRecords || []).length
-            ? store.sharedRecords.map(function (rec) {
-                return (
-                  '<article class="gm2-perm-row">' +
-                    '<div class="gm2-item-main">' +
-                      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
-                        '<span class="gm2-type-tag gm2-type-slate">' + E(rec.targetLabel) + '</span>' +
-                        '<span class="gm2-status-text"><span class="gm2-dot ' + (rec.revoked ? 'gm2-dot-paused' : 'gm2-dot-confirmed') + '"></span>' + (rec.revoked ? '已撤回（历史保留）' : '已授权共享') + '</span>' +
-                      '</div>' +
-                      '<h3>' + E(rec.title) + '</h3>' +
-                      '<p>授权时间：' + E(rec.sharedAt) + (rec.revoked ? ' · 已停止后续共享调用' : ' · 供所选范围成员协作复用') + '</p>' +
-                    '</div>' +
-                    '<div class="gm2-item-actions">' +
-                      (rec.revoked
-                        ? '<button type="button" class="btn" data-gm2-action="restore-share" data-id="' + E(rec.id) + '">重新授权</button>'
-                        : '<button type="button" class="btn" data-gm2-action="revoke-share" data-id="' + E(rec.id) + '">撤回共享</button>') +
-                    '</div>' +
-                  '</article>'
-                );
-              }).join('')
-            : '<div style="padding:20px 18px;color:var(--muted)">尚未向部门或企业共享任何个人记忆</div>') +
-        '</section>' +
-      '</div>'
-    );
-  }
+  ];
 
   var DOC_TO_KNOWLEDGE = {
     jd: {
@@ -859,122 +300,937 @@
     }
   };
 
+  var LAYER_META = {
+    org: {
+      key: 'org',
+      label: '公司与部门',
+      accent: 'blue',
+      icon: 'layers',
+      branches: ['制度与红线', '人事行政部'],
+      emptyText: '当前没有匹配的公司与部门记忆'
+    },
+    project: {
+      key: 'project',
+      label: '项目记忆',
+      accent: 'teal',
+      icon: 'project',
+      branches: ['Q4 产品招聘', '商城大促售后'],
+      emptyText: '当前没有匹配的项目记忆'
+    },
+    personal: {
+      key: 'personal',
+      label: '个人记忆',
+      accent: 'amber',
+      icon: 'lock',
+      branches: ['汇报习惯', '仅本人可见'],
+      emptyText: '当前没有匹配的个人记忆'
+    }
+  };
+
+  function loadStore() {
+    var fallback = {
+      overrides: {},
+      added: [],
+      forgotten: [],
+      sharedRecords: [
+        { id: 'share-init-1', memoryId: 'gm-3', title: '招聘初筛要保留原文依据', kind: '部门共享', targetScope: 'department', targetLabel: '人事行政部', sharedAt: '2026-11-25 17:00', revoked: false }
+      ],
+      agentGlobalAllow: {
+        'Super Bear': true,
+        '文档助手': true,
+        '招聘助理': true,
+        '会议秘书': true,
+        '数据分析师': false
+      },
+      profileOverrides: {},
+      logs: []
+    };
+    try {
+      var parsed = JSON.parse(D.read(STORAGE_KEY, '{}') || '{}');
+      return Object.assign(fallback, parsed && typeof parsed === 'object' ? parsed : {});
+    } catch (err) {
+      return fallback;
+    }
+  }
+
+  var store = loadStore();
+
+  function saveStore() {
+    var raw = JSON.stringify(store);
+    try {
+      localStorage.setItem((D.storagePrefix || 'ml-v3:') + STORAGE_KEY, raw);
+    } catch (err) {
+      D.toast('浏览器本地存储空间不足，暂未能保存更改');
+      return false;
+    }
+    try {
+      window.dispatchEvent(new CustomEvent('memory-data-change'));
+    } catch (ignoreEvt) {}
+    return true;
+  }
+
+  function commitStore(mutator, logEntry) {
+    var snapshot = JSON.stringify(store);
+    mutator(store);
+    if (logEntry) {
+      var now = new Date();
+      var hh = String(now.getHours()).padStart(2, '0');
+      var mm = String(now.getMinutes()).padStart(2, '0');
+      if (!Array.isArray(store.logs)) store.logs = [];
+      store.logs.unshift({
+        id: 'log-' + Date.now(),
+        kind: logEntry.kind,
+        time: '刚刚 ' + hh + ':' + mm,
+        memoryId: logEntry.memoryId || '',
+        memoryTitle: logEntry.memoryTitle || '企业记忆',
+        detail: logEntry.detail
+      });
+    }
+    if (!saveStore()) {
+      store = JSON.parse(snapshot);
+      return false;
+    }
+    return true;
+  }
+
+  var uiState = {
+    view: 'panorama', // panorama | org | project | personal | review
+    returnView: 'panorama',
+    focusCluster: 'project', // org | project | personal
+    graphZoom: 1,
+    search: '',
+    branchFilter: '',
+    kindFilter: '',
+    statusFilter: 'all', // all | review
+    sort: 'updated',
+    page: 1,
+    pageSize: 6,
+    selectedId: '',
+    detailOpen: true
+  };
+
+  function getActiveUserRole() {
+    try {
+      var prof = JSON.parse(D.read('dsh-replica.apple-onboarding.v1', 'null') || 'null');
+      return prof && prof.roleId ? prof.roleId : '';
+    } catch (e) { return ''; }
+  }
+
+  function adaptGm2ForRole(item) {
+    if (item.id !== 'gm-2') return item;
+    var roleId = getActiveUserRole();
+    if (roleId === 'hr') {
+      return Object.assign({}, item, {
+        title: '我负责人事招聘与入职协同',
+        content: '负责岗位简历筛选、面试排期评估与新员工入职跟进，常与各用人部门配合',
+        quote: '我平时主要负责公司招聘和新人入职协同，日常和各用人主管一起推进面试。',
+        allowedAgents: ['Super Bear', '招聘助理', '文档助手'],
+        lastUsed: { time: '昨天 16:10', summary: '招聘助理用于「候选人初筛评估汇总」' }
+      });
+    }
+    if (roleId === 'admin') {
+      return Object.assign({}, item, {
+        title: '我负责行政运营与跨部门例会督办',
+        content: '负责公司例会纪要跟进、差旅考勤制度答疑与日常办公保障',
+        quote: '我主要负责行政运营和跨部门周会行动项跟进，经常解答同事的制度问题。',
+        allowedAgents: ['Super Bear', '会议秘书', '文档助手'],
+        lastUsed: { time: '昨天 16:10', summary: '会议秘书用于「跨部门周会纪要整理」' }
+      });
+    }
+    if (roleId === 'mall') {
+      return Object.assign({}, item, {
+        title: '我负责电商运营与售后客户服务',
+        content: '负责商品咨询解答、售后补偿方案审核与店铺高频问题整理',
+        quote: '我日常负责商城客服与售后工单处理，既要回复及时又要守住内部赔付底线。',
+        allowedAgents: ['Super Bear', '商城售后助手', '文档助手'],
+        lastUsed: { time: '昨天 16:10', summary: '用于「本周高频售后问题复盘」' }
+      });
+    }
+    return item;
+  }
+
+  function normalizeItemLayer(scope) {
+    if (scope === 'org' || scope === 'enterprise' || scope === 'department') return 'org';
+    if (scope === 'project') return 'project';
+    return 'personal';
+  }
+
+  function buildLayerMemories(layer) {
+    var list = [];
+    var wb = window.DSH_WORKBENCH || WB;
+
+    if (layer === 'org') {
+      var customOrg = (store.added || []).filter(function (m) {
+        return normalizeItemLayer(m.layer || m.scope) === 'org';
+      }).map(function (m) {
+        return Object.assign({ layer: 'org', scope: 'org' }, m);
+      });
+      var sharedOrg = (store.sharedRecords || []).filter(function (s) {
+        return !s.revoked;
+      }).map(function (s) {
+        return {
+          id: 'shared-' + s.id,
+          layer: 'org',
+          scope: 'org',
+          kind: s.kind || '部门规范',
+          status: 'confirmed',
+          title: s.title,
+          content: '由团队成员授权共享至' + s.targetLabel + '，供授权范围内协作复用',
+          quote: s.title,
+          source: '团队授权共享',
+          sourceTime: s.sharedAt,
+          dateLabel: String(s.sharedAt || '').split(' ')[0],
+          hits: 5,
+          project: s.targetLabel || '人事行政部',
+          scopeNote: (s.targetLabel || '部门') + '可见 · 经负责人确认',
+          allowedAgents: ['Super Bear', '文档助手'],
+          lastUsed: { time: '本周', summary: (s.targetLabel || '部门') + '成员在协作任务中引用' }
+        };
+      });
+      var wbEnterprise = wb && typeof wb.memories === 'function'
+        ? wb.memories('enterprise').slice(0, 11).map(function (item) {
+          return {
+            id: 'wb-' + item.id,
+            layer: 'org',
+            scope: 'org',
+            kind: '企业制度',
+            status: 'confirmed',
+            title: item.title,
+            content: item.content,
+            quote: item.content,
+            source: item.source || '企业制度整理',
+            doc: item.doc || 'leave',
+            sourceTime: item.date + ' 09:30',
+            dateLabel: item.date.slice(5).replace('-', '月') + '日',
+            hits: item.hits || 6,
+            project: '制度与红线',
+            scopeNote: '企业授权共享 · 仅使用已确认条目',
+            allowedAgents: ['Super Bear', '制度助手'],
+            lastUsed: { time: '本周', summary: '全员协作任务按权限引用' }
+          };
+        })
+        : [];
+      var wbDept = wb && typeof wb.memories === 'function'
+        ? wb.memories('department').slice(0, 21).map(function (item) {
+          return {
+            id: 'wb-' + item.id,
+            layer: 'org',
+            scope: 'org',
+            kind: '部门规范',
+            status: 'confirmed',
+            title: item.title,
+            content: item.content,
+            quote: item.content,
+            source: item.source || '人事行政部整理',
+            doc: item.doc || 'minutes',
+            sourceTime: item.date + ' 09:30',
+            dateLabel: item.date.slice(5).replace('-', '月') + '日',
+            hits: item.hits || 5,
+            project: '人事行政部',
+            scopeNote: '人事行政部可见 · 经负责人确认',
+            allowedAgents: ['Super Bear', '会议秘书'],
+            lastUsed: { time: '本周', summary: '部门例会与协同任务按权限引用' }
+          };
+        })
+        : [];
+      list = customOrg.concat(SEED_ORG, sharedOrg, wbEnterprise, wbDept);
+    } else if (layer === 'project') {
+      var customProj = (store.added || []).filter(function (m) {
+        return normalizeItemLayer(m.layer || m.scope) === 'project';
+      }).map(function (m) {
+        return Object.assign({ layer: 'project', scope: 'project' }, m);
+      });
+      var projNames = ['Q4 产品招聘', '商城大促售后', '跨部门周会督办'];
+      var wbProj = wb && typeof wb.memories === 'function'
+        ? wb.memories('personal').slice(3, 15).map(function (item, idx) {
+          var proj = projNames[idx % projNames.length];
+          return {
+            id: 'wb-' + item.id,
+            layer: 'project',
+            scope: 'project',
+            kind: item.kind || '项目约定',
+            status: 'confirmed',
+            title: item.title,
+            content: item.content,
+            quote: item.content,
+            source: item.source || (proj + '协作会话'),
+            doc: item.doc || (proj === '商城大促售后' ? 'faq' : 'jd'),
+            sourceTime: item.date + ' ' + (item.time || '14:20'),
+            dateLabel: item.date.slice(5).replace('-', '月') + '日',
+            hits: item.hits || (3 + (idx % 6)),
+            project: proj,
+            scopeNote: '仅在「' + proj + '」项目工作区内生效',
+            allowedAgents: proj === '商城大促售后' ? ['Super Bear', '商城售后助手'] : proj === 'Q4 产品招聘' ? ['Super Bear', '招聘助理'] : ['Super Bear', '会议秘书'],
+            lastUsed: { time: '近期协作', summary: '在「' + proj + '」任务中按需参考' }
+          };
+        })
+        : [];
+      list = customProj.concat(SEED_PROJECT, wbProj);
+    } else {
+      var customPersonal = (store.added || []).filter(function (m) {
+        return normalizeItemLayer(m.layer || m.scope) === 'personal';
+      }).map(function (m) {
+        return Object.assign({ layer: 'personal', scope: 'personal' }, m);
+      });
+      var curatedPersonal = SEED_PERSONAL.map(adaptGm2ForRole);
+      var wbPersonal = wb && typeof wb.memories === 'function'
+        ? wb.memories('personal').slice(15, 20).map(function (item, idx) {
+          return {
+            id: 'wb-' + item.id,
+            layer: 'personal',
+            scope: 'personal',
+            kind: item.kind || '工作习惯',
+            status: 'confirmed',
+            title: item.title,
+            content: item.content,
+            quote: item.content,
+            source: item.source || '历史协作会话',
+            doc: item.doc || '',
+            sourceTime: item.date + ' ' + (item.time || '14:20'),
+            dateLabel: item.date.slice(5).replace('-', '月') + '日',
+            hits: item.hits || (2 + (idx % 5)),
+            project: idx % 2 === 0 ? '汇报习惯' : '仅本人可见',
+            scopeNote: '仅用于本人发起的任务',
+            allowedAgents: ['Super Bear', '文档助手'],
+            lastUsed: { time: '近期协作', summary: 'Super Bear 在个人任务中按需参考' }
+          };
+        })
+        : [];
+      list = customPersonal.concat(curatedPersonal, wbPersonal);
+    }
+
+    return list.filter(function (item) {
+      return (store.forgotten || []).indexOf(item.id) < 0;
+    }).map(function (item) {
+      var ov = store.overrides && store.overrides[item.id];
+      return ov ? Object.assign({}, item, ov) : item;
+    });
+  }
+
+  function isReviewNeeded(item) {
+    return item.status === 'pending' || item.status === 'conflict';
+  }
+
+  function buildAllData() {
+    var org = buildLayerMemories('org');
+    var project = buildLayerMemories('project');
+    var personal = buildLayerMemories('personal');
+    var all = org.concat(project, personal);
+    var reviewList = all.filter(isReviewNeeded);
+    return {
+      org: org,
+      project: project,
+      personal: personal,
+      all: all,
+      reviewList: reviewList,
+      counts: {
+        total: all.length,
+        review: reviewList.length,
+        org: org.length,
+        project: project.length,
+        personal: personal.length
+      }
+    };
+  }
+
+  function getCounts() {
+    return buildAllData().counts;
+  }
+
+  function findItemById(id) {
+    var bundle = buildAllData();
+    for (var i = 0; i < bundle.all.length; i++) {
+      if (bundle.all[i].id === id) return bundle.all[i];
+    }
+    return null;
+  }
+
+  function isItemPaused(item) {
+    return Boolean(item && (item.paused || item.status === 'paused'));
+  }
+
+  function updateItem(id, patch, logEntry) {
+    return commitStore(function (s) {
+      s.overrides[id] = Object.assign({}, s.overrides[id] || {}, patch);
+    }, logEntry);
+  }
+
   function getWikiRefForMemory(item) {
     if (!item) return null;
     if (item.doc && DOC_TO_KNOWLEDGE[item.doc]) return DOC_TO_KNOWLEDGE[item.doc];
     return null;
   }
 
-  function renderKmHubBar(personalItems) {
+  function statusBadge(item) {
+    if (isItemPaused(item)) {
+      return '<span class="gm2-status-pill is-paused"><i class="gm2-dot"></i>已暂停</span>';
+    }
+    if (item.status === 'pending') {
+      return '<span class="gm2-status-pill is-review"><i class="gm2-dot"></i>待核对</span>';
+    }
+    if (item.status === 'conflict') {
+      var label = item.docChanged ? '待核对 · 制度更新' : '待核对';
+      return '<span class="gm2-status-pill is-review"><i class="gm2-dot"></i>' + label + '</span>';
+    }
+    return '<span class="gm2-status-pill is-confirmed"><i class="gm2-dot"></i>已确认</span>';
+  }
+
+  function kindClass(kind) {
+    if (kind === '沟通偏好' || kind === '企业红线' || kind === '企业制度') return 'gm2-type-blue';
+    if (kind === '工作背景' || kind === '工作经验') return 'gm2-type-amber';
+    return 'gm2-type-slate';
+  }
+
+  function layerBadgeLabel(layer) {
+    return (LAYER_META[layer] && LAYER_META[layer].label) || '个人记忆';
+  }
+
+  function renderKmHubBar(counts) {
     var ORG = window.DSH_ORG_V2;
-    var items = personalItems || [];
-    var reviewCount = items.filter(isReviewNeeded).length;
+    var reviewActive = uiState.view === 'review';
+    var reviewBtn = counts.review > 0
+      ? '<button type="button" class="km-btn em-review-action-btn' + (reviewActive ? ' is-active' : '') + '" data-gm2-action="toggle-review" aria-pressed="' + String(reviewActive) + '"><span>待核对</span><strong>' + counts.review + '</strong></button>'
+      : '<span class="em-all-checked-pill">' + I('check-circle-fill', 14) + '<span>全部已核对</span></span>';
     var actions =
-      '<a class="km-btn km-btn-ghost" href="connectors.html"><span>查看原始消息与录音</span></a>' +
-      '<button type="button" class="km-btn km-btn-primary" data-gm2-action="open-add">' + I('plus', 15) + '<span>记一条</span></button>';
+      reviewBtn +
+      '<button type="button" class="km-btn km-btn-primary" data-gm2-action="open-add">' + I('plus-outline', 15) + '<span>记一条</span></button>';
     if (ORG && typeof ORG.renderKmShellTop === 'function') {
       return ORG.renderKmShellTop({
         activeTab: 'memory',
-        subtitle: '管理你的企业资料、长期记忆与消息记录，让小熊更懂你、配合更顺畅',
-        counts: { memTotal: items.length, memReview: reviewCount },
+        subtitle: '沉淀公司经验、项目上下文与个人习惯',
+        counts: { memTotal: counts.total, memReview: counts.review },
         actionsHtml: actions
       });
     }
     return '';
   }
 
-  function renderUnifiedToolbar(data) {
-    var all = data.all;
-    var reviewCount = all.filter(isReviewNeeded).length;
-    var kinds = ['沟通偏好', '工作背景', '项目约定', '工作经验', '工作习惯'];
-    var isLib = uiState.view === 'library';
-
+  function renderTopToolbar() {
+    var searching = Boolean(uiState.search.trim());
+    var activeTab = searching ? '' : uiState.view;
+    var navItems = [
+      ['panorama', '全景图谱'],
+      ['org', '公司与部门'],
+      ['project', '项目记忆'],
+      ['personal', '个人记忆']
+    ];
     return (
-      '<div class="gm2-unified-bar">' +
-        '<nav class="gm2-subview-pills" role="tablist" aria-label="记忆管理视图">' +
-          [
-            ['library', '记忆库'],
-            ['profile', '画像与反思'],
-            ['usage', '使用记录'],
-            ['permissions', '共享与授权']
-          ].map(function (tab) {
-            var active = uiState.view === tab[0];
-            return '<button type="button" role="tab" aria-selected="' + String(active) + '" class="km-filter-pill' + (active ? ' is-active' : '') + '" data-gm2-action="switch-view" data-view="' + tab[0] + '">' + tab[1] + '</button>';
+      '<div class="em-toolbar">' +
+        '<nav class="em-view-pills" role="tablist" aria-label="企业记忆分层视图">' +
+          navItems.map(function (it) {
+            var isActive = activeTab === it[0];
+            return '<button type="button" role="tab" aria-selected="' + String(isActive) + '" class="em-toolbar-pill' + (isActive ? ' is-active' : '') + '" data-gm2-action="switch-view" data-view="' + it[0] + '">' + it[1] + '</button>';
           }).join('') +
         '</nav>' +
-        (isLib
-          ? ('<span class="gm2-bar-sep" aria-hidden="true"></span>' +
-             '<div class="gm2-inline-status-filters" role="group" aria-label="核对状态筛选">' +
-               '<button type="button" class="gm2-inline-stat-btn' + (uiState.statusFilter === 'all' ? ' is-active' : '') + '" data-gm2-action="status-filter" data-filter="all">全部 ' + all.length + '</button>' +
-               '<span class="gm2-inline-dot-sep" aria-hidden="true">·</span>' +
-               '<button type="button" class="gm2-inline-stat-btn' + (uiState.statusFilter === 'review' ? ' is-active' : '') + '" data-gm2-action="status-filter" data-filter="review"><span class="gm2-dot gm2-dot-pending"></span>待核对 ' + reviewCount + '</button>' +
-             '</div>')
-          : '') +
-        '<div class="gm2-bar-right">' +
-          (isLib
-            ? ('<label class="km-search-capsule gm2-search-capsule">' +
-                 I('search-outline', 14) +
-                 '<input type="search" placeholder="搜索记忆或来源…" aria-label="搜索记忆或来源" value="' + E(uiState.search) + '" data-gm2-search>' +
-               '</label>' +
-               '<select class="gm2-capsule-select" aria-label="记忆类型" data-gm2-kind>' +
-                 '<option value="">全部类型</option>' +
-                 kinds.map(function (k) { return '<option value="' + E(k) + '"' + (uiState.kindFilter === k ? ' selected' : '') + '>' + E(k) + '</option>'; }).join('') +
-               '</select>')
-            : '') +
-          '<select class="gm2-capsule-select" aria-label="记忆可见范围" data-gm2-scope>' +
-            '<option value="personal"' + (uiState.scope === 'personal' ? ' selected' : '') + '>个人 · 仅自己可见</option>' +
-            '<option value="department"' + (uiState.scope === 'department' ? ' selected' : '') + '>部门 · 人事行政部可见</option>' +
-            '<option value="enterprise"' + (uiState.scope === 'enterprise' ? ' selected' : '') + '>企业 · 全员受控引用</option>' +
-          '</select>' +
-        '</div>' +
+        '<label class="km-search-capsule em-search-capsule">' +
+          I('search-outline', 14) +
+          '<input type="search" placeholder="搜索记忆…" aria-label="搜索企业记忆" value="' + E(uiState.search) + '" data-gm2-search>' +
+          '<button type="button" class="em-search-clear" data-gm2-action="clear-search" aria-label="清空搜索"' + (searching ? '' : ' hidden') + '>' + I('close-outline', 13) + '</button>' +
+        '</label>' +
       '</div>'
     );
   }
 
+  function clusterPopoverMeta(clusterKey, bundle) {
+    if (clusterKey === 'org') {
+      var orgRev = bundle.org.filter(isReviewNeeded).length;
+      return {
+        posClass: 'is-pos-org',
+        text: orgRev > 0 ? ('公司与部门 · 含 ' + orgRev + ' 条待核对') : ('公司与部门 · 已同步 ' + bundle.org.length + ' 条规范'),
+        cta: '进入查看 →'
+      };
+    }
+    if (clusterKey === 'personal') {
+      var persRev = bundle.personal.filter(isReviewNeeded).length;
+      return {
+        posClass: 'is-pos-personal',
+        text: persRev > 0 ? ('个人记忆 · 仅本人可见 · ' + persRev + ' 条待核对') : '个人记忆 · 仅本人可见',
+        cta: '进入查看 →'
+      };
+    }
+    return {
+      posClass: 'is-pos-project',
+      text: '项目记忆 · 已关联 3 个智能体',
+      cta: '进入查看 →'
+    };
+  }
+
+  function renderPanoramaView(bundle) {
+    var counts = bundle.counts;
+    var focus = LAYER_META[uiState.focusCluster] ? uiState.focusCluster : 'project';
+    var pop = clusterPopoverMeta(focus, bundle);
+    var zoom = Math.max(0.85, Math.min(1.2, uiState.graphZoom || 1));
+
+    var cards = [
+      { key: 'org', items: bundle.org },
+      { key: 'project', items: bundle.project },
+      { key: 'personal', items: bundle.personal }
+    ];
+
+    return (
+      '<section class="em-panorama-card gm2-card-surface" aria-label="企业记忆全景图谱">' +
+        '<header class="em-panorama-head">' +
+          '<div class="em-panorama-title">' +
+            '<h2>企业记忆全景图谱</h2>' +
+            '<span class="em-panorama-count">' + counts.total + ' 条活跃</span>' +
+          '</div>' +
+          '<div class="em-zoom-controls" aria-label="图谱缩放控制">' +
+            '<button type="button" class="em-zoom-btn" data-gm2-action="graph-zoom" data-dir="in" aria-label="放大图谱" title="放大">+</button>' +
+            '<button type="button" class="em-zoom-btn" data-gm2-action="graph-zoom" data-dir="out" aria-label="缩小图谱" title="缩小">−</button>' +
+            '<button type="button" class="em-zoom-btn is-reset" data-gm2-action="graph-zoom" data-dir="reset">复位</button>' +
+          '</div>' +
+        '</header>' +
+
+        '<div class="em-graph-viewport">' +
+          '<div class="em-graph-stage" style="--em-zoom:' + zoom.toFixed(2) + '">' +
+            '<svg class="em-graph-svg" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true">' +
+              '<defs>' +
+                '<linearGradient id="em-line-org" x1="100%" y1="50%" x2="0%" y2="50%"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.72"/><stop offset="100%" stop-color="#60a5fa" stop-opacity="0.45"/></linearGradient>' +
+                '<linearGradient id="em-line-project" x1="0%" y1="60%" x2="100%" y2="40%"><stop offset="0%" stop-color="#2563eb" stop-opacity="0.62"/><stop offset="100%" stop-color="#14b8a6" stop-opacity="0.72"/></linearGradient>' +
+                '<linearGradient id="em-line-personal" x1="0%" y1="40%" x2="100%" y2="60%"><stop offset="0%" stop-color="#60a5fa" stop-opacity="0.52"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0.70"/></linearGradient>' +
+              '</defs>' +
+              '<path class="em-edge is-org' + (focus === 'org' ? ' is-active' : '') + '" d="M 438 164 C 402 164, 386 146, 354 146" stroke="url(#em-line-org)"/>' +
+              '<path class="em-edge is-leaf is-org" d="M 250 146 C 214 146, 206 106, 174 106"/>' +
+              '<path class="em-edge is-leaf is-org" d="M 250 146 C 214 146, 206 196, 174 196"/>' +
+              '<path class="em-edge is-project' + (focus === 'project' ? ' is-active' : '') + '" d="M 562 152 C 600 132, 622 108, 668 108" stroke="url(#em-line-project)"/>' +
+              '<path class="em-edge is-leaf is-project" d="M 786 108 C 818 108, 824 78, 852 78"/>' +
+              '<path class="em-edge is-leaf is-project" d="M 786 108 C 818 108, 824 144, 852 144"/>' +
+              '<path class="em-edge is-personal' + (focus === 'personal' ? ' is-active' : '') + '" d="M 562 182 C 600 202, 620 228, 668 228" stroke="url(#em-line-personal)"/>' +
+              '<path class="em-edge is-leaf is-personal" d="M 782 228 C 814 228, 822 198, 850 198"/>' +
+              '<path class="em-edge is-leaf is-personal" d="M 782 228 C 814 228, 822 262, 850 262"/>' +
+            '</svg>' +
+
+            '<div class="em-graph-popover ' + pop.posClass + '" role="status">' +
+              '<span>' + E(pop.text) + '</span>' +
+              '<span class="em-pop-dot" aria-hidden="true">·</span>' +
+              '<button type="button" class="em-pop-link" data-gm2-action="switch-view" data-view="' + focus + '">' + E(pop.cta) + '</button>' +
+            '</div>' +
+
+            '<button type="button" class="em-node-center" data-gm2-action="graph-focus" data-cluster="project" aria-label="企业记忆中枢，共 ' + counts.total + ' 条活跃记忆">' +
+              '<span class="em-center-halo" aria-hidden="true"></span>' +
+              '<span class="em-center-bear" aria-hidden="true">' + emIcon('bear', 28) + '</span>' +
+              '<strong>企业记忆</strong>' +
+              '<small>' + counts.total + ' 条</small>' +
+            '</button>' +
+
+            '<button type="button" class="em-node-cluster is-org' + (focus === 'org' ? ' is-active' : '') + '" data-gm2-action="graph-focus" data-cluster="org" aria-pressed="' + String(focus === 'org') + '">' +
+              '<span>公司与部门 · ' + counts.org + '</span>' +
+            '</button>' +
+            '<button type="button" class="em-leaf-node is-org-1" data-gm2-action="open-branch" data-view="org" data-branch="制度与红线">制度与红线</button>' +
+            '<button type="button" class="em-leaf-node is-org-2" data-gm2-action="open-branch" data-view="org" data-branch="人事行政部">人事行政部</button>' +
+
+            '<button type="button" class="em-node-cluster is-project' + (focus === 'project' ? ' is-active' : '') + '" data-gm2-action="graph-focus" data-cluster="project" aria-pressed="' + String(focus === 'project') + '">' +
+              '<span>项目记忆 · ' + counts.project + '</span>' +
+            '</button>' +
+            '<button type="button" class="em-leaf-node is-proj-1" data-gm2-action="open-branch" data-view="project" data-branch="Q4 产品招聘">Q4 产品招聘</button>' +
+            '<button type="button" class="em-leaf-node is-proj-2" data-gm2-action="open-branch" data-view="project" data-branch="商城大促售后">商城大促售后</button>' +
+
+            '<button type="button" class="em-node-cluster is-personal' + (focus === 'personal' ? ' is-active' : '') + '" data-gm2-action="graph-focus" data-cluster="personal" aria-pressed="' + String(focus === 'personal') + '">' +
+              '<span class="em-cluster-lock" aria-hidden="true">' + emIcon('lock', 14) + '</span>' +
+              '<span>个人记忆 · ' + counts.personal + '</span>' +
+            '</button>' +
+            '<button type="button" class="em-leaf-node is-pers-1" data-gm2-action="open-branch" data-view="personal" data-branch="汇报习惯">汇报习惯</button>' +
+            '<button type="button" class="em-leaf-node is-pers-2" data-gm2-action="open-branch" data-view="personal" data-branch="仅本人可见">仅本人可见</button>' +
+          '</div>' +
+
+          '<div class="em-graph-mobile-stack" aria-label="移动端企业记忆分层导览">' +
+            '<div class="em-mobile-hub">' +
+              '<span class="em-mobile-orb">' + emIcon('bear', 22) + '</span>' +
+              '<div><strong>企业记忆中枢</strong><small>共 ' + counts.total + ' 条活跃记忆 · 点击下方任意分层深入查看</small></div>' +
+            '</div>' +
+            ['org', 'project', 'personal'].map(function (k) {
+              var meta = LAYER_META[k];
+              var c = counts[k];
+              return (
+                '<div class="em-mobile-cluster is-' + meta.key + (focus === k ? ' is-active' : '') + '">' +
+                  '<button type="button" class="em-mobile-cluster-head" data-gm2-action="switch-view" data-view="' + meta.key + '">' +
+                    '<span class="em-mobile-cluster-name">' + emIcon(meta.icon, 15) + '<strong>' + meta.label + '</strong><em>' + c + ' 条</em></span>' +
+                    '<span class="em-mobile-cluster-go">进入 →</span>' +
+                  '</button>' +
+                  '<div class="em-mobile-branches">' +
+                    meta.branches.map(function (b) {
+                      return '<button type="button" class="em-mobile-branch-chip" data-gm2-action="open-branch" data-view="' + meta.key + '" data-branch="' + E(b) + '">' + E(b) + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="em-layer-grid" aria-label="企业记忆分层概览">' +
+        cards.map(function (entry) {
+          var meta = LAYER_META[entry.key];
+          var preview = entry.items.slice(0, 2);
+          return (
+            '<article class="em-layer-card gm2-card-surface" data-em-layer="' + meta.key + '">' +
+              '<header class="em-layer-card-head">' +
+                '<span class="em-layer-icon is-' + meta.accent + '" aria-hidden="true">' + emIcon(meta.icon, 18) + '</span>' +
+                '<h3>' + meta.label + '</h3>' +
+                '<span class="em-layer-count">' + entry.items.length + ' 条</span>' +
+              '</header>' +
+              '<div class="em-layer-rows">' +
+                (preview.length
+                  ? preview.map(function (m) {
+                    var review = isReviewNeeded(m);
+                    var paused = isItemPaused(m);
+                    var dotCls = paused ? 'is-paused' : review ? 'is-review' : 'is-confirmed';
+                    var dotTxt = paused ? '已暂停' : review ? '待核对' : '已确认';
+                    return (
+                      '<button type="button" class="em-layer-row" data-gm2-action="open-item" data-view="' + meta.key + '" data-id="' + E(m.id) + '">' +
+                        '<span class="em-layer-row-title">' + E(m.title) + '</span>' +
+                        '<span class="em-layer-row-status ' + dotCls + '"><i></i>' + dotTxt + '</span>' +
+                      '</button>'
+                    );
+                  }).join('')
+                  : '<p class="em-layer-empty">暂无条目</p>') +
+              '</div>' +
+              '<footer class="em-layer-card-foot">' +
+                '<button type="button" class="em-layer-all-link" data-gm2-action="switch-view" data-view="' + meta.key + '">查看全部 →</button>' +
+              '</footer>' +
+            '</article>'
+          );
+        }).join('') +
+      '</section>'
+    );
+  }
+
+  function renderDetailPanel(selected) {
+    if (!selected || !uiState.detailOpen) return '';
+    var paused = isItemPaused(selected);
+    var reviewBanner = '';
+    var wikiRef = getWikiRefForMemory(selected);
+
+    if (selected.status === 'pending') {
+      reviewBanner =
+        '<div class="gm2-review-card">' +
+          '<div class="gm2-review-card-head">' + I('sparkle', 14) + '<strong>待确认启用</strong></div>' +
+          '<p>这条记忆由近期会话自动提取，在你确认前不会被智能体自动调用。</p>' +
+          '<div class="gm2-review-actions">' +
+            '<button type="button" class="btn wb-primary" data-gm2-action="confirm-item" data-id="' + E(selected.id) + '">确认启用</button>' +
+            '<button type="button" class="btn" data-gm2-action="edit-item" data-id="' + E(selected.id) + '">修改后确认</button>' +
+          '</div>' +
+        '</div>';
+    } else if (selected.status === 'conflict' && selected.conflicts) {
+      reviewBanner =
+        '<div class="gm2-review-card is-conflict">' +
+          '<div class="gm2-review-card-head">' + I('warning-triangle-outline', 14) + '<strong>发现两次不同表述，请确认适用规则</strong></div>' +
+          '<div class="gm2-conflict-grid">' +
+            selected.conflicts.map(function (c) {
+              return (
+                '<div class="gm2-conflict-option">' +
+                  '<span>' + E(c.label) + '</span>' +
+                  '<p>' + E(c.text) + '</p>' +
+                  '<small>' + E(c.meta) + '</small>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="gm2-review-actions">' +
+            '<button type="button" class="btn wb-primary" data-gm2-action="resolve-conflict" data-id="' + E(selected.id) + '" data-mode="split">分场景保留</button>' +
+            '<button type="button" class="btn" data-gm2-action="resolve-conflict" data-id="' + E(selected.id) + '" data-mode="concise">统一采用简版</button>' +
+            '<button type="button" class="btn" data-gm2-action="resolve-conflict" data-id="' + E(selected.id) + '" data-mode="defer">暂缓处理</button>' +
+          '</div>' +
+        '</div>';
+    } else if (selected.status === 'conflict' && selected.docChanged) {
+      reviewBanner =
+        '<div class="gm2-review-card">' +
+          '<div class="gm2-review-card-head">' + I('warning-triangle-outline', 14) + '<strong>关联企业制度已更新，请核对摘要</strong></div>' +
+          '<p>关联文档《' + E(selected.source) + '》近期发生版本更新，确认无误后将恢复自动引用。</p>' +
+          '<div class="gm2-review-actions">' +
+            '<button type="button" class="btn wb-primary" data-gm2-action="confirm-item" data-id="' + E(selected.id) + '">核对无误，继续启用</button>' +
+            '<button type="button" class="btn" data-gm2-action="open-source" data-id="' + E(selected.id) + '">查看最新制度原文 ↗</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    var allowedAgents = formatAllowedAgentLabels(selected.allowedAgents);
+    var agentChips = allowedAgents.length
+      ? allowedAgents.map(function (a) {
+        return '<span class="gm2-agent-chip">' + I(a === 'Super Bear' ? 'sparkle' : 'agent-preset-outline', 12) + E(a) + '</span>';
+      }).join('')
+      : '<span class="gm2-muted-inline">暂未授权任何智能体</span>';
+
+    var detailMetaParts = [layerBadgeLabel(selected.layer), selected.project || '', selected.kind || ''].filter(Boolean);
+
+    return (
+      '<aside class="gm2-detail-panel" aria-label="记忆详情">' +
+        '<header class="gm2-detail-head">' +
+          '<div class="gm2-detail-brand">' +
+            '<span class="gm2-detail-bear-mark">' + emIcon('bear', 18) + '</span>' +
+            '<span class="gm2-detail-heading-label">记忆详情</span>' +
+            statusBadge(selected) +
+          '</div>' +
+          '<button type="button" class="icon-button gm2-detail-close" data-gm2-action="close-detail" aria-label="关闭记忆详情" title="关闭详情">' + I('close-outline', 15) + '</button>' +
+        '</header>' +
+        '<div class="gm2-detail-body">' +
+          '<h2 class="gm2-detail-title">' + E(selected.title) + '</h2>' +
+          (selected.content ? '<p class="em-detail-desc">' + E(selected.content) + '</p>' : '') +
+          reviewBanner +
+          '<div class="gm2-detail-blocks">' +
+            '<div class="gm2-info-card">' +
+              '<div class="gm2-info-card-title">原始依据与关联出处</div>' +
+              '<p class="gm2-quote-text">“' + E(selected.quote || selected.content) + '”</p>' +
+              '<div class="gm2-source-inline">' +
+                '<button type="button" class="gm2-source-btn" data-gm2-action="open-source" data-id="' + E(selected.id) + '">' +
+                  E(selected.source) + ' ↗' +
+                '</button>' +
+                '<span class="gm2-dot-sep">·</span>' +
+                '<span class="gm2-meta-time">' + E(selected.sourceTime || selected.dateLabel) + '</span>' +
+              '</div>' +
+              (wikiRef
+                ? '<div class="gm2-wiki-hop">' +
+                    '<a href="knowledge.html?library=' + encodeURIComponent(wikiRef.library) + '&doc=' + encodeURIComponent(wikiRef.docTitle) + '">' +
+                      I('link-outline', 12) + '<span>已关联资料库：《' + E(wikiRef.docTitle) + '》 ↗</span>' +
+                    '</a>' +
+                  '</div>'
+                : '') +
+            '</div>' +
+            '<div class="gm2-info-card gm2-info-split">' +
+              '<div class="gm2-info-col">' +
+                '<span class="gm2-info-k">归属层级与范围</span>' +
+                '<p class="gm2-info-v">' + E(detailMetaParts.join(' · ')) + '</p>' +
+                '<small class="em-detail-sub">' + E(selected.scopeNote || '按授权边界受控调用') + '</small>' +
+              '</div>' +
+              '<div class="gm2-info-col">' +
+                '<span class="gm2-info-k">最近调用</span>' +
+                (selected.lastUsed
+                  ? '<p class="gm2-info-v">' + E(selected.lastUsed.time) + ' · ' + E(selected.lastUsed.summary) + '</p>'
+                  : '<p class="gm2-info-v is-muted">尚未在任务中调用</p>') +
+              '</div>' +
+            '</div>' +
+            '<div class="gm2-info-card">' +
+              '<div class="gm2-info-head-between">' +
+                '<span class="gm2-info-card-title">授权智能体</span>' +
+                '<button type="button" class="gm2-text-link" data-gm2-action="manage-agents" data-id="' + E(selected.id) + '">管理权限</button>' +
+              '</div>' +
+              '<div class="gm2-agent-chips">' + agentChips + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<footer class="gm2-detail-footer">' +
+          '<div class="gm2-detail-actions">' +
+            '<button type="button" class="km-btn km-btn-primary-sm" data-gm2-action="edit-item" data-id="' + E(selected.id) + '">' + I('edit-outline', 13) + '<span>编辑</span></button>' +
+            '<button type="button" class="km-btn km-btn-ghost-sm" data-gm2-action="toggle-pause" data-id="' + E(selected.id) + '">' + I(paused ? 'play-outline' : 'pause-outline', 13) + '<span>' + (paused ? '恢复使用' : '暂停使用') + '</span></button>' +
+            '<button type="button" class="km-btn km-btn-ghost-sm" data-gm2-action="share-item" data-id="' + E(selected.id) + '">' + I('share-outline', 13) + '<span>分享</span></button>' +
+            '<button type="button" class="km-btn km-btn-ghost-sm is-danger-hover" data-gm2-action="forget-item" data-id="' + E(selected.id) + '">' + I('trash-outline', 13) + '<span>遗忘</span></button>' +
+          '</div>' +
+        '</footer>' +
+      '</aside>'
+    );
+  }
+
+  function filteredLayerItems(bundle) {
+    var searching = Boolean(uiState.search.trim());
+    var base;
+    var heading;
+    if (searching) {
+      base = (uiState.view === 'org' || uiState.view === 'project' || uiState.view === 'personal')
+        ? bundle[uiState.view]
+        : bundle.all;
+      heading = '搜索结果';
+    } else if (uiState.view === 'review') {
+      base = bundle.reviewList;
+      heading = '待核对企业记忆';
+    } else if (uiState.view === 'org' || uiState.view === 'project' || uiState.view === 'personal') {
+      base = bundle[uiState.view];
+      heading = LAYER_META[uiState.view].label;
+    } else {
+      base = bundle.all;
+      heading = '全部企业记忆';
+    }
+
+    var q = uiState.search.trim().toLowerCase();
+    var list = base.filter(function (item) {
+      if (uiState.branchFilter && item.project !== uiState.branchFilter) return false;
+      if (uiState.kindFilter && item.kind !== uiState.kindFilter) return false;
+      if (uiState.statusFilter === 'review' && !isReviewNeeded(item)) return false;
+      if (q) {
+        var hay = (item.title + ' ' + item.content + ' ' + (item.kind || '') + ' ' + (item.source || '') + ' ' + (item.project || '') + ' ' + layerBadgeLabel(item.layer)).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+
+    if (uiState.sort === 'hits') {
+      list = list.slice().sort(function (a, b) { return (b.hits || 0) - (a.hits || 0); });
+    }
+    return { base: base, list: list, heading: heading };
+  }
+
+  function renderLayerListView(bundle) {
+    var res = filteredLayerItems(bundle);
+    var list = res.list;
+    var totalPages = Math.max(1, Math.ceil(list.length / uiState.pageSize));
+    if (renderPage._focusHydratedId) {
+      var targetIdx = -1;
+      for (var ti = 0; ti < list.length; ti++) {
+        if (list[ti].id === renderPage._focusHydratedId) { targetIdx = ti; break; }
+      }
+      if (targetIdx >= 0) {
+        uiState.page = Math.floor(targetIdx / uiState.pageSize) + 1;
+      }
+      renderPage._focusHydratedId = null;
+    }
+    if (uiState.page > totalPages) uiState.page = totalPages;
+    var startIdx = (uiState.page - 1) * uiState.pageSize;
+    var pageItems = list.slice(startIdx, startIdx + uiState.pageSize);
+
+    var selected = pageItems.filter(function (m) { return m.id === uiState.selectedId; })[0] || pageItems[0] || null;
+    if (selected && uiState.selectedId !== selected.id) uiState.selectedId = selected.id;
+
+    var layerMeta = LAYER_META[uiState.view] || null;
+    var branchChips = layerMeta
+      ? '<div class="em-subfilter-chips">' +
+          '<button type="button" class="em-sub-chip' + (!uiState.branchFilter ? ' is-active' : '') + '" data-gm2-action="set-branch" data-branch="">全部</button>' +
+          layerMeta.branches.map(function (b) {
+            return '<button type="button" class="em-sub-chip' + (uiState.branchFilter === b ? ' is-active' : '') + '" data-gm2-action="set-branch" data-branch="' + E(b) + '">' + E(b) + '</button>';
+          }).join('') +
+        '</div>'
+      : '';
+
+    var pageButtons = [];
+    var maxPageButtons = Math.min(totalPages, 4);
+    for (var p = 1; p <= maxPageButtons; p++) {
+      pageButtons.push('<button type="button" class="gm2-page-btn' + (uiState.page === p ? ' active' : '') + '" data-gm2-action="goto-page" data-page="' + p + '">' + p + '</button>');
+    }
+    if (totalPages > 4) {
+      pageButtons.push('<span style="padding:0 4px">…</span>');
+      pageButtons.push('<button type="button" class="gm2-page-btn' + (uiState.page === totalPages ? ' active' : '') + '" data-gm2-action="goto-page" data-page="' + totalPages + '">' + totalPages + '</button>');
+    }
+
+    return (
+      '<div class="gm2-master-detail' + (!selected || !uiState.detailOpen ? ' is-detail-closed' : '') + '">' +
+        '<section class="gm2-list-panel" aria-label="企业记忆列表">' +
+          '<header class="gm2-list-head">' +
+            '<div class="em-list-head-left">' +
+              '<span class="gm2-list-summary"><strong>' + E(res.heading) + '</strong> · 共 <strong>' + list.length + '</strong> 条</span>' +
+              branchChips +
+            '</div>' +
+            '<select class="gm2-capsule-select gm2-sort-capsule" aria-label="排序方式" data-gm2-sort>' +
+              '<option value="updated"' + (uiState.sort === 'updated' ? ' selected' : '') + '>最近更新</option>' +
+              '<option value="hits"' + (uiState.sort === 'hits' ? ' selected' : '') + '>调用次数</option>' +
+            '</select>' +
+          '</header>' +
+          (pageItems.length
+            ? ('<div class="gm2-list">' +
+                pageItems.map(function (item) {
+                  var isSelected = selected && selected.id === item.id;
+                  var metaLabel = item.project || item.source || '';
+                  return (
+                    '<article class="gm2-row' + (isSelected ? ' is-selected' : '') + '" data-gm2-action="select-row" data-id="' + E(item.id) + '" tabindex="0">' +
+                      '<span class="gm2-type-pill ' + kindClass(item.kind) + '">' + E(item.kind || '记忆') + '</span>' +
+                      '<div class="gm2-row-body">' +
+                        '<h3 class="gm2-row-title">' + E(item.title) + '</h3>' +
+                        '<div class="gm2-row-meta">' +
+                          '<button type="button" class="gm2-source-btn" data-gm2-action="open-source" data-id="' + E(item.id) + '">' +
+                            E(item.source) + ' ↗' +
+                          '</button>' +
+                          (metaLabel && metaLabel !== item.source ? '<span class="gm2-dot-sep">·</span><span>' + E(metaLabel) + '</span>' : '') +
+                          '<span class="gm2-dot-sep">·</span>' +
+                          '<span>' + (item.hits > 0 ? '调用 ' + item.hits + ' 次' : E(item.dateLabel)) + '</span>' +
+                        '</div>' +
+                      '</div>' +
+                      '<div class="gm2-row-end">' +
+                        statusBadge(item) +
+                        '<button type="button" class="gm2-more-btn" data-gm2-action="row-more" data-id="' + E(item.id) + '" aria-label="更多操作" title="更多操作">' +
+                          I('ellipsis-outline', 15) +
+                        '</button>' +
+                      '</div>' +
+                    '</article>'
+                  );
+                }).join('') +
+              '</div>' +
+              (list.length > uiState.pageSize
+                ? '<footer class="gm2-list-footer">' +
+                    '<span class="gm2-page-info">显示 ' + (startIdx + 1) + '–' + Math.min(startIdx + uiState.pageSize, list.length) + ' 条，共 ' + list.length + ' 条</span>' +
+                    '<div class="gm2-pagination">' +
+                      '<button type="button" class="gm2-page-btn" data-gm2-action="goto-page" data-page="' + Math.max(1, uiState.page - 1) + '"' + (uiState.page <= 1 ? ' disabled' : '') + '>‹</button>' +
+                      pageButtons.join('') +
+                      '<button type="button" class="gm2-page-btn" data-gm2-action="goto-page" data-page="' + Math.min(totalPages, uiState.page + 1) + '"' + (uiState.page >= totalPages ? ' disabled' : '') + '>›</button>' +
+                    '</div>' +
+                  '</footer>'
+                : ''))
+            : UI.empty('没有匹配的记忆', '尝试清空搜索词，或返回全景图谱查看其他分层', '<button type="button" class="km-btn km-btn-ghost-sm" data-gm2-action="reset-filters">返回全景图谱</button>')) +
+        '</section>' +
+        renderDetailPanel(selected) +
+      '</div>'
+    );
+  }
+
+  function hydrateFromQuery(rawSearch, initialView) {
+    var params = new URLSearchParams(rawSearch || '');
+    var queryView = params.get('view');
+    var queryFilter = params.get('filter');
+    var queryScope = params.get('scope');
+    var queryId = params.get('id');
+
+    uiState.search = '';
+    uiState.branchFilter = '';
+    uiState.kindFilter = '';
+    uiState.page = 1;
+    uiState.statusFilter = 'all';
+    renderPage._focusHydratedId = null;
+
+    if (queryId) {
+      var found = findItemById(queryId);
+      if (found) {
+        uiState.view = found.layer || 'personal';
+        uiState.focusCluster = found.layer || 'project';
+        uiState.selectedId = found.id;
+        uiState.detailOpen = true;
+        renderPage._focusHydratedId = found.id;
+        return;
+      }
+    }
+
+    if (queryFilter === 'review') {
+      uiState.view = 'review';
+      uiState.statusFilter = 'review';
+      uiState.detailOpen = true;
+      return;
+    }
+
+    if (queryView === 'org' || queryView === 'project' || queryView === 'personal' || queryView === 'review' || queryView === 'panorama') {
+      uiState.view = queryView;
+      if (queryView === 'review') uiState.statusFilter = 'review';
+      if (LAYER_META[queryView]) uiState.focusCluster = queryView;
+      uiState.detailOpen = true;
+      return;
+    }
+
+    if (queryScope) {
+      var mapped = normalizeItemLayer(queryScope);
+      uiState.view = mapped;
+      uiState.focusCluster = mapped;
+      uiState.detailOpen = true;
+      return;
+    }
+
+    uiState.view = initialView && ['panorama', 'org', 'project', 'personal', 'review'].indexOf(initialView) >= 0
+      ? initialView
+      : 'panorama';
+  }
+
   function renderPage(initialView) {
-    if (initialView) uiState.view = initialView;
     if (!renderPage._hydratedQuery) {
       var rawSearch = typeof renderPage._customSearch === 'string' ? renderPage._customSearch : location.search;
       renderPage._customSearch = null;
-      var params = new URLSearchParams(rawSearch);
-      var queryView = params.get('view');
-      if (['library', 'profile', 'usage', 'permissions'].indexOf(queryView) >= 0) {
-        uiState.view = queryView;
-      }
-      var queryFilter = params.get('filter');
-      if (queryFilter === 'review' || queryFilter === 'all') {
-        uiState.statusFilter = queryFilter;
-      }
-      var queryScope = params.get('scope');
-      if (['personal', 'department', 'enterprise'].indexOf(queryScope) >= 0) {
-        uiState.scope = queryScope;
-      }
-      var queryId = params.get('id');
-      if (queryId) {
-        var found = findItemById(queryId);
-        if (found) {
-          uiState.scope = found.scope || 'personal';
-          uiState.selectedId = found.id;
-          uiState.detailOpen = true;
-        }
-      }
+      hydrateFromQuery(rawSearch, initialView);
       renderPage._hydratedQuery = true;
     }
 
-    var data = filteredMemories();
-    var personalAll = uiState.scope === 'personal' ? data.all : buildScopeMemories('personal');
+    var bundle = buildAllData();
+    var showPanorama = uiState.view === 'panorama' && !uiState.search.trim();
 
     return (
-      '<main class="gm2-page km-bento-page" id="gm2-page" data-gm2-root>' +
-        renderKmHubBar(personalAll) +
-        renderUnifiedToolbar(data) +
-        (uiState.view === 'library'
-          ? renderLibraryView(data)
-          : uiState.view === 'profile'
-            ? renderProfileView(personalAll)
-            : uiState.view === 'usage'
-              ? renderUsageView()
-              : renderPermissionsView(personalAll)) +
+      '<main class="gm2-page km-bento-page em-page" id="gm2-page" data-gm2-root>' +
+        renderKmHubBar(bundle.counts) +
+        renderTopToolbar() +
+        '<div class="em-content-body" data-em-body>' +
+          (showPanorama ? renderPanoramaView(bundle) : renderLayerListView(bundle)) +
+        '</div>' +
       '</main>'
     );
   }
@@ -989,68 +1245,70 @@
     }
   }
 
-  function findItemById(id) {
-    var scopes = ['personal', 'department', 'enterprise'];
-    for (var i = 0; i < scopes.length; i++) {
-      var hit = buildScopeMemories(scopes[i]).filter(function (m) { return m.id === id; })[0];
-      if (hit) return hit;
-    }
-    return null;
+  function rerenderBody() {
+    var root = document.getElementById('gm2-page');
+    var body = root && root.querySelector('[data-em-body]');
+    if (!body) { rerender(); return; }
+    var bundle = buildAllData();
+    var searching = Boolean(uiState.search.trim());
+    var showPanorama = uiState.view === 'panorama' && !searching;
+    body.innerHTML = showPanorama ? renderPanoramaView(bundle) : renderLayerListView(bundle);
+    var activeTab = searching ? '' : uiState.view;
+    root.querySelectorAll('.em-toolbar-pill').forEach(function (btn) {
+      var active = btn.dataset.view === activeTab;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    var clearBtn = root.querySelector('[data-gm2-action="clear-search"]');
+    if (clearBtn) clearBtn.hidden = !searching;
   }
 
-  function updateItem(id, patch) {
-    store.overrides[id] = Object.assign({}, store.overrides[id] || {}, patch);
-    saveStore();
+  var openMenuNode = null;
+  function closeRowMenu() {
+    if (openMenuNode) openMenuNode.remove();
+    openMenuNode = null;
   }
 
-  /* ---- Dialogs & Row Menus ---- */
-  var rowPopup = null;
-  var rowTrigger = null;
-
-  function closeRowPopup() {
-    if (rowPopup) rowPopup.remove();
-    rowPopup = null;
-    if (rowTrigger) rowTrigger.setAttribute('aria-expanded', 'false');
-    rowTrigger = null;
-  }
-
-  function openRowMenu(trigger, item) {
-    var same = rowTrigger === trigger;
-    closeRowPopup();
-    if (same || !item) return;
-    rowTrigger = trigger;
-    trigger.setAttribute('aria-expanded', 'true');
-    var paused = item.status === 'paused';
+  function openRowMenu(trigger, itemId) {
+    var item = findItemById(itemId);
+    if (!item) return;
+    closeRowMenu();
+    var rect = trigger.getBoundingClientRect();
     var menu = document.createElement('div');
-    menu.className = 'popup-menu';
+    menu.className = 'gm2-row-menu';
     menu.setAttribute('role', 'menu');
     menu.innerHTML =
-      '<button type="button" role="menuitem" class="menu-item" data-gm2-action="edit-item" data-id="' + E(item.id) + '">' + I('edit-outline', 15) + '<span>编辑内容与范围</span></button>' +
-      '<button type="button" role="menuitem" class="menu-item" data-gm2-action="manage-agents" data-id="' + E(item.id) + '">' + I('agent-preset-outline', 15) + '<span>管理调用许可</span></button>' +
-      '<button type="button" role="menuitem" class="menu-item" data-gm2-action="share-item" data-id="' + E(item.id) + '">' + I('share-outline', 15) + '<span>授权分享至部门/企业…</span></button>' +
-      '<button type="button" role="menuitem" class="menu-item" data-gm2-action="toggle-pause" data-id="' + E(item.id) + '">' + I(paused ? 'play-outline' : 'pause-outline', 15) + '<span>' + (paused ? '恢复使用' : '暂停使用') + '</span></button>' +
-      '<div class="menu-separator"></div>' +
-      '<button type="button" role="menuitem" class="menu-item" data-gm2-action="forget-item" data-id="' + E(item.id) + '">' + I('archive-off-outline', 15) + '<span>遗忘这条记忆…</span></button>';
+      '<button type="button" role="menuitem" data-gm2-action="edit-item" data-id="' + E(item.id) + '">' + I('edit-outline', 14) + '编辑这条记忆</button>' +
+      '<button type="button" role="menuitem" data-gm2-action="manage-agents" data-id="' + E(item.id) + '">' + I('shield-outline', 14) + '管理调用权限</button>' +
+      '<button type="button" role="menuitem" data-gm2-action="share-item" data-id="' + E(item.id) + '">' + I('share-outline', 14) + '分享给团队</button>' +
+      '<button type="button" role="menuitem" data-gm2-action="toggle-pause" data-id="' + E(item.id) + '">' + I(isItemPaused(item) ? 'play-outline' : 'pause-outline', 14) + (isItemPaused(item) ? '恢复使用' : '暂停使用') + '</button>' +
+      '<hr>' +
+      '<button type="button" role="menuitem" class="is-danger" data-gm2-action="forget-item" data-id="' + E(item.id) + '">' + I('trash-outline', 14) + '遗忘</button>';
     document.body.appendChild(menu);
-    rowPopup = menu;
-    var rect = trigger.getBoundingClientRect();
-    var box = menu.getBoundingClientRect();
-    menu.style.left = Math.max(10, Math.min(rect.right - box.width, window.innerWidth - box.width - 10)) + 'px';
-    menu.style.top = (window.innerHeight - rect.bottom >= box.height + 12 ? rect.bottom + 6 : Math.max(10, rect.top - box.height - 6)) + 'px';
+    var mRect = menu.getBoundingClientRect();
+    var left = Math.max(12, Math.min(rect.right - mRect.width, window.innerWidth - mRect.width - 12));
+    var top = rect.bottom + 6 + mRect.height > window.innerHeight ? Math.max(12, rect.top - mRect.height - 6) : rect.bottom + 6;
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    openMenuNode = menu;
   }
 
   function openAddDialog() {
+    var defaultLayer = (uiState.view === 'org' || uiState.view === 'project' || uiState.view === 'personal') ? uiState.view : 'personal';
     UI.open(
-      '记一条长期记忆',
-      '<form id="gm2-add-form" data-gm2-form="add">' +
-        '<label class="wb-form-label">记忆标题<input class="field" name="title" placeholder="例如：对外方案统一附数据口径说明" required maxlength="80"></label>' +
-        '<label class="wb-form-label">详细说明与适用规则<textarea class="field" name="content" rows="3" placeholder="说明希望记住的偏好、背景或项目约定" required maxlength="320"></textarea></label>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">' +
-          '<label class="wb-form-label" style="margin-top:0">类型<select class="field" name="kind"><option>沟通偏好</option><option>工作背景</option><option>项目约定</option><option>工作经验</option></select></label>' +
-          '<label class="wb-form-label" style="margin-top:0">可见范围<select class="field" name="scope"><option value="personal">个人（仅自己可见）</option><option value="department">人事行政部</option><option value="enterprise">企业共享</option></select></label>' +
-        '</div>' +
-        '<label class="wb-form-label">适用项目或场景<input class="field" name="project" value="跨工作区" maxlength="40"></label>' +
-        '<p class="wb-dialog-note">手动保存的记忆默认允许 Super Bear 与文档助手在本人发起的任务中按需调用，可在详情中随时调整</p>' +
+      '记一条企业记忆',
+      '<form class="wb-form" id="gm2-add-form" data-gm2-form="add">' +
+        '<label class="wb-form-label">归属层级<select class="field" name="layer">' +
+          '<option value="personal"' + (defaultLayer === 'personal' ? ' selected' : '') + '>个人记忆 · 仅本人可见</option>' +
+          '<option value="project"' + (defaultLayer === 'project' ? ' selected' : '') + '>项目记忆 · 按项目隔离</option>' +
+          '<option value="org"' + (defaultLayer === 'org' ? ' selected' : '') + '>公司与部门 · 组织受控共享</option>' +
+        '</select></label>' +
+        '<label class="wb-form-label">记忆类型<select class="field" name="kind">' +
+          '<option value="项目约定">项目约定</option><option value="沟通偏好">沟通偏好</option><option value="部门规范">部门规范</option><option value="企业红线">企业红线</option><option value="工作经验">工作经验</option>' +
+        '</select></label>' +
+        '<label class="wb-form-label">记忆标题<input class="field" name="title" required placeholder="例如：客户报价方案先列核心 ROI 与风险提示"></label>' +
+        '<label class="wb-form-label">详细说明<textarea class="field" name="content" rows="3" required placeholder="写清适用场景、判断标准或希望智能体遵守的规则"></textarea></label>' +
+        '<label class="wb-form-label">关联项目 / 分类<input class="field" name="project" placeholder="例如：Q4 产品招聘、人事行政部、汇报习惯"></label>' +
       '</form>',
       UI.button('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="gm2-add-form">保存记忆</button>'
     );
@@ -1060,59 +1318,51 @@
     if (!item) return;
     UI.open(
       '编辑记忆',
-      '<form id="gm2-edit-form" data-gm2-form="edit">' +
+      '<form class="wb-form" id="gm2-edit-form" data-gm2-form="edit">' +
         '<input type="hidden" name="id" value="' + E(item.id) + '">' +
-        '<label class="wb-form-label">标题<input class="field" name="title" value="' + E(item.title) + '" required maxlength="80"></label>' +
-        '<label class="wb-form-label">摘要内容<textarea class="field" name="content" rows="3" required maxlength="320">' + E(item.content) + '</textarea></label>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">' +
-          '<label class="wb-form-label" style="margin-top:0">类型<select class="field" name="kind">' +
-            ['沟通偏好', '工作背景', '项目约定', '工作经验', '工作习惯'].map(function (k) {
-              return '<option' + (item.kind === k ? ' selected' : '') + '>' + k + '</option>';
-            }).join('') +
-          '</select></label>' +
-          '<label class="wb-form-label" style="margin-top:0">适用项目范围<input class="field" name="project" value="' + E(item.project || '跨工作区') + '" maxlength="40"></label>' +
-        '</div>' +
-        '<p class="wb-dialog-note">修改内容会同步记录到「使用记录 · 修正」中</p>' +
+        '<label class="wb-form-label">记忆标题<input class="field" name="title" required value="' + E(item.title) + '"></label>' +
+        '<label class="wb-form-label">内容说明<textarea class="field" name="content" rows="3" required>' + E(item.content) + '</textarea></label>' +
+        '<label class="wb-form-label">关联项目 / 分组<input class="field" name="project" value="' + E(item.project || '') + '"></label>' +
+        '<p class="wb-dialog-note">保存后会同步更新对应分层的企业记忆与调用依据</p>' +
       '</form>',
       UI.button('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="gm2-edit-form">保存修改</button>'
     );
   }
 
-  function openManageAgentsDialog(item) {
+  function openAgentsDialog(item) {
     if (!item) return;
-    var current = item.allowedAgents || ['Super Bear'];
+    var agentOptions = getDynamicAgentOptions();
+    var currentIds = normalizeAllowedAgentIds(item.allowedAgents) || ['super-bear'];
     UI.open(
-      '管理数字同事调用许可',
-      '<p class="wb-dialog-lead">选择允许在<strong>本人发起的任务</strong>中调用「' + E(item.title) + '」的数字同事。开启调用许可不会将该记忆公开给其他成员。</p>' +
-      '<form id="gm2-agents-form" data-gm2-form="agents">' +
+      '管理智能体调用权限',
+      '<p class="wb-dialog-lead">选择允许调用「' + E(item.title) + '」的智能体。调整许可不会扩大该记忆的原始可见层级。</p>' +
+      '<form class="wb-form" id="gm2-agents-form" data-gm2-form="agents">' +
         '<input type="hidden" name="id" value="' + E(item.id) + '">' +
-        ALL_AGENTS.map(function (ag) {
-          var checked = current.indexOf(ag) >= 0;
-          return '<label class="wb-check-label"><input type="checkbox" name="agents" value="' + E(ag) + '"' + (checked ? ' checked' : '') + '> <span>' + E(ag) + '</span></label>';
-        }).join('') +
+        '<div class="gm2-check-list">' +
+          agentOptions.map(function (opt) {
+            var checked = currentIds.indexOf(opt.id) >= 0;
+            return (
+              '<label class="wb-check-label">' +
+                '<input type="checkbox" name="agent" value="' + E(opt.id) + '"' + (checked ? ' checked' : '') + '>' +
+                '<span>' + E(opt.name) + '</span>' +
+              '</label>'
+            );
+          }).join('') +
+        '</div>' +
       '</form>',
-      UI.button('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="gm2-agents-form">保存许可</button>'
+      UI.button('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="gm2-agents-form">保存权限</button>'
     );
   }
 
   function openShareDialog(item) {
-    var candidates = buildScopeMemories('personal').filter(function (m) { return m.status === 'confirmed'; });
-    var chosen = item || candidates[0];
-    if (!chosen) {
-      D.toast('暂无已确认的个人记忆可供分享');
-      return;
-    }
+    if (!item) return;
     UI.open(
-      '授权分享记忆',
-      '<form id="gm2-share-form" data-gm2-form="share">' +
-        (item
-          ? ('<input type="hidden" name="memoryId" value="' + E(item.id) + '"><div class="wb-share-preview"><span>' + E(item.kind) + '</span><h3>' + E(item.title) + '</h3><p>' + E(item.content) + '</p></div>')
-          : ('<label class="wb-form-label">选择已确认的个人记忆<select class="field" name="memoryId">' +
-              candidates.slice(0, 12).map(function (c) { return '<option value="' + E(c.id) + '">' + E(c.title) + '</option>'; }).join('') +
-            '</select></label>')) +
-        '<label class="wb-form-label">授权共享范围<select class="field" name="targetScope"><option value="department">人事行政部（部门成员可见）</option><option value="enterprise">企业共享（全员受控引用）</option></select></label>' +
+      '分享到公司与部门',
+      '<form class="wb-form" id="gm2-share-form" data-gm2-form="share">' +
+        '<input type="hidden" name="id" value="' + E(item.id) + '">' +
+        '<div class="wb-share-preview"><span>将授权共享的记忆</span><h3>' + E(item.title) + '</h3><p>' + E(item.content) + '</p></div>' +
+        '<label class="wb-form-label">目标共享范围<select class="field" name="targetScope"><option value="department">人事行政部（部门成员可见）</option><option value="enterprise">全企业共享（受控引用）</option></select></label>' +
         '<label class="wb-check-label"><input type="checkbox" name="confirm" required> <span>我确认已去除敏感个人信息，允许所选范围在协作中引用</span></label>' +
-        '<p class="wb-dialog-note">授权后可随时在「共享与授权」中撤回；撤回会立即阻止后续使用，历史记录仍真实保留</p>' +
       '</form>',
       UI.button('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="gm2-share-form">确认授权</button>'
     );
@@ -1123,14 +1373,15 @@
     var wikiRef = getWikiRefForMemory(item);
     var evolutionImpactMap = {
       'gm-3': { agent: '招聘助理', proposal: 'v1.2 → v1.3 进化提案（简历未写明经历统一标待核实）', trait: '结果核对与边界 · 保留结果出处' },
-      'gm-8': { agent: '招聘助理', proposal: 'v1.2 → v1.3 进化提案（候选人近三年完整项目闭环加权）', trait: '工作背景与重点 · 招聘初筛重点' },
-      'gm-2': { agent: '会议秘书', proposal: 'v1.1 → v1.2 进化提案（纪要行动项缺失负责人自动挂起追问）', trait: '工作背景与重点 · 会议行动项规范' },
-      'gm-7': { agent: '商城售后助手', proposal: 'v1.1 → v1.2 进化提案（公开参数直引 + 内部底线物理脱敏）', trait: '结果核对与边界 · 两段式权限边界' }
+      'gm-7': { agent: '招聘助理', proposal: 'v1.2 → v1.3 进化提案（面试记录按项目经历、依据、待核实三栏结构化整理）', trait: '工作背景与重点 · 招聘面试记录规范' },
+      'gm-4': { agent: '会议秘书', proposal: 'v1.1 → v1.2 进化提案（纪要行动项缺失负责人自动挂起追问）', trait: '工作背景与重点 · 会议行动项规范' },
+      'gm-8': { agent: '商城售后助手', proposal: 'v1.1 → v1.2 进化提案（公开参数直引 + 内部底线敏感字段脱敏）', trait: '结果核对与边界 · 两段式权限边界' }
     };
+    var forgetAgentLabels = formatAllowedAgentLabels(item.allowedAgents);
     var impact = evolutionImpactMap[item.id] || {
-      agent: (item.allowedAgents && item.allowedAgents[0]) || '数字同事',
-      proposal: '近期进化日报中的规则微调提案（引用此记忆作为习惯依据）',
-      trait: '个人协作画像 · ' + (item.kind || '沟通偏好')
+      agent: forgetAgentLabels[0] || '智能体',
+      proposal: '近期进化日报中的规则微调提案（引用此记忆作为依据）',
+      trait: layerBadgeLabel(item.layer) + ' · ' + (item.kind || '记忆条目')
     };
     UI.open(
       '遗忘这条记忆（含影响预览）',
@@ -1138,360 +1389,396 @@
       '<div class="km-impact-box">' +
         '<strong>遗忘影响评估（Impact Preview）</strong>' +
         '<ul class="km-impact-list">' +
-          '<li><strong>受影响的数字同事进化提案：</strong>' + E(impact.agent) + ' · ' + E(impact.proposal) + '（<a href="agents.html?tab=report" style="color:#b45309;text-decoration:underline">查看进化日报 ↗</a>）</li>' +
-          '<li><strong>受影响的协作画像维度：</strong>' + E(impact.trait) + '（将从画像依据链中移除）</li>' +
-          (wikiRef ? '<li><strong>两跳资料库关联解除：</strong>不再通过此记忆自动指向《' + E(wikiRef.docTitle) + '》，但不会删除企业资料库中的原始文档</li>' : '<li><strong>历史成果保留：</strong>不会删除知识中心原始文档或已归档的历史业务交付物</li>') +
+          '<li><strong>受影响的智能体进化提案：</strong>' + E(impact.agent) + ' · ' + E(impact.proposal) + '（<a href="workbench.html?tab=report" style="color:#b45309;text-decoration:underline">查看进化日报 ↗</a>）</li>' +
+          '<li><strong>受影响的记忆层级：</strong>' + E(impact.trait) + '</li>' +
+          (wikiRef ? '<li><strong>资料库关联解除：</strong>不再通过此记忆指向《' + E(wikiRef.docTitle) + '》，不会删除企业资料库原文档</li>' : '<li><strong>历史成果保留：</strong>不会删除知识中心原始文档或已归档交付物</li>') +
         '</ul>' +
-      '</div>' +
-      '<div class="wb-review-box" style="margin-top:10px"><ul>' +
-        '<li>立即停止所有数字同事（' + E((item.allowedAgents || ['Super Bear']).join('、')) + '）在后续任务中召回该记忆</li>' +
-        '<li>本次遗忘操作会记入「使用记录 · 修正」审计日志</li>' +
-      '</ul></div>',
-      UI.button('取消', 'close-dialog') + '<button type="button" class="btn wb-primary" data-gm2-action="confirm-forget" data-id="' + E(item.id) + '">确认遗忘并解除引用</button>'
+      '</div>',
+      UI.button('取消', 'close-dialog') + '<button type="button" class="btn gm2-danger-action" data-gm2-action="confirm-forget" data-id="' + E(item.id) + '">确认遗忘并解除引用</button>'
     );
   }
 
   function openSourceModal(item) {
     if (!item) return;
+    var wb = window.DSH_WORKBENCH || WB;
+    var doc = item.doc && wb && wb.documents && wb.documents[item.doc];
     var wikiRef = getWikiRefForMemory(item);
-    var doc = item.doc && WB && WB.documents && WB.documents[item.doc] ? WB.documents[item.doc] : null;
-    if (doc && wikiRef) {
-      var jumpHref = 'knowledge.html?library=' + encodeURIComponent(wikiRef.library) + '&doc=' + encodeURIComponent(wikiRef.docTitle);
+    var wikiHref = wikiRef ? ('knowledge.html?library=' + encodeURIComponent(wikiRef.library) + '&doc=' + encodeURIComponent(wikiRef.docTitle)) : '';
+    if (doc) {
       UI.open(
-        '两跳引用原文 · ' + wikiRef.docTitle,
+        doc.title,
         '<div class="wb-source-meta">' +
-          UI.tag('企业资料库文档') +
-          '<span>' + E(doc.date) + '</span>' +
-          '<span>' + I('shield-outline', 13) + E(wikiRef.library + ' · ' + wikiRef.permLabel) + '</span>' +
+          '<span>来源文档</span><span>更新于 ' + E(doc.date) + '</span><span>' + E(doc.scope) + '</span>' +
+          (wikiRef ? '<span class="km-perm-pill is-restricted">' + E(wikiRef.permLabel) + '</span>' : '') +
         '</div>' +
-        '<article class="wb-document">' + doc.paragraphs.map(function (p) { return '<p>' + E(p) + '</p>'; }).join('') + '</article>' +
-        '<p class="wb-note">两跳引用机制：数字同事先命中长期记忆「' + E(item.title) + '」，再调取企业资料库中的上述受控条款。</p>',
-        UI.button('关闭', 'close-dialog') + '<a class="btn wb-primary" href="' + E(jumpHref) + '">在企业资料库中打开完整文档 ↗</a>'
+        '<div class="wb-doc-body">' + doc.paragraphs.map(function (p) { return '<p>' + E(p) + '</p>'; }).join('') + '</div>' +
+        '<p class="wb-dialog-note">关联引用机制：智能体先命中企业记忆「' + E(item.title) + '」，再按权限策略关联调取企业资料库完整条款。</p>',
+        UI.button('关闭', 'close-dialog') +
+        (wikiHref ? '<a class="btn wb-primary" href="' + E(wikiHref) + '">在企业资料库中打开完整文档 ↗</a>' : ''),
+        true
       );
-      return;
+    } else {
+      UI.open(
+        '原始依据 · ' + item.source,
+        '<div class="wb-source-meta"><span>原始出处</span><span>' + E(item.sourceTime || item.dateLabel) + '</span><span>' + E(layerBadgeLabel(item.layer)) + '</span></div>' +
+        '<div class="wb-doc-body"><p>原文摘录：“' + E(item.quote || item.content) + '”</p><p>归纳内容：' + E(item.content) + '</p></div>' +
+        '<p class="wb-dialog-note">企业记忆仅保存背景摘要与出处索引，不会泄露未授权的原始私聊内容。</p>',
+        UI.button('关闭', 'close-dialog')
+      );
     }
-    UI.open(
-      '原始依据 · ' + item.source,
-      '<div class="wb-source-meta">' +
-        UI.tag(item.source.indexOf('L0') >= 0 ? 'L0 原始沉淀出处' : '会话出处') +
-        '<span>' + E(item.sourceTime || item.dateLabel) + '</span>' +
-        '<span>' + I('shield-outline', 13) + '仅自己可见</span>' +
-      '</div>' +
-      '<article class="wb-document"><p>“' + E(item.quote || item.content) + '”</p></article>' +
-      '<p class="wb-note">长期记忆仅保存背景摘要与出处索引，原始记录保存在 L0 统一沉淀层或对应工作区会话中</p>',
-      UI.button('关闭', 'close-dialog') + (item.source.indexOf('L0') >= 0 ? '<a class="btn wb-primary" href="connectors.html">前往 L0 原始沉淀查看原件 ↗</a>' : '')
-    );
   }
 
   var boundGlobalEvents = false;
-
   function bindEvents() {
     if (boundGlobalEvents) return;
     boundGlobalEvents = true;
 
-    document.addEventListener('click', function (event) {
-      if (rowPopup && !rowPopup.contains(event.target) && (!rowTrigger || !rowTrigger.contains(event.target))) {
-        closeRowPopup();
+    document.addEventListener('click', function (ev) {
+      if (openMenuNode && !openMenuNode.contains(ev.target) && !ev.target.closest('[data-gm2-action="row-more"]')) {
+        closeRowMenu();
       }
-      var el = event.target.closest('[data-gm2-action]');
+      var el = ev.target.closest('[data-gm2-action]');
       if (!el) return;
       var action = el.dataset.gm2Action;
-
-      // Prevent outer row selection when clicking nested buttons
-      if (action !== 'select-row') event.stopPropagation();
-      event.preventDefault();
-
       var id = el.dataset.id;
-      var item = id ? findItemById(id) : null;
 
       if (action === 'switch-view') {
-        uiState.view = el.dataset.view || 'library';
+        var nextView = el.dataset.view || 'panorama';
+        uiState.view = nextView;
+        if (LAYER_META[nextView]) uiState.focusCluster = nextView;
+        uiState.statusFilter = nextView === 'review' ? 'review' : 'all';
+        uiState.branchFilter = '';
+        uiState.search = '';
+        uiState.page = 1;
+        uiState.detailOpen = true;
         rerender();
-      } else if (action === 'status-filter') {
-        uiState.statusFilter = el.dataset.filter || 'all';
+      } else if (action === 'toggle-review') {
+        if (uiState.view === 'review') {
+          uiState.view = 'panorama';
+          uiState.statusFilter = 'all';
+        } else {
+          uiState.view = 'review';
+          uiState.statusFilter = 'review';
+          uiState.branchFilter = '';
+          uiState.search = '';
+          uiState.page = 1;
+          uiState.detailOpen = true;
+        }
+        rerender();
+      } else if (action === 'graph-focus') {
+        var cluster = el.dataset.cluster;
+        if (LAYER_META[cluster]) {
+          uiState.focusCluster = cluster;
+          rerender();
+        }
+      } else if (action === 'graph-zoom') {
+        var dir = el.dataset.dir;
+        if (dir === 'in') uiState.graphZoom = Math.min(1.2, Number(((uiState.graphZoom || 1) + 0.1).toFixed(2)));
+        else if (dir === 'out') uiState.graphZoom = Math.max(0.85, Number(((uiState.graphZoom || 1) - 0.1).toFixed(2)));
+        else uiState.graphZoom = 1;
+        rerender();
+      } else if (action === 'open-branch') {
+        var bView = el.dataset.view || 'org';
+        var bVal = el.dataset.branch || '';
+        uiState.view = LAYER_META[bView] ? bView : 'org';
+        uiState.focusCluster = uiState.view;
+        uiState.branchFilter = bVal;
+        uiState.statusFilter = 'all';
+        uiState.search = '';
+        uiState.page = 1;
+        uiState.detailOpen = true;
+        rerender();
+      } else if (action === 'set-branch') {
+        uiState.branchFilter = el.dataset.branch || '';
         uiState.page = 1;
         rerender();
-      } else if (action === 'reset-filters') {
+      } else if (action === 'open-item') {
+        var targetItem = findItemById(id);
+        var itemView = el.dataset.view || (targetItem && targetItem.layer) || 'personal';
+        uiState.view = LAYER_META[itemView] ? itemView : 'personal';
+        uiState.focusCluster = uiState.view;
+        uiState.branchFilter = '';
+        uiState.statusFilter = 'all';
         uiState.search = '';
+        uiState.selectedId = id || '';
+        uiState.detailOpen = true;
+        renderPage._focusHydratedId = id || null;
+        rerender();
+      } else if (action === 'clear-search') {
+        uiState.search = '';
+        uiState.page = 1;
+        var searchEl = document.querySelector('[data-gm2-search]');
+        if (searchEl) {
+          searchEl.value = '';
+          rerenderBody();
+          searchEl.focus({ preventScroll: true });
+        } else {
+          rerender('[data-gm2-search]');
+        }
+      } else if (action === 'reset-filters') {
+        uiState.view = 'panorama';
+        uiState.search = '';
+        uiState.branchFilter = '';
         uiState.kindFilter = '';
         uiState.statusFilter = 'all';
         uiState.page = 1;
-        rerender('[data-gm2-search]');
+        rerender();
       } else if (action === 'goto-page') {
-        uiState.page = Math.max(1, Number(el.dataset.page) || 1);
+        uiState.page = Number(el.dataset.page || 1);
         rerender();
       } else if (action === 'select-row') {
+        if (ev.target.closest('button')) return;
         uiState.selectedId = id;
         uiState.detailOpen = true;
         rerender();
-        if (window.innerWidth <= 960) {
-          var detail = document.querySelector('.gm2-detail-panel');
-          if (detail) detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
       } else if (action === 'close-detail') {
         uiState.detailOpen = false;
         rerender();
       } else if (action === 'open-source') {
-        openSourceModal(item);
+        ev.stopPropagation();
+        openSourceModal(findItemById(id));
       } else if (action === 'open-add') {
         openAddDialog();
       } else if (action === 'edit-item') {
-        closeRowPopup();
-        openEditDialog(item);
-      } else if (action === 'confirm-item' && item) {
-        updateItem(item.id, {
-          status: 'confirmed',
-          docChanged: false,
-          content: item.status === 'pending' ? item.quote.replace(/[。.]$/, '') : item.content,
-          scopeNote: '已确认启用 · 仅用于本人发起的任务'
-        });
-        appendLog('修正', item.id, item.title, '已核对并确认启用该记忆，允许授权数字同事后续调用');
-        D.toast('记忆已确认启用');
+        closeRowMenu();
+        openEditDialog(findItemById(id));
+      } else if (action === 'confirm-item') {
+        var cItem = findItemById(id);
+        if (!cItem) return;
+        if (!updateItem(
+          id,
+          { paused: false, status: 'confirmed', docChanged: false, scopeNote: cItem.layer === 'personal' ? '仅用于本人发起的任务' : '已确认 · 按权限受控调用' },
+          { kind: '确认', memoryId: id, memoryTitle: cItem.title, detail: '已确认启用该条企业记忆' }
+        )) return;
+        D.toast('已确认启用「' + cItem.title + '」');
         rerender();
-      } else if (action === 'resolve-conflict' && item) {
+      } else if (action === 'resolve-conflict') {
+        var rItem = findItemById(id);
         var mode = el.dataset.mode;
-        if (mode === 'defer') {
-          D.toast('已暂缓处理，核对前该记忆不会自动调用');
-          return;
+        if (!rItem) return;
+        if (mode === 'split') {
+          if (!updateItem(
+            id,
+            { paused: false, status: 'confirmed', title: '例会用简版周报，月度复盘附明细表', content: '周会汇报采用 3 条核心结论简版；月度经营复盘附完整指标明细表', conflicts: null, scopeNote: '已按场景拆分启用' },
+            { kind: '修正', memoryId: id, memoryTitle: '例会用简版周报，月度复盘附明细表', detail: '已分场景保留两条规则' }
+          )) return;
+          D.toast('已按场景分别保留');
+        } else if (mode === 'concise') {
+          if (!updateItem(
+            id,
+            { paused: false, status: 'confirmed', title: '周报统一采用简版三点结论', content: '周报控制在 3 条核心进展与风险，不贴原始长表', conflicts: null, scopeNote: '已统一采用简版规则' },
+            { kind: '修正', memoryId: id, memoryTitle: '周报统一采用简版三点结论', detail: '已统一采用简版周报规则' }
+          )) return;
+          D.toast('已统一采用简版规则');
+        } else {
+          var prevDeferStatus = (rItem.status && rItem.status !== 'paused') ? rItem.status : (rItem.pausedPrevStatus || 'conflict');
+          if (!updateItem(
+            id,
+            { paused: true, status: 'paused', pausedPrevStatus: prevDeferStatus },
+            { kind: '修正', memoryId: id, memoryTitle: rItem.title, detail: '暂缓冲突处理并暂停调用' }
+          )) return;
+          D.toast('已暂缓处理，调用前保持暂停');
         }
-        var nextContent = mode === 'split'
-          ? '内部例会周报控制在 3 条核心进展与风险；月度经营复盘附完整指标表与项目明细'
-          : '周报统一采用简版，控制在 3 条核心进展与风险，不贴原始长表';
-        updateItem(item.id, {
-          status: 'confirmed',
-          content: nextContent,
-          project: mode === 'split' ? '分场景（内部周会 / 经营复盘）' : '跨工作区',
-          scopeNote: mode === 'split' ? '按会议类型自动匹配对应规则' : '仅用于本人发起的任务'
-        });
-        appendLog('修正', item.id, item.title, mode === 'split' ? '合并冲突表述为分场景规则并启用' : '统一采用最新简版表述并启用');
-        D.toast('已更新适用规则并恢复调用');
         rerender();
       } else if (action === 'manage-agents') {
-        closeRowPopup();
-        openManageAgentsDialog(item);
-      } else if (action === 'toggle-pause' && item) {
-        closeRowPopup();
-        var nextStatus = item.status === 'paused' ? 'confirmed' : 'paused';
-        updateItem(item.id, { status: nextStatus });
-        appendLog('修正', item.id, item.title, nextStatus === 'paused' ? '暂停该记忆的自动调用' : '恢复该记忆的自动调用');
-        D.toast(nextStatus === 'paused' ? '已暂停使用该记忆' : '已恢复使用该记忆');
+        closeRowMenu();
+        openAgentsDialog(findItemById(id));
+      } else if (action === 'toggle-pause') {
+        closeRowMenu();
+        var pItem = findItemById(id);
+        if (!pItem) return;
+        var nextPaused = !isItemPaused(pItem);
+        var pausePatch = nextPaused
+          ? { paused: true, status: 'paused', pausedPrevStatus: (pItem.status && pItem.status !== 'paused') ? pItem.status : (pItem.pausedPrevStatus || 'confirmed') }
+          : { paused: false, status: pItem.pausedPrevStatus || 'confirmed' };
+        if (!updateItem(
+          id,
+          pausePatch,
+          { kind: '修正', memoryId: id, memoryTitle: pItem.title, detail: nextPaused ? '暂停智能体调用该条记忆' : '恢复智能体调用该条记忆' }
+        )) return;
+        D.toast(nextPaused ? '已暂停使用该条记忆' : '已恢复使用该条记忆');
         rerender();
-      } else if (action === 'row-more' || action === 'detail-more') {
-        openRowMenu(el, item);
-      } else if (action === 'share-item' || action === 'open-share-picker') {
-        closeRowPopup();
-        openShareDialog(item);
+      } else if (action === 'row-more') {
+        ev.stopPropagation();
+        openRowMenu(el, id);
+      } else if (action === 'share-item') {
+        closeRowMenu();
+        openShareDialog(findItemById(id));
       } else if (action === 'forget-item') {
-        closeRowPopup();
-        openForgetDialog(item);
-      } else if (action === 'confirm-forget' && item) {
-        if (store.forgotten.indexOf(item.id) < 0) store.forgotten.push(item.id);
-        appendLog('修正', item.id, item.title, '已遗忘该记忆并停止后续召回，关联画像已同步更新');
+        closeRowMenu();
+        openForgetDialog(findItemById(id));
+      } else if (action === 'confirm-forget') {
+        var fItem = findItemById(id);
+        if (!fItem) return;
+        if (!commitStore(
+          function (s) {
+            if (s.forgotten.indexOf(id) < 0) s.forgotten.push(id);
+          },
+          { kind: '遗忘', memoryId: id, memoryTitle: fItem.title, detail: '已遗忘该条企业记忆并停止全部智能体调用' }
+        )) return;
         UI.close();
-        D.toast('已遗忘该记忆，后续不再召回');
+        D.toast('已遗忘该条记忆');
         rerender();
-      } else if (action === 'view-item-usage' && item) {
-        uiState.view = 'usage';
-        uiState.usageFilter = '全部';
-        uiState.usageMemoryFilter = item.id;
-        rerender();
-      } else if (action === 'usage-filter') {
-        uiState.usageFilter = el.dataset.filter || '全部';
-        rerender();
-      } else if (action === 'clear-usage-mem') {
-        uiState.usageMemoryFilter = '';
-        rerender();
-      } else if (action === 'jump-memory') {
-        uiState.scope = 'personal';
-        uiState.view = 'library';
+      }
+    });
+
+    document.addEventListener('dblclick', function (ev) {
+      var clusterBtn = ev.target.closest('[data-gm2-action="graph-focus"]');
+      if (!clusterBtn) return;
+      var cluster = clusterBtn.dataset.cluster;
+      if (LAYER_META[cluster]) {
+        uiState.view = cluster;
+        uiState.focusCluster = cluster;
+        uiState.branchFilter = '';
         uiState.statusFilter = 'all';
-        uiState.search = '';
-        uiState.kindFilter = '';
         uiState.page = 1;
-        uiState.selectedId = id;
         uiState.detailOpen = true;
         rerender();
-      } else if (action === 'toggle-profile') {
-        var trait = SEED_PROFILE.filter(function (p) { return p.id === id; })[0];
-        if (!trait) return;
-        var curActive = (store.profileOverrides[id] ? store.profileOverrides[id].active : trait.active) !== false;
-        store.profileOverrides[id] = Object.assign({}, store.profileOverrides[id] || {}, { active: !curActive });
-        appendLog('修正', '', trait.title, !curActive ? '重新启用该条协作画像' : '停用该条协作画像');
-        D.toast(!curActive ? '画像条目已启用' : '画像条目已停用');
-        rerender();
-      } else if (action === 'edit-profile') {
-        var tItem = SEED_PROFILE.filter(function (p) { return p.id === id; })[0];
-        if (!tItem) return;
-        var merged = Object.assign({}, tItem, store.profileOverrides[id] || {});
-        UI.open(
-          '纠正画像描述',
-          '<form id="gm2-profile-form" data-gm2-form="profile">' +
-            '<input type="hidden" name="id" value="' + E(merged.id) + '">' +
-            '<label class="wb-form-label">画像归纳<input class="field" name="title" value="' + E(merged.title) + '" required maxlength="90"></label>' +
-            '<label class="wb-form-label">补充说明<textarea class="field" name="detail" rows="3" required maxlength="240">' + E(merged.detail) + '</textarea></label>' +
-          '</form>',
-          UI.button('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="gm2-profile-form">保存纠正</button>'
-        );
-      } else if (action === 'toggle-global-agent') {
-        var ag = el.dataset.agent;
-        var nextAllow = store.agentGlobalAllow[ag] === false;
-        store.agentGlobalAllow[ag] = nextAllow;
-        appendLog('授权', '', ag + ' 调用许可', nextAllow ? ('允许「' + ag + '」在本人发起的任务中调用已授权私有记忆') : ('暂停「' + ag + '」调用私有记忆'));
-        D.toast(nextAllow ? ('已开启 ' + ag + ' 调用许可') : ('已暂停 ' + ag + ' 调用许可'));
-        rerender();
-      } else if (action === 'revoke-share' || action === 'restore-share') {
-        var rec = (store.sharedRecords || []).filter(function (r) { return r.id === id; })[0];
-        if (!rec) return;
-        rec.revoked = action === 'revoke-share';
-        appendLog('授权', rec.memoryId, rec.title, rec.revoked ? ('已撤回向「' + rec.targetLabel + '」的共享授权，停止后续调用') : ('重新开启向「' + rec.targetLabel + '」的共享授权'));
-        D.toast(rec.revoked ? '已撤回共享，历史使用记录继续保留' : '已重新开启共享授权');
-        rerender();
       }
     });
 
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && rowPopup) closeRowPopup();
-      if ((event.key === 'Enter' || event.key === ' ') && event.target && event.target.matches('.gm2-row[data-gm2-action="select-row"]')) {
-        event.preventDefault();
-        uiState.selectedId = event.target.dataset.id;
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && openMenuNode) closeRowMenu();
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('gm2-row')) {
+        ev.preventDefault();
+        uiState.selectedId = ev.target.dataset.id;
         uiState.detailOpen = true;
-        rerender('.gm2-row[data-id="' + CSS.escape(uiState.selectedId) + '"]');
+        rerender();
       }
     });
 
-    document.addEventListener('input', function (event) {
-      if (event.target && event.target.hasAttribute('data-gm2-search')) {
-        uiState.search = event.target.value;
+    var isComposingSearch = false;
+    document.addEventListener('compositionstart', function (ev) {
+      if (ev.target && ev.target.matches && ev.target.matches('[data-gm2-search]')) {
+        isComposingSearch = true;
+      }
+    });
+    document.addEventListener('compositionend', function (ev) {
+      if (ev.target && ev.target.matches && ev.target.matches('[data-gm2-search]')) {
+        isComposingSearch = false;
+        uiState.search = ev.target.value;
         uiState.page = 1;
-        var pos = event.target.selectionStart;
-        rerender('[data-gm2-search]');
-        var nextInput = document.querySelector('[data-gm2-search]');
-        if (nextInput && typeof pos === 'number') nextInput.setSelectionRange(pos, pos);
+        rerenderBody();
+      }
+    });
+    document.addEventListener('input', function (ev) {
+      if (ev.target.matches('[data-gm2-search]')) {
+        if (isComposingSearch || ev.isComposing) return;
+        uiState.search = ev.target.value;
+        uiState.page = 1;
+        rerenderBody();
       }
     });
 
-    document.addEventListener('change', function (event) {
-      var t = event.target;
-      if (!t) return;
-      if (t.hasAttribute('data-gm2-scope')) {
-        uiState.scope = t.value;
-        uiState.page = 1;
-        uiState.selectedId = '';
-        rerender('[data-gm2-scope]');
-      } else if (t.hasAttribute('data-gm2-kind')) {
-        uiState.kindFilter = t.value;
-        uiState.page = 1;
-        rerender('[data-gm2-kind]');
-      } else if (t.hasAttribute('data-gm2-sort')) {
-        uiState.sort = t.value;
-        uiState.page = 1;
-        rerender('[data-gm2-sort]');
+    document.addEventListener('change', function (ev) {
+      if (ev.target.matches('[data-gm2-sort]')) {
+        uiState.sort = ev.target.value;
+        rerender();
       }
     });
 
-    document.addEventListener('submit', function (event) {
-      var form = event.target;
-      if (!form || !form.dataset || !form.dataset.gm2Form) return;
-      event.preventDefault();
+    document.addEventListener('submit', function (ev) {
+      var form = ev.target.closest('[data-gm2-form]');
+      if (!form) return;
+      ev.preventDefault();
       var kind = form.dataset.gm2Form;
       var fd = new FormData(form);
-
       if (kind === 'add') {
         var title = String(fd.get('title') || '').trim();
         var content = String(fd.get('content') || '').trim();
-        var memScope = String(fd.get('scope') || 'personal');
-        var memKind = String(fd.get('kind') || '沟通偏好');
-        var project = String(fd.get('project') || '跨工作区').trim() || '跨工作区';
+        var layer = normalizeItemLayer(String(fd.get('layer') || 'personal'));
         if (!title || !content) return;
-        var newId = 'gm-local-' + Date.now();
-        store.added.unshift({
-          id: newId,
-          scope: memScope,
-          kind: memKind,
+        var projectVal = String(fd.get('project') || '').trim() || (layer === 'project' ? 'Q4 产品招聘' : layer === 'org' ? '制度与红线' : '汇报习惯');
+        var newItem = {
+          id: 'gm-custom-' + Date.now(),
+          layer: layer,
+          scope: layer,
+          kind: String(fd.get('kind') || '项目约定'),
           status: 'confirmed',
           title: title,
           content: content,
           quote: content,
-          source: '手动记录',
+          source: '手动录入',
           sourceTime: '刚刚',
           dateLabel: '刚刚',
           hits: 0,
-          project: project,
-          scopeNote: memScope === 'personal' ? '仅用于本人发起的任务' : (memScope === 'department' ? '人事行政部可见' : '企业授权共享'),
+          project: projectVal,
+          scopeNote: layer === 'personal' ? '仅用于本人发起的任务' : layer === 'project' ? ('仅在「' + projectVal + '」项目中生效') : '组织受控共享',
           allowedAgents: ['Super Bear', '文档助手'],
           lastUsed: null
-        });
-        appendLog('新增', newId, title, '手动添加至「' + (memScope === 'personal' ? '个人' : memScope === 'department' ? '部门' : '企业') + '」范围，适用场景：' + project);
-        uiState.scope = memScope;
-        uiState.view = 'library';
-        uiState.page = 1;
-        uiState.selectedId = newId;
+        };
+        if (!commitStore(
+          function (s) { s.added.unshift(newItem); },
+          { kind: '新增', memoryId: newItem.id, memoryTitle: newItem.title, detail: '手动录入至' + layerBadgeLabel(layer) }
+        )) return;
+        uiState.view = layer;
+        uiState.focusCluster = layer;
+        uiState.branchFilter = '';
+        uiState.search = '';
+        uiState.statusFilter = 'all';
+        uiState.selectedId = newItem.id;
         uiState.detailOpen = true;
+        uiState.page = 1;
         UI.close();
-        D.toast('已保存新记忆');
+        D.toast('已保存至' + layerBadgeLabel(layer));
         rerender();
       } else if (kind === 'edit') {
         var editId = String(fd.get('id') || '');
         var editTitle = String(fd.get('title') || '').trim();
         var editContent = String(fd.get('content') || '').trim();
-        var editKind = String(fd.get('kind') || '沟通偏好');
-        var editProject = String(fd.get('project') || '跨工作区').trim() || '跨工作区';
+        var editProject = String(fd.get('project') || '').trim();
         if (!editId || !editTitle || !editContent) return;
-        updateItem(editId, {
-          title: editTitle,
-          content: editContent,
-          kind: editKind,
-          project: editProject,
-          status: 'confirmed',
-          docChanged: false
-        });
-        appendLog('修正', editId, editTitle, '更新了记忆摘要与适用范围（' + editProject + '）');
+        if (!updateItem(
+          editId,
+          { paused: false, title: editTitle, content: editContent, project: editProject || undefined, status: 'confirmed', conflicts: null, docChanged: false },
+          { kind: '修正', memoryId: editId, memoryTitle: editTitle, detail: '手动编辑并更新了记忆内容' }
+        )) return;
         UI.close();
-        D.toast('记忆修改已保存');
+        D.toast('已更新记忆内容');
         rerender();
       } else if (kind === 'agents') {
         var agId = String(fd.get('id') || '');
-        var target = findItemById(agId);
-        var chosen = fd.getAll('agents').map(String);
-        if (!chosen.length) chosen = ['Super Bear'];
-        updateItem(agId, { allowedAgents: chosen });
-        appendLog('授权', agId, target ? target.title : '记忆条目', '更新允许调用的数字同事：' + chosen.join('、'));
+        var checkedAgents = normalizeAllowedAgentIds(fd.getAll('agent')) || [];
+        var agItem = findItemById(agId);
+        if (!agItem) return;
+        var checkedLabels = formatAllowedAgentLabels(checkedAgents);
+        if (!updateItem(
+          agId,
+          { allowedAgents: checkedAgents },
+          { kind: '授权', memoryId: agId, memoryTitle: agItem.title, detail: '已更新调用智能体：' + (checkedLabels.length ? checkedLabels.join('、') : '已全部暂停') }
+        )) return;
         UI.close();
-        D.toast('调用许可已更新');
+        D.toast('已更新智能体调用权限');
         rerender();
       } else if (kind === 'share') {
-        var shareMemId = String(fd.get('memoryId') || '');
+        var sId = String(fd.get('id') || '');
         var targetScope = String(fd.get('targetScope') || 'department');
-        var srcItem = findItemById(shareMemId);
-        if (!srcItem) return;
-        var targetLabel = targetScope === 'department' ? '人事行政部' : '企业共享';
-        store.sharedRecords.unshift({
+        var sItem = findItemById(sId);
+        if (!sItem) return;
+        var targetLabel = targetScope === 'enterprise' ? '全企业共享' : '人事行政部';
+        var rec = {
           id: 'share-' + Date.now(),
-          memoryId: srcItem.id,
-          title: srcItem.title,
-          kind: srcItem.kind,
+          memoryId: sItem.id,
+          title: sItem.title,
+          kind: targetScope === 'enterprise' ? '企业制度' : '部门规范',
           targetScope: targetScope,
           targetLabel: targetLabel,
           sharedAt: '刚刚',
           revoked: false
-        });
-        appendLog('授权', srcItem.id, srcItem.title, '明确授权分享至「' + targetLabel + '」，原个人记忆仍保留');
+        };
+        if (!commitStore(
+          function (s) { s.sharedRecords.unshift(rec); },
+          { kind: '授权', memoryId: sItem.id, memoryTitle: sItem.title, detail: '授权共享至' + targetLabel }
+        )) return;
         UI.close();
-        D.toast('已授权分享至' + targetLabel);
+        D.toast('已授权共享至' + targetLabel);
         rerender();
-      } else if (kind === 'profile') {
-        var profId = String(fd.get('id') || '');
-        var profTitle = String(fd.get('title') || '').trim();
-        var profDetail = String(fd.get('detail') || '').trim();
-        if (!profId || !profTitle) return;
-        store.profileOverrides[profId] = Object.assign({}, store.profileOverrides[profId] || {}, {
-          title: profTitle,
-          detail: profDetail,
-          active: true
-        });
-        appendLog('修正', '', profTitle, '手动纠正了协作画像归纳');
-        UI.close();
-        D.toast('画像已更新');
+      }
+    });
+
+    window.addEventListener('storage', function (ev) {
+      if (!ev || !ev.key || ev.key.indexOf(STORAGE_KEY) >= 0) {
+        store = loadStore();
         rerender();
       }
     });
@@ -1500,15 +1787,13 @@
   bindEvents();
 
   window.DSH_PAGES = Object.assign(window.DSH_PAGES || {}, {
-    memory: { title: '长期记忆', render: function () { return renderPage('library'); } },
-    'memory-bear': { title: '长期记忆', render: function () { return renderPage('library'); } },
-    'memory-library': { title: '长期记忆 · 记忆库', render: function () { return renderPage('library'); } },
-    'memory-profile': { title: '长期记忆 · 画像与反思', render: function () { return renderPage('profile'); } }
+    memory: { title: '资料与记忆 · 企业记忆', render: function () { return renderPage('panorama'); } }
   });
 
   window.DSH_GLOBAL_MEMORY_V2 = {
     render: renderPage,
     rerender: rerender,
+    getCounts: getCounts,
     applyQuery: function (searchStr) {
       renderPage._customSearch = searchStr || '';
       renderPage._hydratedQuery = false;

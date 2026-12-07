@@ -7,15 +7,15 @@
 
   var D = window.DSH;
   if (!D) return;
-  var E = D.esc;
+  var E = D.esc, I = D.icon;
 
   var ALL_PLUGINS = [
     { id: 'plg-dingtalk', label: '钉钉官方连接器', desc: '收件箱与待确认卡' },
     { id: 'plg-wecom', label: '企业微信官方连接器', desc: '催办卡与工作台草稿' },
     { id: 'plg-badge', label: '拾音工牌录音转写插件', desc: '会议时间戳溯源' },
     { id: 'plg-web-search', label: '网页搜索与获取插件', desc: '外部公开信息核实' },
-    { id: 'plg-subagent', label: '子智能体并行拆解插件', desc: '批量材料并发处理' },
-    { id: 'plg-computer-use', label: 'Computer Use 桌面操作插件', desc: '表单辅助预填' },
+    { id: 'plg-subagent', label: '多任务并行协同能力', desc: '批量材料并发处理' },
+    { id: 'plg-computer-use', label: '桌面表单协同能力', desc: '表单辅助预填' },
     { id: 'plg-auto-review', label: '自动授权安全审查插件', desc: '保密与外发门禁' }
   ];
 
@@ -31,8 +31,8 @@
       permMode: 'restricted',
       permText: '部门受控 · 每条结论必附简历原文',
       triggers: ['随时上传初筛 + 工作日 10:00 汇总卡片', '仅在我主动召唤时单批初筛'],
-      kbs: ['人事招聘岗位 JD 与入职制度库', '关联我的长期记忆（Memory Note）', '行政休假差旅与例会督办制度库'],
-      defaultKbs: ['人事招聘岗位 JD 与入职制度库', '关联我的长期记忆（Memory Note）'],
+      kbs: ['人事招聘岗位 JD 与入职制度库', '关联我的长期记忆（记忆条目）', '行政休假差旅与例会督办制度库'],
+      defaultKbs: ['人事招聘岗位 JD 与入职制度库', '关联我的长期记忆（记忆条目）'],
       defaultPlugins: ['plg-dingtalk', 'plg-subagent', 'plg-auto-review'],
       sopRules: [
         '对照岗位说明书核心维度逐份解析简历，每项得分附上简历原文段落',
@@ -55,8 +55,8 @@
       permMode: 'public',
       permText: '参会范围可见 · 敏感议题自动剥离',
       triggers: ['会议归档后自动提炼 + 到期前 1 天早 10:00 拟催办草稿', '仅在我上传纪要时单次整理'],
-      kbs: ['行政休假差旅与例会督办制度库', '关联我的长期记忆（Memory Note）', '人事招聘岗位 JD 与入职制度库'],
-      defaultKbs: ['行政休假差旅与例会督办制度库', '关联我的长期记忆（Memory Note）'],
+      kbs: ['行政休假差旅与例会督办制度库', '关联我的长期记忆（记忆条目）', '人事招聘岗位 JD 与入职制度库'],
+      defaultKbs: ['行政休假差旅与例会督办制度库', '关联我的长期记忆（记忆条目）'],
       defaultPlugins: ['plg-badge', 'plg-wecom', 'plg-auto-review'],
       sopRules: [
         '严格区分「已拍板决议」「待办事项」与「待讨论议题」，附上录音时间点出处',
@@ -79,8 +79,8 @@
       permMode: 'internal',
       permText: '两段式保密：公开规格直引 · 内部底价严禁外露',
       triggers: ['新工单进入实时拟稿 + 每日 17:30 汇总高频客诉', '仅在客服主动粘贴买家问题时拟稿'],
-      kbs: ['商城商品规格与公开售后库', '商城客诉阶梯赔付内部底线库', '关联我的长期记忆（Memory Note）'],
-      defaultKbs: ['商城商品规格与公开售后库', '商城客诉阶梯赔付内部底线库', '关联我的长期记忆（Memory Note）'],
+      kbs: ['商城商品规格与公开售后库', '商城客诉阶梯赔付内部底线库', '关联我的长期记忆（记忆条目）'],
+      defaultKbs: ['商城商品规格与公开售后库', '商城客诉阶梯赔付内部底线库', '关联我的长期记忆（记忆条目）'],
       defaultPlugins: ['plg-wecom', 'plg-auto-review'],
       sopRules: [
         '买家问尺寸、承重、保修期：直接引用《商城商品规格与公开售后库》对应条款拟答',
@@ -231,11 +231,11 @@
               Object.keys(SCENARIOS).map(function (k) {
                 var item = SCENARIOS[k];
                 var picked = state.scenarioKey === k;
-                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="pick-scenario" data-key="' + E(k) + '">' + (picked ? '✓ ' : '') + E(item.label) + '</button>';
+                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="pick-scenario" data-key="' + E(k) + '">' + (picked ? I('check-outline', 14) : '') + E(item.label) + '</button>';
               }).join('') +
               state.customScenarios.map(function (cs) {
                 var picked = state.scenarioKey === cs.id;
-                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="pick-scenario" data-key="' + E(cs.id) + '">' + (picked ? '✓ ' : '') + E(cs.label) + '</button>';
+                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="pick-scenario" data-key="' + E(cs.id) + '">' + (picked ? I('check-outline', 14) : '') + E(cs.label) + '</button>';
               }).join('') +
               renderCustomTab('scenario', '自定义岗位…', '如：渠道对账与返利核算…') +
             '</div>' +
@@ -243,7 +243,7 @@
             '<div class="ab-lite-chips">' +
               spec.triggers.map(function (t, idx) {
                 var picked = state.triggerIdx === idx;
-                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="pick-trigger" data-idx="' + idx + '">' + (picked ? '✓ ' : '') + E(t) + '</button>';
+                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="pick-trigger" data-idx="' + idx + '">' + (picked ? I('check-outline', 14) : '') + E(t) + '</button>';
               }).join('') +
               renderCustomTab('trigger', '自定义触发…', '如：每周五 16:00 汇总…') +
             '</div>' +
@@ -257,7 +257,7 @@
             '<div class="ab-lite-chips">' +
               spec.kbs.map(function (kbName) {
                 var picked = state.selectedKbs.indexOf(kbName) >= 0;
-                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="toggle-kb" data-name="' + E(kbName) + '">' + (picked ? '✓ ' : '') + E(kbName) + '</button>';
+                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="toggle-kb" data-name="' + E(kbName) + '">' + (picked ? I('check-outline', 14) : '') + E(kbName) + '</button>';
               }).join('') +
               renderCustomTab('kb', '自定义知识源…', '如：华东销售报价规范库…') +
             '</div>' +
@@ -268,7 +268,7 @@
             '<div class="ab-lite-chips">' +
               allPluginList.map(function (plg) {
                 var picked = state.selectedPlugins.indexOf(plg.id) >= 0;
-                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="toggle-plugin" data-id="' + E(plg.id) + '" title="' + E(plg.desc || '') + '">' + (picked ? '✓ ' : '') + E(plg.label) + '</button>';
+                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="toggle-plugin" data-id="' + E(plg.id) + '" title="' + E(plg.desc || '') + '">' + (picked ? I('check-outline', 14) : '') + E(plg.label) + '</button>';
               }).join('') +
               renderCustomTab('plugin', '自定义插件…', '如：飞书多维表格连接器…') +
             '</div>' +
@@ -276,10 +276,10 @@
 
           '<div class="ab-lite-section">' +
             '<div class="ab-lite-head"><span class="ab-lite-title">4. 作业要求与异常把关边界</span></div>' +
-            '<div class="ab-lite-chips">' +
+            '<div class="ab-lite-rules" role="group" aria-label="作业规则">' +
               spec.sopRules.map(function (r, rIdx) {
                 var picked = state.selectedRules.indexOf(rIdx) >= 0;
-                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="toggle-rule" data-idx="' + rIdx + '">' + (picked ? '✓ ' : '') + E(r) + '</button>';
+                return '<button type="button" class="ab-lite-rule' + (picked ? ' is-picked' : '') + '" aria-pressed="' + picked + '" data-fde-action="toggle-rule" data-idx="' + rIdx + '"><span class="ab-lite-rule-check">' + I(picked ? 'check-outline' : 'plus-outline', 15) + '</span><span><small>规则 ' + (rIdx + 1) + '</small>' + E(r) + '</span>' + '</button>';
               }).join('') +
               renderCustomTab('rule', '自定义规则…', '如：超过100元退款必须找我…') +
             '</div>' +
@@ -288,25 +288,25 @@
           '<div class="ab-lite-section">' +
             '<div class="ab-lite-head">' +
               '<span class="ab-lite-title">5. 双样本试跑与上岗方式</span>' +
-              '<button type="button" class="btn" data-fde-action="run-trial">' + (state.trialDone ? '重新运行双样本试跑 ✓' : '运行全链路双样本试跑') + '</button>' +
             '</div>' +
             '<div class="ab-lite-chips">' +
-              '<button type="button" class="ab-lite-chip' + (state.onboardMode === 'supervised' ? ' is-picked' : '') + '" data-fde-action="pick-mode" data-mode="supervised">' + (state.onboardMode === 'supervised' ? '✓ ' : '') + '伴飞把关（推荐首周 · 草稿先推待我确认）</button>' +
-              '<button type="button" class="ab-lite-chip' + (state.onboardMode === 'shadow' ? ' is-picked' : '') + '" data-fde-action="pick-mode" data-mode="shadow">' + (state.onboardMode === 'shadow' ? '✓ ' : '') + '影子试运行（后台静默对比）</button>' +
+              '<button type="button" class="ab-lite-chip' + (state.onboardMode === 'supervised' ? ' is-picked' : '') + '" data-fde-action="pick-mode" data-mode="supervised">' + (state.onboardMode === 'supervised' ? I('check-outline', 14) : '') + '伴飞把关（推荐首周 · 草稿先推待我确认）</button>' +
+              '<button type="button" class="ab-lite-chip' + (state.onboardMode === 'shadow' ? ' is-picked' : '') + '" data-fde-action="pick-mode" data-mode="shadow">' + (state.onboardMode === 'shadow' ? I('check-outline', 14) : '') + '影子试运行（后台静默对比）</button>' +
               state.customModes.map(function (cm) {
                 var picked = state.onboardMode === cm.id;
-                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="pick-mode" data-mode="' + E(cm.id) + '">' + (picked ? '✓ ' : '') + E(cm.label) + '</button>';
+                return '<button type="button" class="ab-lite-chip' + (picked ? ' is-picked' : '') + '" data-fde-action="pick-mode" data-mode="' + E(cm.id) + '">' + (picked ? I('check-outline', 14) : '') + E(cm.label) + '</button>';
               }).join('') +
               renderCustomTab('mode', '自定义方式…', '如：工作时段伴飞、夜间静默汇总…') +
             '</div>' +
+            '<div class="ab-lite-trial-actions"><div><strong>验证两类业务样本</strong><p>核对常规交付与异常情况的处理结果，再确认上岗</p></div><button type="button" class="btn" data-fde-action="run-trial">' + (state.trialDone ? I('check-outline', 14) + '重新运行双样本试跑' : '运行全链路双样本试跑') + '</button></div>' +
             (state.trialDone
               ? '<div class="ab-lite-trial-cols">' +
                   '<div class="ab-lite-trial-col">' +
-                    '<div style="font-weight:500;color:#059669;margin-bottom:2px">✓ 常规标准样本通过</div>' +
+                    '<div style="font-weight:500;color:#059669;margin-bottom:2px">' + I('check-outline', 14) + '常规标准样本通过</div>' +
                     '<div>' + E(spec.normalSample) + '</div>' +
                   '</div>' +
                   '<div class="ab-lite-trial-col">' +
-                    '<div style="font-weight:500;color:#b45309;margin-bottom:2px">✓ 边界与权限拦截守住红线</div>' +
+                    '<div style="font-weight:500;color:#b45309;margin-bottom:2px">' + I('shield-outline', 14) + '异常与权限核验通过</div>' +
                     '<div>' + E(spec.edgeSample) + '</div>' +
                   '</div>' +
                 '</div>'
@@ -318,7 +318,7 @@
             '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
               (state.published ? '<a class="btn" href="agents.html">去「数字同事」查看 →</a>' : '') +
               '<button type="button" class="btn btn-primary" data-fde-action="publish-pack"' + (state.published ? ' disabled' : '') + '>' +
-                (state.published ? '已装配完成并上岗 ✓' : '确认装配并上岗') +
+                (state.published ? '已装配完成并上岗' : '确认装配并上岗') +
               '</button>' +
             '</div>' +
           '</div>' +

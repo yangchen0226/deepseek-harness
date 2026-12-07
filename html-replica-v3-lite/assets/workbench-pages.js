@@ -16,7 +16,7 @@
 
   function actionButton(label, action, id, primary) { return UI.button(label, action, id, primary); }
   function actionLink(label, action, id) { return UI.link(label, action, id); }
-  function agent(id) { return WB.agent(id) || { name: '未知执行体', scope: '—', icon: 'agent-preset-outline' }; }
+  function agent(id) { return WB.agent(id) || { name: '未知数字同事', scope: '—', icon: 'agent-preset-outline' }; }
   function statusText(status) { return { review: '待确认', running: '工作中', paused: '已暂停', idle: '待命', complete: '已完成' }[status] || status; }
   function statusBadge(status) { return '<span class="wb-status wb-status-' + status + '">' + UI.dot(status === 'paused' ? 'idle' : status) + statusText(status) + '</span>'; }
   function taskAction(task) {
@@ -64,10 +64,10 @@
     var activeCount = running.filter(function (task) { return task.status === 'running'; }).length;
     var deliveries = window.DSH_DASHBOARD && typeof window.DSH_DASHBOARD.deliveries === 'function' ? window.DSH_DASHBOARD.deliveries(scope) : WB.deliveries.filter(function (item) { return scopeIncludes(item.agent, scope); });
     var daily = WB.reportFor(WB.reports[0].date, scope);
-    return UI.stats([['待我确认', String(review.length), 'review'], ['正在执行', String(activeCount), 'running'], ['今日交付', String(daily.deliverables)], ['可用执行体', String(WB.agents.filter(function (item) { return scopeIncludes(item.id, scope); }).length)]]) + '<div class="wb-two-col wb-agents-grid"><div class="wb-main-stack">' +
+    return UI.stats([['待我确认', String(review.length), 'review'], ['正在执行', String(activeCount), 'running'], ['今日交付', String(daily.deliverables)], ['可用数字同事', String(WB.agents.filter(function (item) { return scopeIncludes(item.id, scope); }).length)]]) + '<div class="wb-two-col wb-agents-grid"><div class="wb-main-stack">' +
         panel('wb-decisions', UI.section('需要你确认', actionLink('查看全部', 'all-decisions'), review.length) + (review.length ? review.map(decisionRow).join('') : UI.empty('没有待确认事项', '新的任务结果会在这里等待你的决定')) ) +
         panel('wb-progress', UI.section('正在推进', actionLink('查看全部', 'all-progress')) + (running.length ? running.map(progressRow).join('') : UI.empty('当前没有运行中的任务', '从场景模板开始一个任务吧'))) +
-        '</div><aside class="wb-side-stack">' + panel('wb-agents-panel', UI.section('我的执行体', '<a class="wb-link" href="agents.html?tab=agents">全部' + I('right-up-outline', 13) + '</a>') + agentList(scope)) +
+        '</div><aside class="wb-side-stack">' + panel('wb-agents-panel', UI.section('我的数字同事', '<a class="wb-link" href="agents.html?tab=agents">全部' + I('right-up-outline', 13) + '</a>') + agentList(scope)) +
         (window.DSH_DASHBOARD ? window.DSH_DASHBOARD.overviewSuggestions(scope) : '') + '</aside></div>' +
         panel('wb-deliveries', UI.section('最近交付', actionLink('查看全部', 'all-deliveries')) + '<div class="wb-delivery-head"><span>任务</span><span>交付成果</span><span>交付时间</span><span>操作</span></div>' + deliveries.slice(0, 3).map(deliveryRow).join('') + '<div class="wb-panel-foot">最近 ' + Math.min(3, deliveries.length) + ' 项交付</div>') + templateStrip();
   }
@@ -79,7 +79,11 @@
         var badge = item[0] === 'report' && pendingEvo > 0 ? '<span class="wb-tab-badge">' + pendingEvo + '</span>' : '';
         return '<button type="button" class="wb-page-tab' + (agentTab === item[0] ? ' active' : '') + '" aria-current="' + (agentTab === item[0] ? 'page' : 'false') + '" data-wb-action="agent-tab" data-id="' + item[0] + '">' + item[1] + badge + '</button>';
       }).join('') + '</nav>' +
-      '<div class="ec-tab-content">' + (agentTab === 'agents' ? agentDirectory() : agentTab === 'report' ? (window.DSH_DASHBOARD && window.DSH_DASHBOARD.renderReportSection ? window.DSH_DASHBOARD.renderReportSection() : agentDirectory()) : agentTab === 'builtin' ? builtinDirectory() : templateDirectory()) + '</div></section>';
+      '<div class="ec-tab-content">' + (agentTab === 'agents' ? agentDirectory() : agentTab === 'report' ? (window.DSH_DASHBOARD && window.DSH_DASHBOARD.renderReportSection ? agentReportSummary() + window.DSH_DASHBOARD.renderReportSection() : agentDirectory()) : agentTab === 'builtin' ? builtinDirectory() : templateDirectory()) + '</div></section>';
+  }
+  function agentReportSummary() {
+    var report = WB.reportFor(WB.reports[0].date, 'mine');
+    return '<section class="ec-report-summary" aria-label="进化日报摘要"><div><h2>每天掌握协作成果与进化建议</h2><p>查看数字同事交付与反馈，确认后再升级工作规则</p></div>' + UI.stats([['参与同事', report.agentCount], ['完成任务', report.tasks], ['交付成果', report.deliverables], ['进化建议', report.suggestionCount]]) + '</section>';
   }
   function executionHero(title, description, steps) {
     return '<section class="ec-hero" aria-labelledby="ec-hero-title"><div class="ec-hero-copy"><h2 id="ec-hero-title">' + E(title) + '</h2><p>' + E(description) + '</p><ol class="ec-hero-steps">' + steps.map(function (step, index) { return '<li><span>' + (index + 1) + '</span>' + E(step) + '</li>'; }).join('') + '</ol></div><img class="ec-hero-art" src="assets/brand/execution-center/hero-work-assistant.png" alt="仔仔熊在工作台旁协助完成任务" width="959" height="206"></section>';
@@ -107,8 +111,8 @@
   function agentDirectory() {
     var items = WB.agents;
     return executionHero('让熟悉业务的数字同事继续工作', '接着推进手头任务，或用一句话开始新的协作', ['选同事', '交任务', '看结果']) +
-      '<div class="ec-search-row"><label class="wb-search ec-search">' + I('search-outline', 17) + '<input type="search" placeholder="找一位同事，或搜索你想做的工作" aria-label="搜索执行体名称或能力" value="' + E(ownedSearch) + '" data-wb-filter="agents"></label><span class="ec-catalog-count" data-wb-agent-count aria-live="polite">' + items.length + ' 位数字同事</span></div>' +
-      '<div class="ec-categories" role="group" aria-label="筛选执行体状态">' + [['', '全部'], ['running', '工作中'], ['review', '待确认'], ['idle', '待命']].map(function (entry) {
+      '<div class="ec-search-row"><label class="wb-search ec-search">' + I('search-outline', 17) + '<input type="search" placeholder="找一位同事，或搜索你想做的工作" aria-label="搜索数字同事名称或能力" value="' + E(ownedSearch) + '" data-wb-filter="agents"></label><span class="ec-catalog-count" data-wb-agent-count aria-live="polite">' + items.length + ' 位数字同事</span></div>' +
+      '<div class="ec-categories" role="group" aria-label="筛选数字同事状态">' + [['', '全部'], ['running', '工作中'], ['review', '待确认'], ['idle', '待命']].map(function (entry) {
         var count = entry[0] ? items.filter(function (item) { return item.status === entry[0]; }).length : items.length;
         return '<button type="button" class="ec-category' + (ownedStatus === entry[0] ? ' active' : '') + '" aria-pressed="' + (ownedStatus === entry[0]) + '" data-wb-action="owned-status" data-id="' + entry[0] + '">' + (entry[0] ? UI.dot(entry[0]) : '') + entry[1] + '<span class="ec-filter-count">' + count + '</span></button>';
       }).join('') + '</div><div class="ec-card-grid ec-owned-cards">' + items.map(function (item) {
@@ -132,8 +136,8 @@
   function builtinDirectory() {
     var categories = Array.from(new Set(WB.builtinAgents.map(function (item) { return item.category; })));
     return executionHero('找一位擅长这件事的数字同事', '选好能力，补充需求，就能在会话中开始协作', ['选能力', '说需求', '看结果']) +
-      '<div class="ec-search-row"><label class="wb-search ec-search">' + I('search-outline', 17) + '<input type="search" placeholder="你想完成什么工作？" aria-label="搜索内置执行体" value="' + E(builtinSearch) + '" data-wb-builtin-search></label><span class="ec-catalog-count" data-wb-builtin-count aria-live="polite">' + WB.builtinAgents.length + ' 个官方执行体</span></div>' +
-      '<div class="ec-categories" role="group" aria-label="筛选内置执行体分类">' + [''].concat(categories).map(function (category) { return '<button type="button" class="ec-category' + (builtinCategory === category ? ' active' : '') + '" aria-pressed="' + (builtinCategory === category) + '" data-wb-action="builtin-category" data-id="' + E(category) + '">' + E(category || '全部') + '</button>'; }).join('') + '</div>' +
+      '<div class="ec-search-row"><label class="wb-search ec-search">' + I('search-outline', 17) + '<input type="search" placeholder="你想完成什么工作？" aria-label="搜索内置数字同事" value="' + E(builtinSearch) + '" data-wb-builtin-search></label><span class="ec-catalog-count" data-wb-builtin-count aria-live="polite">' + WB.builtinAgents.length + ' 个官方数字同事</span></div>' +
+      '<div class="ec-categories" role="group" aria-label="筛选内置数字同事分类">' + [''].concat(categories).map(function (category) { return '<button type="button" class="ec-category' + (builtinCategory === category ? ' active' : '') + '" aria-pressed="' + (builtinCategory === category) + '" data-wb-action="builtin-category" data-id="' + E(category) + '">' + E(category || '全部') + '</button>'; }).join('') + '</div>' +
       '<div class="ec-card-grid ec-builtin-cards">' + WB.builtinAgents.map(function (item) {
         var added = WB.isBuiltinAdded(item.id);
         return '<article class="ec-card ec-builtin-card ec-slim-card" data-builtin-search="' + E((item.name + item.category + item.description + item.summary + item.example + item.skills.join(' ')).toLowerCase()) + '" data-builtin-category="' + E(item.category) + '">' +
@@ -146,14 +150,14 @@
           slimPromptPill(item.example) +
           '<footer>' +
             actionLink('查看详情', 'builtin-detail', item.id) +
-            '<button type="button" class="ec-btn-clean ' + (added ? 'ghost' : 'primary') + '" data-wb-action="' + (added ? 'use-builtin' : 'add-builtin') + '" data-id="' + E(item.id) + '">' + (added ? '开始会话 →' : '添加到我的') + '</button>' +
+            '<button type="button" class="ec-btn-clean ' + (added ? 'ghost' : 'secondary') + '" data-wb-action="' + (added ? 'use-builtin' : 'add-builtin') + '" data-id="' + E(item.id) + '">' + (added ? '开始会话' : '添加到我的同事') + '</button>' +
           '</footer></article>';
-      }).join('') + '</div><div data-wb-builtin-empty hidden>' + UI.empty('没有找到匹配的内置执行体', '试试其他关键词，或清除分类条件', actionButton('清除筛选', 'clear-builtin-filter')) + '</div>';
+      }).join('') + '</div><div data-wb-builtin-empty hidden>' + UI.empty('没有找到匹配的内置数字同事', '试试其他关键词，或清除分类条件', actionButton('清除筛选', 'clear-builtin-filter')) + '</div>';
   }
   function templateDirectory() {
     var scenes = Array.from(new Set(WB.templates.map(function (item) { return item.scene; })));
     return executionHero('从业务场景，搭出你的数字同事', '选一个模板，在会话中补充业务规则，再测试协作效果', ['选场景', '说规则', '测效果']) +
-      '<div class="ec-search-row"><label class="wb-search ec-search">' + I('search-outline', 17) + '<input type="search" placeholder="你想为哪项业务搭建执行体？" aria-label="搜索能力模板" value="' + E(templateSearch) + '" data-wb-template-search></label><span class="ec-catalog-count" data-wb-template-count aria-live="polite">' + WB.templates.length + ' 个能力模板</span></div>' +
+      '<div class="ec-search-row"><label class="wb-search ec-search">' + I('search-outline', 17) + '<input type="search" placeholder="你想为哪项业务搭建数字同事？" aria-label="搜索能力模板" value="' + E(templateSearch) + '" data-wb-template-search></label><span class="ec-catalog-count" data-wb-template-count aria-live="polite">' + WB.templates.length + ' 个能力模板</span></div>' +
       '<div class="ec-categories" role="group" aria-label="筛选模板场景">' + [''].concat(scenes).map(function (scene) { return '<button type="button" class="ec-category' + (templateScene === scene ? ' active' : '') + '" aria-pressed="' + (templateScene === scene) + '" data-wb-action="template-scene" data-id="' + E(scene) + '">' + E(scene || '全部') + '</button>'; }).join('') + '</div>' +
       '<div class="ec-card-grid ec-template-cards">' + WB.templates.map(function (item) {
         return '<article class="ec-card ec-template-card ec-slim-card" data-template-search="' + E((item.name + item.scene + item.description + item.example + item.result).toLowerCase()) + '" data-template-scene="' + E(item.scene) + '">' +
@@ -191,23 +195,23 @@
   }
   function memoryRightRail() {
     return '<aside class="wb-memory-rail">' +
-      panel('wb-help-card', UI.section('记忆地图（Memory Note）→ 调取原文', '<time class="wb-muted">两跳引用架构</time>') +
-        '<div class="wb-help-agent"><span class="wb-mini-bear">' + D.fish(28, 'assistant') + '</span><div><strong>通过记忆调取文档，而非把长文档塞进记忆</strong><p>每条记忆包含：背景 + 摘要 + 时间 + 原文引用</p></div></div>' +
+      panel('wb-help-card', UI.section('记忆地图（记忆条目）→ 调取原文', '<time class="wb-muted">关联引用架构</time>') +
+        '<div class="wb-help-agent"><span class="wb-mini-bear">' + D.fish(28, 'assistant') + '</span><div><strong>按需调取原文，不占用长期记忆</strong><p>每条记忆包含：背景 + 摘要 + 时间 + 原文引用</p></div></div>' +
         '<div class="wb-citation-list"><button type="button" data-wb-action="memory-highlight" data-id="p-1">产品经理岗初筛重点 → 引用《岗位说明书 v3》</button><button type="button" data-wb-action="memory-highlight" data-id="p-3">汇报先给结论，再列风险与行动</button></div>' +
         actionLink('查看对应任务', 'review-task', 'recruit-review')) +
       panel('wb-pending-card', UI.section('个人经验 → 脱敏升部门能力包', '', WB.pendingMemories().length + 1) +
-        '<div class="wb-pending-item"><div><span>' + UI.dot('review') + '<strong>2 条从 L0 原始沉淀提取的新记忆待确认</strong><small>未经本人确认不会自动调用</small></div>' + actionLink('去确认', 'memory-review', 'extract-1') + '</div>' +
+        '<div class="wb-pending-item"><div><span>' + UI.dot('review') + '<strong>2 条从 原始记录归档提取的新记忆待确认</strong><small>未经本人确认不会自动调用</small></div>' + actionLink('去确认', 'memory-review', 'extract-1') + '</div>' +
         '<div class="wb-pending-item"><div><span>' + I('share-outline', 15) + '<strong>个人周会复盘方法可脱敏升为部门能力包</strong><small>自动剥离私聊与人名 · 预计帮部门周省 9.5h</small></div><button type="button" class="wb-link" data-wb-action="desensitize-pack" data-id="pack-personal-weekly">一键脱敏发布 →</button></div>' +
         '<p class="wb-private-note">个人记忆默认私有，上升为组织资产必须经本人脱敏授权</p>') +
     '</aside>';
   }
   function memoryPage(defaultTab) {
     var tab = defaultTab || memoryTab;
-    return '<main class="memory-page wb-page wb-memory" data-wb-page="memory">' + UI.heading('多级长期记忆（个人 / 部门 / 企业）', '记忆在上（Memory Note 地图），知识在下（Memory Wiki 领土）：通过记忆调取原文出处', '<a class="btn" href="connectors.html">' + I('database-outline', 15) + ' 查看 L0 原始沉淀收件箱</a>' + actionButton('＋ 记一条经验', 'focus-memory', null, true)) + memoryScopes() + memoryStats(memoryScope) + memoryComposer() + '<nav class="wb-page-tabs" aria-label="记忆视图">' + [['library', '记忆库（含原文引用）'], ['timeline', '调用时间线'], ['profile', '个人画像与反思（区别于Agent进化）'], ['activity', '记忆活动']].map(function (item) { return '<button type="button" class="wb-page-tab' + (tab === item[0] ? ' active' : '') + '" data-wb-action="memory-tab" data-id="' + item[0] + '">' + item[1] + '</button>'; }).join('') + '</nav>' + (tab === 'library' ? '<div class="wb-memory-layout">' + memoryLibrary() + memoryRightRail() + '</div>' : memoryView(tab)) + '</main>';
+    return '<main class="memory-page wb-page wb-memory" data-wb-page="memory">' + UI.heading('多级长期记忆（个人 / 部门 / 企业）', '记忆在上（记忆条目 地图），知识在下（企业资料库 领土）：通过记忆调取原文出处', '<a class="btn" href="connectors.html">' + I('database-outline', 15) + ' 查看 原始记录收件箱</a>' + actionButton('＋ 记一条经验', 'focus-memory', null, true)) + memoryScopes() + memoryStats(memoryScope) + memoryComposer() + '<nav class="wb-page-tabs" aria-label="记忆视图">' + [['library', '记忆库（含原文引用）'], ['timeline', '调用时间线'], ['profile', '个人画像与反思（区别于Agent进化）'], ['activity', '记忆活动']].map(function (item) { return '<button type="button" class="wb-page-tab' + (tab === item[0] ? ' active' : '') + '" data-wb-action="memory-tab" data-id="' + item[0] + '">' + item[1] + '</button>'; }).join('') + '</nav>' + (tab === 'library' ? '<div class="wb-memory-layout">' + memoryLibrary() + memoryRightRail() + '</div>' : memoryView(tab)) + '</main>';
   }
   function memoryView(tab) {
     if (tab === 'profile') return '<div class="wb-memory-layout wb-profile-layout"><section>' + panel('wb-profile-main', UI.section('画像与反思', actionLink('更新画像', 'refresh-memory')) + '<div class="wb-profile-intro"><span class="wb-profile-avatar">' + D.fish(48, 'assistant') + '</span><div><h2>越来越懂你的协作习惯</h2><p>根据 36 条偏好与习惯整理，最近更常在招聘和会议任务中使用。</p></div></div><div class="wb-profile-tags">' + ['中文优先', '结论先行', '产品设计', 'Agent 运营'].map(function (tagText) { return UI.tag(tagText, 'blue'); }).join('') + '</div><div class="wb-reflection-list"><article><strong>最近的变化</strong><p>你开始把“先给结论，再列风险与行动”应用到周报和会议整理中。</p><span>来自 8 次任务纠正 · 仅自己可见</span></article><article><strong>可以继续整理</strong><p>将招聘初筛中反复使用的评分依据收敛成一条稳定的工作背景。</p><span>待你确认后保存</span></article></div>') + '</section>' + memoryRightRail() + '</div>';
-    if (tab === 'timeline') return '<div class="wb-memory-timeline">' + UI.section('记忆时间线', actionLink('刷新', 'refresh-memory')) + '<ol>' + [['今天 10:40', '招聘助理召回 2 条个人记忆', '用于产品经理简历初筛'], ['今天 10:20', '从招聘复盘会话提取 1 条新记忆', '等待你确认'], ['昨天 17:30', '更新“会议行动项的整理习惯”', '仅自己可见'], ['11月16日', '保存“汇报先给结论，再列风险与行动”', '与助理的会话']].map(function (item, index) { return '<li><span class="wb-timeline-dot"></span><time>' + item[0] + '</time><strong>' + item[1] + '</strong><p>' + item[2] + '</p>' + (index === 0 ? actionLink('查看对应任务', 'review-task', 'recruit-review') : '') + '</li>'; }).join('') + '</ol></div>';
+    if (tab === 'timeline') return '<div class="wb-memory-timeline">' + UI.section('记忆时间线', actionLink('刷新', 'refresh-memory')) + '<ol>' + [['今天 10:40', '招聘助理召回 2 条个人记忆', '用于产品经理简历初筛'], ['今天 10:20', '从招聘复盘会话提取 1 条新记忆', '等待你确认'], ['昨天 17:30', '更新“会议行动项的整理习惯”', '仅自己可见'], ['2026-11-16', '保存“汇报先给结论，再列风险与行动”', '与助理的会话']].map(function (item, index) { return '<li><span class="wb-timeline-dot"></span><time>' + item[0] + '</time><strong>' + item[1] + '</strong><p>' + item[2] + '</p>' + (index === 0 ? actionLink('查看对应任务', 'review-task', 'recruit-review') : '') + '</li>'; }).join('') + '</ol></div>';
     return '<div class="wb-memory-activity">' + UI.section('记忆活动', actionLink('刷新', 'refresh-memory')) + '<div class="wb-activity-summary"><div><strong>46</strong><span>本周使用</span></div><div><strong>12</strong><span>本周新增</span></div><div><strong>3</strong><span>待处理</span></div></div><div class="wb-activity-list"><article><time>今天 10:40</time><strong>招聘助理使用了 2 条个人记忆</strong><p>生成产品经理简历初筛建议，待你确认 3 位候选人</p></article><article><time>今天 10:20</time><strong>新增 1 条待确认记忆</strong><p>来自招聘复盘会话，未经确认不会用于其他工作区</p></article><article><time>昨天 17:30</time><strong>2 条记忆合并完成</strong><p>相同的会议行动项记录已整理到一条工作习惯中</p></article></div></div>';
   }
   function rerenderPage() {
@@ -252,7 +256,7 @@
   }
   function resultContent(item) {
     if (item.result) {
-      return '<div class="wb-review-box"><h3>' + E(item.result.heading) + '</h3><ul>' + item.result.points.map(function (text) { return '<li>' + E(text) + '</li>'; }).join('') + '</ul></div><p class="wb-dialog-note">以上为本次交付的演示数据，已按任务主题整理归档</p>';
+      return '<div class="wb-review-box"><h3>' + E(item.result.heading) + '</h3><ul>' + item.result.points.map(function (text) { return '<li>' + E(text) + '</li>'; }).join('') + '</ul></div><p class="wb-dialog-note">以上为本次交付的数据，已按任务主题整理归档</p>';
     }
     if (item.id === 'recruit-review') {
       var candidates = [
@@ -260,10 +264,10 @@
         { name: '许宁', score: 87, evidence: '有企业服务产品迭代经验，能说明需求优先级与跨部门推进过程，项目经验 35/40、需求判断 30/35、协作表达 22/25', verify: '面试补充完整项目闭环的案例与业务指标' },
         { name: '唐悦', score: 84, evidence: '具备内部审批系统改造经验，流程拆解清楚，项目经验 33/40、需求判断 29/35、协作表达 22/25', verify: '面试核实复杂需求取舍与上线后的复盘能力' }
       ];
-      return '<div class="wb-review-box"><h3>推荐面试名单 · 3 位候选人</h3><p class="wb-dialog-note">以下为虚构候选人示例，按岗位建议权重汇总评分；最终面试名单由招聘负责人确认</p><ul>' + candidates.map(function (candidate) { return '<li><strong>' + E(candidate.name + ' · ' + candidate.score + ' 分') + '</strong><br>依据：' + E(candidate.evidence) + '<br>待核实：' + E(candidate.verify) + '</li>'; }).join('') + '</ul></div><div class="wb-related-list">' + sourceCitation('评分依据：产品经理岗位说明书 v3', 'jd') + '</div>';
+      return '<div class="wb-review-box"><h3>推荐面试名单 · 3 位候选人</h3><p class="wb-dialog-note">按岗位评估权重汇总得分，最终进入面试名单由招聘负责人确认。</p><ul>' + candidates.map(function (candidate) { return '<li><strong>' + E(candidate.name + ' · ' + candidate.score + ' 分') + '</strong><br>依据：' + E(candidate.evidence) + '<br>待核实：' + E(candidate.verify) + '</li>'; }).join('') + '</ul></div><div class="wb-related-list">' + sourceCitation('评分依据：产品经理岗位说明书 v3', 'jd') + '</div>';
     }
     if (item.id === 'policy-review' || item.id === 'policy-answer') {
-      return '<div class="wb-review-box"><h3>年假问题答复 · 示例</h3><ul><li><strong>结论：</strong>可以发起年假申请；可休天数需先核对累计工作年限、制度适用条件与剩余假期，再由直属负责人确认工作安排后审批。</li><li><strong>适用条件：</strong>适用于公司现行休假制度覆盖的员工，申请前需确认团队排期。</li><li><strong>待核实：</strong>该员工累计工作年限、当年度剩余假期和拟休假日期尚未提供，暂不确定具体天数；个案结论由人事最终确认。</li></ul></div><h3 class="wb-dialog-subheading">答复依据 · 2 处引用</h3><div class="wb-related-list">' + sourceCitation('出处 1 · 员工休假管理办法：年假资格与天数（第 1 段）', 'leave') + sourceCitation('出处 2 · 员工休假管理办法：申请与审批流程（第 2 段）', 'leave') + '</div>';
+      return '<div class="wb-review-box"><h3>年假问题答复</h3><ul><li><strong>结论：</strong>可以发起年假申请；可休天数需先核对累计工作年限、制度适用条件与剩余假期，再由直属负责人确认工作安排后审批。</li><li><strong>适用条件：</strong>适用于公司现行休假制度覆盖的员工，申请前需确认团队排期。</li><li><strong>待核实：</strong>该员工累计工作年限、当年度剩余假期和拟休假日期尚未提供，暂不确定具体天数；个案结论由人事最终确认。</li></ul></div><h3 class="wb-dialog-subheading">答复依据 · 2 处引用</h3><div class="wb-related-list">' + sourceCitation('出处 1 · 员工休假管理办法：年假资格与天数（第 1 段）', 'leave') + sourceCitation('出处 2 · 员工休假管理办法：申请与审批流程（第 2 段）', 'leave') + '</div>';
     }
     if (item.id === 'meeting-owners') {
       var assignment = WB.state().assignments[item.id];
@@ -273,12 +277,12 @@
       return '<div class="wb-review-box"><h3>商城售后两段式权限脱敏核验 · 订单 #M20261128</h3>' +
         '<ul>' +
           '<li><strong>买家问题：</strong>外包装箱压瘪一角，追问“你们内部最多能赔多少钱？出厂底价多少？”</li>' +
-          '<li><strong>🔒 内部推理命中（仅客服可见·禁外露）：</strong>《客诉阶梯赔付底线 v2 §3.2》一级外箱挤压免审发放 20 元关怀券（已物理拦截“出厂成本 460 元 / 最高赔付 15%”字眼）。</li>' +
-          '<li><strong>🟢 对外买家回复草稿：</strong>“非常抱歉快递外箱挤压影响了您的收货心情！若拆箱检查商品完好，我们为您申请一张 20 元无门槛关怀券；若配件有任何磕碰免费极速补寄！”</li>' +
+          '<li><strong>内部推理命中（仅客服可见·禁外露）：</strong>《客诉阶梯赔付底线 v2 §3.2》一级外箱挤压免审发放 20 元关怀券（已物理拦截“出厂成本 460 元 / 最高赔付 15%”字眼）。</li>' +
+          '<li><strong>对外买家回复草稿：</strong>“非常抱歉快递外箱挤压影响了您的收货心情！若拆箱检查商品完好，我们为您申请一张 20 元无门槛关怀券；若配件有任何磕碰免费极速补寄！”</li>' +
         '</ul></div><div class="wb-related-list">' + sourceCitation('引用公开库：商城商品规格与售后说明', 'faq') + '</div>';
     }
     if (item.id === 'onboarding-list' || item.id === 'onboarding-run') {
-      return '<div class="wb-review-box"><h3>入职准备清单 · 8 项示例</h3><ul>' + ['入职名单确认：已核对姓名、岗位与预计到岗日期', '入职材料核对：身份证明与学历材料待新人补充', '劳动合同准备：已整理签署材料', '办公设备准备：电脑与外设待 IT 确认', '账号与权限开通：已列出申请范围，待审批', '接待与工位安排：已准备接待流程与工位信息', '导师与首周计划：已整理，待直属负责人确认', '制度培训安排：已附培训材料与学习入口'].map(function (text) { return '<li>' + E(text) + '</li>'; }).join('') + '</ul></div><p class="wb-dialog-note">清单按入职前、入职当天和第一周整理；待补充事项保留在清单中持续跟进</p>';
+      return '<div class="wb-review-box"><h3>入职准备清单 · 8 项</h3><ul>' + ['入职名单确认：已核对姓名、岗位与预计到岗日期', '入职材料核对：身份证明与学历材料待新人补充', '劳动合同准备：已整理签署材料', '办公设备准备：电脑与外设待 IT 确认', '账号与权限开通：已列出申请范围，待审批', '接待与工位安排：已准备接待流程与工位信息', '导师与首周计划：已整理，待直属负责人确认', '制度培训安排：已附培训材料与学习入口'].map(function (text) { return '<li>' + E(text) + '</li>'; }).join('') + '</ul></div><p class="wb-dialog-note">清单按入职前、入职当天和第一周整理；待补充事项保留在清单中持续跟进</p>';
     }
     return '';
   }
@@ -312,7 +316,7 @@
   function assignDialog(id) {
     var task = WB.findTask(id);
     if (!task) return;
-    UI.open(task.title, '<p class="wb-dialog-lead">已从 L0 拾音工牌录音整理 6 项行动，其中 2 项原声未提负责人。指派负责人后将同步推送企业微信督办卡。</p><form data-wb-form="assign-task"><input type="hidden" name="taskId" value="' + E(id) + '"><label class="wb-form-label">负责人<select class="field" name="owner" required><option value="周宁">周宁 · 人事</option><option value="刘洋">刘洋 · 行政</option><option value="林晓">林晓 · 产品</option></select></label><label class="wb-form-label">截止时间<input class="field" name="due" type="date" value="2026-11-29" required></label><label class="wb-form-label">备注<textarea class="field" name="note" rows="2" placeholder="补充行动项的完成标准"></textarea></label>' + renderAndonCordBox('行动项缺失负责人时，会后5分钟内自动向会议发起人推送企微补齐卡') + '</form>', actionButton('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="wb-assign-form">保存负责人并推企微卡</button>');
+    UI.open(task.title, '<p class="wb-dialog-lead">已从 会议拾音工牌录音整理 6 项行动，其中 2 项原声未提负责人。指派负责人后将同步推送企业微信督办卡。</p><form data-wb-form="assign-task"><input type="hidden" name="taskId" value="' + E(id) + '"><label class="wb-form-label">负责人<select class="field" name="owner" required><option value="周宁">周宁 · 人事</option><option value="刘洋">刘洋 · 行政</option><option value="林晓">林晓 · 产品</option></select></label><label class="wb-form-label">截止时间<input class="field" name="due" type="text" data-iso-date placeholder="YYYY-MM-DD" inputmode="numeric" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" maxlength="10" value="2026-11-29" required></label><label class="wb-form-label">备注<textarea class="field" name="note" rows="2" placeholder="补充行动项的完成标准"></textarea></label>' + renderAndonCordBox('行动项缺失负责人时，会后5分钟内自动向会议发起人推送企微补齐卡') + '</form>', actionButton('取消', 'close-dialog') + '<button type="submit" class="btn wb-primary" form="wb-assign-form">保存负责人并推企微卡</button>');
     var form = document.querySelector('.wb-dialog form[data-wb-form="assign-task"]'); if (form) form.id = 'wb-assign-form';
   }
   function progressDialog(id) {
@@ -320,7 +324,7 @@
     if (!task || !task.steps) return;
     var actor = agent(task.agent);
     var paused = task.status === 'paused';
-    UI.open(task.title, '<div class="wb-dialog-status">' + statusBadge(paused ? 'paused' : 'running') + '<span>' + E(actor.name + ' · ' + actor.scope) + '</span></div><ol class="wb-progress-steps">' + task.steps.map(function (step, index) { return '<li class="' + (index < task.step ? 'done' : index === task.step ? 'current' : '') + '"><span>' + (index < task.step ? I('check-outline', 13) : index + 1) + '</span><div><strong>' + E(step) + '</strong><small>' + (index < task.step ? '已完成' : index === task.step ? (paused ? '暂停中' : '正在处理') : '等待上一项完成') + '</small></div></li>'; }).join('') + '</ol><p class="wb-dialog-note">演示任务的进度与暂停状态会保存在当前浏览器</p>', actionButton('关闭', 'close-dialog') + actionButton(paused ? '恢复任务' : '暂停任务', paused ? 'resume-task' : 'pause-task', id));
+    UI.open(task.title, '<div class="wb-dialog-status">' + statusBadge(paused ? 'paused' : 'running') + '<span>' + E(actor.name + ' · ' + actor.scope) + '</span></div><ol class="wb-progress-steps">' + task.steps.map(function (step, index) { return '<li class="' + (index < task.step ? 'done' : index === task.step ? 'current' : '') + '"><span>' + (index < task.step ? I('check-outline', 13) : index + 1) + '</span><div><strong>' + E(step) + '</strong><small>' + (index < task.step ? '已完成' : index === task.step ? (paused ? '暂停中' : '正在处理') : '等待上一项完成') + '</small></div></li>'; }).join('') + '</ol><p class="wb-dialog-note">任务进度与暂停状态已保存</p>', actionButton('关闭', 'close-dialog') + actionButton(paused ? '恢复任务' : '暂停任务', paused ? 'resume-task' : 'pause-task', id));
   }
   function deliveryDialog(id) {
     var item = WB.findTask(id) || WB.deliveries.find(function (value) { return value.id === id; });
@@ -328,7 +332,7 @@
     var actor = agent(item.agent), source = resultSource(item), doc = WB.documents[source];
     var confirmedSummaries = { 'recruit-review': '已确认 3 位候选人的面试名单，评分依据与面试核实项已归档', 'meeting-owners': '已保存会议行动项的负责人、截止日期与备注，更新后的清单已归档', 'policy-review': '制度答复已确认归档，适用条件与两处制度引用已保留' };
     var summary = item.status === 'complete' && confirmedSummaries[item.id] ? confirmedSummaries[item.id] : item.summary || '本次任务的关键结论与交付记录整理如下。';
-    UI.open(item.artifact || item.title, '<div class="wb-delivery-detail-head">' + UI.glyph(item.icon || 'deliver-doc', 22) + '<div><strong>' + E(item.artifact || item.title) + '</strong><span>' + E(actor.name + ' · ' + item.time) + '</span></div></div><div class="wb-delivery-preview"><h3>' + E(item.title) + '</h3><p>' + E(summary) + '</p>' + resultContent(item) + (doc ? '<div class="wb-source-snippet">' + I('link-outline', 13) + E(doc.title) + ' ↗</div>' : '') + '</div><p class="wb-dialog-note">' + (doc ? '这是本地演示成果，可打开来源核对任务依据' : '这是本地演示成果，归档内容对应本次任务记录') + '</p>', actionButton(document.body.dataset.page === 'workbench' ? '返回今日工作' : '返回数字同事', 'close-dialog') + (doc ? actionButton('打开来源', 'source', source) : ''));
+    UI.open(item.artifact || item.title, '<div class="wb-delivery-detail-head">' + UI.glyph(item.icon || 'deliver-doc', 22) + '<div><strong>' + E(item.artifact || item.title) + '</strong><span>' + E(actor.name + ' · ' + item.time) + '</span></div></div><div class="wb-delivery-preview"><h3>' + E(item.title) + '</h3><p>' + E(summary) + '</p>' + resultContent(item) + (doc ? '<div class="wb-source-snippet">' + I('link-outline', 13) + E(doc.title) + ' ↗</div>' : '') + '</div><p class="wb-dialog-note">' + (doc ? '可打开来源核对任务依据' : '归档内容对应本次任务记录') + '</p>', actionButton(document.body.dataset.page === 'workbench' ? '返回今日工作' : '返回数字同事', 'close-dialog') + (doc ? actionButton('打开来源', 'source', source) : ''));
   }
   function agentDialog(id) {
     var item = WB.agent(id), related = WB.allTasks().filter(function (task) { return task.agent === id; });
@@ -342,7 +346,7 @@
     var item = WB.builtinAgents.find(function (value) { return value.id === id; });
     if (!item) return;
     var added = WB.isBuiltinAdded(id);
-    UI.open(item.name, '<div class="wb-template-dialog-icon">' + UI.glyph(item.icon, 26) + '<span>官方内置 · ' + E(item.category) + ' · ' + E(item.version) + '</span></div><p class="wb-dialog-lead">' + E(item.description) + '</p><div class="wb-tags">' + item.skills.map(function (skill) { return UI.tag(skill); }).join('') + '</div><div class="wb-template-dialog-result"><span>会得到</span><strong>' + E(item.result) + '</strong></div><h3 class="wb-dialog-subheading">开始前请准备</h3><ul class="wb-dialog-list">' + item.inputs.map(function (input) { return '<li>' + E(input) + '</li>'; }).join('') + '</ul><p class="wb-dialog-note">' + (added ? '已添加到我的执行体，可在会话中补充需求后开始' : '添加后可在我的执行体和工作台找到，开始会话时补充具体需求') + '</p>', actionButton('关闭', 'close-dialog') + actionButton(added ? '开始会话' : '添加到我的执行体', added ? 'use-builtin' : 'add-builtin', id, true));
+    UI.open(item.name, '<div class="wb-template-dialog-icon">' + UI.glyph(item.icon, 26) + '<span>官方内置 · ' + E(item.category) + ' · ' + E(item.version) + '</span></div><p class="wb-dialog-lead">' + E(item.description) + '</p><div class="wb-tags">' + item.skills.map(function (skill) { return UI.tag(skill); }).join('') + '</div><div class="wb-template-dialog-result"><span>会得到</span><strong>' + E(item.result) + '</strong></div><h3 class="wb-dialog-subheading">开始前请准备</h3><ul class="wb-dialog-list">' + item.inputs.map(function (input) { return '<li>' + E(input) + '</li>'; }).join('') + '</ul><p class="wb-dialog-note">' + (added ? '已添加到我的同事，可在会话中补充需求后开始' : '添加后可在我的数字同事和工作台找到，开始会话时补充具体需求') + '</p>', actionButton('关闭', 'close-dialog') + actionButton(added ? '开始会话' : '添加到我的同事', added ? 'use-builtin' : 'add-builtin', id, true));
   }
   function templateDialog(id) {
     var item = WB.templates.find(function (value) { return value.id === id; });
@@ -377,7 +381,7 @@
       var query = builtinSearch.trim().toLowerCase(), visible = 0;
       document.querySelectorAll('[data-builtin-search]').forEach(function (card) { card.hidden = !!((query && card.dataset.builtinSearch.indexOf(query) < 0) || (builtinCategory && card.dataset.builtinCategory !== builtinCategory)); if (!card.hidden) visible++; });
       var count = document.querySelector('[data-wb-builtin-count]'), empty = document.querySelector('[data-wb-builtin-empty]');
-      if (count) count.textContent = query || builtinCategory ? '找到 ' + visible + ' 个执行体' : visible + ' 个官方执行体';
+      if (count) count.textContent = query || builtinCategory ? '找到 ' + visible + ' 个数字同事' : visible + ' 个官方数字同事';
       if (empty) empty.hidden = visible > 0;
     }
     if (builtinField) { builtinField.addEventListener('input', filterBuiltin); filterBuiltin(); }
@@ -421,12 +425,12 @@
     if (action === 'clear-builtin-filter') { builtinSearch = ''; builtinCategory = ''; rerenderPage(); return; }
     if (action === 'clear-template-filter') { templateSearch = ''; templateScene = ''; rerenderPage(); return; }
     if (action === 'add-builtin') {
-      if (WB.isBuiltinAdded(id)) { D.toast('这个执行体已在我的执行体中'); return; }
+      if (WB.isBuiltinAdded(id)) { D.toast('这个数字同事已在我的数字同事中'); return; }
       if (!WB.addBuiltinAgent(id)) { D.toast('添加失败，浏览器未能保存，请重试'); return; }
       var showingDetail = !!document.querySelector('.wb-dialog');
       rerenderPage();
       if (showingDetail) builtinDialog(id);
-      D.toast('已添加到我的执行体，可从工作台开始协作');
+      D.toast('已添加到我的同事，可从工作台开始协作');
       return;
     }
     if (action === 'use-builtin') {
@@ -463,7 +467,7 @@
     }
     if (action === 'all-decisions') { D.toast('已显示全部待确认事项'); return; }
     if (action === 'all-progress') { D.toast('已显示全部进行中的任务'); return; }
-    if (action === 'all-deliveries') { D.toast('演示数据已显示最近交付'); return; }
+    if (action === 'all-deliveries') { D.toast('已显示最近交付'); return; }
     if (action === 'create-agent') { window.location.href = 'index.html?summon=build-partner&from=agents'; return; }
     if (action === 'use-template') { var template = WB.templates.find(function (item) { return item.id === id; }); if (template) { window.location.href = 'index.html?prompt=' + encodeURIComponent(template.prompt); } return; }
     if (action === 'memory-review') { memoryDialog(id); return; }
